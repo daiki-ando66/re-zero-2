@@ -1557,7 +1557,7 @@ function pickRushRuleDigit(bonusType, hadNotice = false) {
   const evens = [2, 4, 6, 8];
   if (bonusType === 'BONUS_300') return evens[Math.floor(Math.random() * evens.length)];
   if (bonusType === 'BONUS_1500') return Math.random() < 0.5 ? 1 : 5;
-  if (hadNotice && Math.random() < 0.45) return evens[Math.floor(Math.random() * evens.length)];
+  if (hadNotice && Math.random() < 0.55) return evens[Math.floor(Math.random() * evens.length)];
   if (Math.random() < 0.14 && Assets.getDigit(0)) return 0;
   if (Math.random() < 0.56) return 7;
   if (Math.random() < 0.84) return 3;
@@ -2725,12 +2725,12 @@ async function playOniRemApproach6000(token) {
 // -------------------------------------------------------------------------
 // 14. 本家違和感18種（筐体レムぷる・ロゴ一瞬虹・画像版隠れレム・巻き戻り等）
 // -------------------------------------------------------------------------
-// 液晶が一瞬モザイク状になる（点滅3回）。SVGフィルタ非対応のSafariは、ブロックのノイズで代替
+// 液晶がモザイク状になる（点滅5回・最後は長めに残す。約2.3秒）。SVGフィルタ非対応のSafariは、ブロックのノイズで代替
 async function playMosaicGlitch(token) {
   const safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
   let veil = null;
   try {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       if (!safari) lcdFrame.style.filter = 'url(#fxMosaic)';
       else {
         veil = document.createElement('div');
@@ -2738,9 +2738,9 @@ async function playMosaicGlitch(token) {
         for (let c = 0; c < 160; c++) { const d = document.createElement('div'); d.style.background = `hsl(${Math.random() * 40},55%,${6 + Math.random() * 26}%)`; veil.appendChild(d); }
         lcdFrame.appendChild(veil);
       }
-      await wait(i === 2 ? 340 : 170, token);
+      await wait(i === 4 ? 800 : 250, token);
       lcdFrame.style.filter = ''; if (veil) { veil.remove(); veil = null; }
-      await wait(110, token);
+      await wait(i === 4 ? 200 : 160, token);
     }
   } finally { lcdFrame.style.filter = ''; if (veil) veil.remove(); }
 }
@@ -3171,7 +3171,7 @@ async function runGoldenPromotionSequence({
   fakeSub, fakeTitle, fakeDesc, fakeStyle = 'despair', fakeRestart = false,
   fakeSound = '300', fakeIsRush = false, fakeBurstGold = false, rushMode = 'onigakari',
   iwakanAnswer = '', finalSub, finalTitle, finalExtra, finalSound = '6000',
-  crashType = 'auto', token
+  crashType = 'auto', normalEndHook = null, token
 }) {
   let mode = crashType, useRareWhisper = false;
   if (mode === 'auto') {
@@ -3280,6 +3280,8 @@ async function runGoldenPromotionSequence({
       StudioAudio.playSoftHeartbeat(); showIwakanAnswer('これから脳が震える…', true);
       await wait(1250, token);
     }
+
+    if (normalEndHook && mode === 'freeze3s') await normalEndHook();   // 通常終了画面まで進んでから暗転
 
     StudioAudio.playPuchun(); FxCanvas.setAmbient('none'); FxCanvas.clearAll();
     setCabinetGlow('off'); setLed('off'); setAmbientBg(''); setSunburst(false);
