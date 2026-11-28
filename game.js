@@ -106,6 +106,7 @@ const state = {
   pendingResultRevival: false,
   hasVStock: false,
   hasVStockRed: false,
+  vStockBlue6000: false, vPromoNow: false,
   reserveQueue: [],
   stLookaheadQueue: [],
   remSakibareActive: false,
@@ -443,7 +444,8 @@ function buildNormalScenario(res) {
   const ochiburu = is3000 && Math.random() < (state.custOchiburu ? 0.88 : 0.24);
   // 『鬼がかってますねSP』＝高信頼（当選の約98%）。当選時の約2%、ハズレ時はごく稀（プレミアUPは +0.6% 程度の上乗せ）
   //   ※復活演出としての特別感を保つため、通常時は控えめ（当選の約10%）。初当たり前のテンポを守るため通常時はごく稀（復活演出が主役）。演出の振り分けだけで、当落や出玉の内部確率には一切関与しない
-  const isPremier = !is3000 && (isHit ? Math.random() < ((0.02 + (state.custPremier ? 0.006 : 0)) / (1 - SPEC.H_3000_RUSH)) : Math.random() < 0.0003);
+  // 『鬼がかってますねSP』＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約2%のまま
+  const isPremier = !is3000 && hesoType === '1500_RUSH' && Math.random() < ((0.02 + (state.custPremier ? 0.006 : 0)) / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));
   // コードだけの短いプレミア予告（信頼度は約88%）
   const shortPrem = (!is3000 && !isPremier && Math.random() < (isHit ? 0.07 + (state.custPremier ? 0.03 : 0) : 0.007))
     ? ['goldRain', 'rainbowSweep', 'blueEyes'][Math.floor(Math.random() * 3)] : null;
@@ -716,8 +718,17 @@ async function resolveNormalReach() {
       const isRevival = !isRedButton && Math.random() < 0.45;
       if (isRevival) {
         await playGlassShatterFail(tok);
+        setLcdNiziiroBack(false);      // 本当の失敗ルートと同じく虹背景を消す（背景が残るかどうかでRUSHと分かってしまうのを防ぐ）
         const useOnigakariRevive = Math.random() < 0.62;
+        // 鬼がかってますね復活の約10%：いったん「通常1,500 終了」画面まで進み、少しフリーズ→暗転→鬼がかってますね
+        const viaNormalEnd = useOnigakariRevive && Math.random() < 0.10;
         await runGoldenPromotionSequence({
+          normalEndHook: viaNormalEnd ? async () => {
+            clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
+            normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
+            normalSub.textContent = '純増1,400発を持って通常時へ！';
+            await waitFreeze(1500, tok);
+          } : null,
           fakeSub: '鬼がかりチャレンジ失敗…', fakeTitle: '通常 1,500 BONUS', fakeDesc: 'RUSH非突入（純増 +1,400発獲得）',
           fakeStyle: 'despair', fakeSound: 'fail', fakeIsRush: false, fakeBurstGold: false, rushMode: 'onigakari', iwakanAnswer: '',
           finalSub: useOnigakariRevive ? '鬼がかってますね復活' : '死に戻り復活', finalTitle: '鬼がかりRUSH 突入!!',
@@ -933,9 +944,11 @@ async function afterBonusReserveCheck(prevType) {
           return;
         } else if (Math.random() < 0.55) {
           state.phase = 'ANIMATING'; setControlMode('BUSY'); BgmEngine.cut();
-          const isRed = hitSlot.bonusType !== 'BONUS_300';
+          // 青V(300以上)は300当選のほか、6000当選の一部(約35%)でも出る：その場合は当選時に300→6000へすぐ昇格
+          const blue6000 = hitSlot.bonusType === 'BONUS_6000' && Math.random() < 0.35;
+          const isRed = hitSlot.bonusType !== 'BONUS_300' && !blue6000;
           await playVStockNotice({ isRed, token: tok });
-          state.hasVStock = true; state.hasVStockRed = isRed;
+          state.hasVStock = true; state.hasVStockRed = isRed; state.vStockBlue6000 = blue6000;
           setVStockBadge(true, isRed);
         }
       }
@@ -985,7 +998,7 @@ function spinRushOnce() {
   if (state.reserveQueue.length > 0) {
     slot = state.reserveQueue.shift();
     updateRes4Dots(state.reserveQueue.length);
-    if (slot.hit) { state.reserveQueue = []; if (state.hasVStock) { state.hasVStock = false; state.hasVStockRed = false; setVStockBadge(false); } }
+    if (slot.hit) { state.vPromoNow = !!(state.hasVStock && state.vStockBlue6000 && slot.bonusType === 'BONUS_6000'); state.vStockBlue6000 = false; state.reserveQueue = []; if (state.hasVStock) { state.hasVStock = false; state.hasVStockRed = false; setVStockBadge(false); } }
   } else {
     fillStLookaheadQueue(1);
     slot = state.stLookaheadQueue.shift();
@@ -1101,29 +1114,34 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       return;
     }
 
+    if (is6000 && state.vPromoNow) {   // 青V保留から当選：すぐ300→6000へ昇格
+      state.vPromoNow = false; clearIwakanEffects(); state.pendingRushHit = null;
+      await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
+    }
+    state.vPromoNow = false;
     if (is6000 && !fromRemSakibare) {
       const surpriseRoll = Math.random();
       const surpriseCap = state.rushMode === 'brain' ? 0.12 : state.rushMode === 'rem' ? 0.20 : 0.62;
       if (surpriseRoll < surpriseCap) {
         const sub = Math.random();
-        if (state.rushMode === 'onigakari' && sub < 0.24) {
+        if (state.rushMode === 'onigakari' && sub < 0.14) {
           state.rushIwakanNotes.push('鬼レム接近'); state.pendingRushHit = null;
           await playOniRemApproach6000(tok); award6000AndContinue(); return;
         }
-        if (sub < 0.44) {
+        if (sub < 0.28) {
           state.rushIwakanNotes.push('突発落ちブル警報'); state.pendingRushHit = null;
           await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, token: tok });
           award6000AndContinue(); return;
         }
-        if (sub < 0.53) {
+        if (sub < 0.54) {
           clearIwakanEffects(); state.pendingRushHit = null;
           await runRush6000Sequence({ forceFake: 'restart', iwakanAnswer: '' }); return;
         }
-        if (sub < 0.62) {   // 300から6000へ昇格（実機は300が出ればほぼ6000に発展する体感）
+        if (sub < 0.76) {   // 300から6000へ昇格（実機は300が出ればほぼ6000に発展する体感）
           clearIwakanEffects(); state.pendingRushHit = null;
           await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
         }
-        if (sub < 0.80) {
+        if (sub < 0.88) {
           state.rushIwakanNotes.push('液晶暗転フリーズ'); state.pendingRushHit = null;
           await runSudden3sFreeze6000(tok); award6000AndContinue(); return;
         }
