@@ -2928,6 +2928,9 @@ async function playIwakanEffect({ is6000, rushMode, token }) {
 // -------------------------------------------------------------------------
 // 15. ★液晶内ブラックアウト「鬼がかってますね」・カウントアップ・死に戻り・昇格★
 // -------------------------------------------------------------------------
+// 「鬼がかってますね」カットインのテンポ係数（1.0=旧テンポ約9秒）。高速周回で間延びしないよう約5秒に
+const ONI_CUTIN_TEMPO = 0.55;
+const oniK = (ms) => Math.round(ms * ONI_CUTIN_TEMPO);
 async function playOnigakariImageCutin({
   caption = '鬼がかってますね', dur = 3600, withPokyun = true, fromBlackout = false, token
 }) {
@@ -2942,8 +2945,8 @@ async function playOnigakariImageCutin({
     // ① 暗転（液晶内のみ・背景は黒のまま）。役物・レム・背景の光も落とす
     setCabinetGlow('off'); setLed('off'); setAmbientBg(''); setSunburst(false);
     host.innerHTML = ''; host.classList.remove('hidden');
-    if (!fromBlackout) host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
-    await waitFreeze(fromBlackout ? 700 : 560, token);
+    if (!fromBlackout) host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: oniK(420), easing: 'ease-out' });
+    await waitFreeze(oniK(fromBlackout ? 700 : 560), token);
 
     // ② キラキラ（暗闇に星が瞬く。長めに続く）
     const sp = document.createElement('div');
@@ -2958,9 +2961,9 @@ async function playOnigakariImageCutin({
         { duration: rnd(800, 1500), easing: 'ease-in-out' });
       an.onfinish = () => st.remove();
     };
-    for (let i = 0; i < 14; i++) setTimeout(spawnStar, rnd(0, 700));   // 立ち上がり
+    for (let i = 0; i < 14; i++) setTimeout(spawnStar, rnd(0, oniK(700)));   // 立ち上がり
     sparkTimer = setInterval(spawnStar, 75);                           // 以降は最後まで継続
-    await waitFreeze(1000, token);                         // キラキラが始まってから
+    await waitFreeze(oniK(1000), token);                   // キラキラが始まってから
 
     // ③ キラキラの途中で、画像をとても緩やかにフェードイン
     host.insertAdjacentHTML('afterbegin', `
@@ -2973,14 +2976,14 @@ async function playOnigakariImageCutin({
         <div id="cutinCapText" class="font-mincho text-xl sm:text-3xl font-black tracking-widest whitespace-nowrap" style="min-height:1.4em"></div>
       </div>`);
     const box = document.getElementById('cutinFrameBox'), shimmer = document.getElementById('cutinShimmerBar'), cap = document.getElementById('cutinCapText');
-    if (box) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 3000, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-    await waitFreeze(3000, token);
+    if (box) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: oniK(3000), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+    await waitFreeze(oniK(3000), token);
 
     // ④ 画面表示（枠が脈打つ。背景は黒のまま、縁だけ虹）
     if (box) box.classList.add('mystic-halo-frame');
     if (shimmer) shimmer.classList.remove('hidden');
     setCabinetGlow('rainbow'); setYakumonoColor('rainbow');
-    await waitFreeze(600, token);
+    await waitFreeze(oniK(600), token);
 
     // ⑤ 「鬼がかってますね」を左から1文字ずつ、虹色でゆっくり
     const chars = Array.from(caption);
@@ -2990,10 +2993,10 @@ async function playOnigakariImageCutin({
         sp2.style.cssText = `display:inline-block;opacity:0;color:hsl(${hue},96%,72%);text-shadow:0 0 14px hsl(${hue},96%,62%),0 2px 10px rgba(0,0,0,.9)`;
         cap.appendChild(sp2);
         sp2.animate([{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'translateX(0)' }],
-          { duration: 560, delay: i * 320, easing: 'ease-out', fill: 'forwards' });
+          { duration: oniK(560), delay: i * oniK(320), easing: 'ease-out', fill: 'forwards' });
       });
     }
-    await waitFreeze(chars.length * 320 + 560 + 900, token);
+    await waitFreeze(chars.length * oniK(320) + oniK(560) + oniK(900), token);
   } finally {
     if (sparkTimer) clearInterval(sparkTimer);
     host.classList.add('hidden'); host.innerHTML = '';
@@ -3064,7 +3067,7 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
   } finally { bonusCountNum.classList.add('hidden'); setBonusSceneBackdrop(null); clearGlobalChaosEffects(); hideFullscreenOverlay(); }
 }
 
-async function runResultRevivalSequence(token) {
+async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
   try {
     BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none'); FxCanvas.clearAll();
     setCabinetGlow('off'); setLed('off'); setAmbientBg(''); setSunburst(false);
@@ -3085,16 +3088,32 @@ async function runResultRevivalSequence(token) {
     StudioAudio.playReStart(); FxCanvas.burstFlames(40);
     await waitFreeze(980, token);
 
-    StudioAudio.playPokyun(true); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
-    fireImageRipSlash('restart');
-    setAmbientBg('rainbow'); setSunburst(true); setLed('rainbow'); triggerLamp('rainbow', '死に戻り復活!!');
-    showFullscreenOverlay({
-      mode: 'rainbow', sub: '死に戻り復活', main: '超・鬼がかり 6,000 BONUS!!',
-      logoKey: get6000LogoKey(), premia: true,
-      extra: '絶望からの奇跡の逆転!! 払出 6,000個（純増 5,600発）＋ ST144回復活!!'
-    });
-    await wait(950, token); StudioAudio.play6000Fanfare(false); FxCanvas.burstRainbow(72);
-    await wait(2200, token);
+    if (bonusType === 'BONUS_1500') {            // 1500：金色（虹は使わない）
+      StudioAudio.playPokyun(false); StudioAudio.playSlash(); fireImageRipSlash('restart');
+      setAmbientBg('rush'); setSunburst(true); setLed('red'); setCabinetGlow('gold');
+      showFullscreenOverlay({ mode: 'gold', sub: '死に戻り復活', main: '鬼がかり 1,500 BONUS!!', logoKey: 'rezeroChain', premia: false,
+        extra: '絶望からの逆転!! 払出 1,500個（純増 1,400発）＋ ST144回復活!!' });
+      await wait(950, token); StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60);
+      await wait(2100, token);
+    } else if (bonusType === 'BONUS_300') {      // 300：青白（控えめに、でも復活の喜び）
+      StudioAudio.playPokyun(false); StudioAudio.playSlash(); fireImageRipSlash('restart');
+      setSunburst(false); setLed('red'); setCabinetGlow('gold');
+      showFullscreenOverlay({ mode: 'blackout', sub: '死に戻り復活', main: '鬼がかり 300 BONUS', logoKey: 'rezeroPurple', premia: false,
+        extra: '首の皮一枚でつながった!! 払出 300個（純増 280発）＋ ST144回復活!!' });
+      await wait(950, token); StudioAudio.play300Sound(); FxCanvas.spawnRing('#38bdf8', 320, 9); FxCanvas.burstGold(32);
+      await wait(2000, token);
+    } else {
+      StudioAudio.playPokyun(true); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
+      fireImageRipSlash('restart');
+      setAmbientBg('rainbow'); setSunburst(true); setLed('rainbow'); triggerLamp('rainbow', '死に戻り復活!!');
+      showFullscreenOverlay({
+        mode: 'rainbow', sub: '死に戻り復活', main: '超・鬼がかり 6,000 BONUS!!',
+        logoKey: get6000LogoKey(), premia: true,
+        extra: '絶望からの奇跡の逆転!! 払出 6,000個（純増 5,600発）＋ ST144回復活!!'
+      });
+      await wait(950, token); StudioAudio.play6000Fanfare(false); FxCanvas.burstRainbow(72);
+      await wait(2200, token);
+    }
   } finally { setBonusSceneBackdrop(null); clearGlobalChaosEffects(); hideFullscreenOverlay(); }
 }
 
@@ -3135,7 +3154,7 @@ async function runSudden3sFreeze6000(token) {
     BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none'); FxCanvas.clearAll();
     setCabinetGlow('off'); setLed('off'); setAmbientBg(''); setSunburst(false);
     if (lcdOnigakariOverlay) { lcdOnigakariOverlay.innerHTML = ''; lcdOnigakariOverlay.classList.remove('hidden'); }
-    await waitFreeze(1800, token);
+    await waitFreeze(oniK(1800), token);
 
     await playOnigakariImageCutin({ caption: '鬼がかってますね', dur: 3500, withPokyun: true, fromBlackout: true, token });
 
@@ -3268,7 +3287,7 @@ async function runGoldenPromotionSequence({
 
     if (mode === 'freeze3s') {
       if (lcdOnigakariOverlay) { lcdOnigakariOverlay.innerHTML = ''; lcdOnigakariOverlay.classList.remove('hidden'); }
-      await waitFreeze(1600, token);
+      await waitFreeze(oniK(1600), token);
       await playOnigakariImageCutin({ caption: '鬼がかってますね', dur: 3400, withPokyun: true, fromBlackout: true, token });
     } else {
       showFullscreenOverlay({ mode: 'blackout', sub: '', main: '', extra: '', scanlines: false });
