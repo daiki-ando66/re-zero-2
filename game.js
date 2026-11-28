@@ -769,7 +769,7 @@ function fillStLookaheadQueue(spare = 0) {
 
     if (isHit && bonusType !== 'RESTART' && state.rushMode === 'rem' && !state.remSakibareActive && !state.rushCustNoNotice) {
       const spinsAhead = state.stLookaheadQueue.length - 1;
-      if (spinsAhead >= 1 && Math.random() < 0.85) {
+      if (spinsAhead >= 1 && (infiniteRushMode || spinsAhead < state.stRemaining - 1 + spare) && Math.random() < 0.85) {
         const is6 = bonusType === 'BONUS_6000';
         const pat = (is6 && Math.random() < 0.65) ? ['SLOW_GLOW', 'CLASSIC_FLASH', 'RAINBOW'][Math.floor(Math.random() * 3)] : 'NORMAL';
         slot.remSakibare = true; slot.remPat = pat; state.remSakibareActive = true;
@@ -1007,6 +1007,12 @@ function spinRushOnce() {
     }
   }
 
+  if (slot && slot.hit && !infiniteRushMode && state.stRemaining <= 0 && slot.bonusType !== 'RESTART') {
+    // ST最終回転での実当選：結果画面を挟んで「復活」として獲得（当選・出玉は通常と同じ）
+    state.stLookaheadQueue = []; state.reserveQueue = []; state.remSakibareActive = false;
+    return { type: 'ST_END', revival: slot.bonusType };
+  }
+
   if (slot && slot.hit) {
     state.stLookaheadQueue = [];
     const fromSakibare = !!slot.remSakibare; state.remSakibareActive = false;
@@ -1016,7 +1022,7 @@ function spinRushOnce() {
   if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END' };
   // ★Excellent予告：RUSH残り50回以下で、すでに先読みで確定している当選(死に戻り以外)が4回転以内にある時だけ、RUSH中1回
   if (!state.excellentFired && state.rushMode === 'onigakari' && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1
-      && !state.rushCustNoNotice && state.stLookaheadQueue.some((s, i) => s.hit && s.bonusType !== 'RESTART' && i < state.stRemaining) && Math.random() < 0.5) {
+      && !state.rushCustNoNotice && state.stLookaheadQueue.some((s, i) => s.hit && s.bonusType !== 'RESTART' && i < state.stRemaining - 1) && Math.random() < 0.5) {
     state.excellentFired = true;
     return { type: 'MISS', teaser: 'EXCELLENT' };
   }
@@ -1223,7 +1229,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
     return;
   }
   stopAuto(); stopHandleHold(true);
-  if (ev.type === 'ST_END') { finishRush(); return; }
+  if (ev.type === 'ST_END') { finishRush(ev.revival || null); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null });
 }
 
@@ -1335,11 +1341,12 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
   } catch (e) { setBonusSceneBackdrop(null); }
 }
 
-function finishRush() {
+function finishRush(revivalType = null) {
   BgmEngine.cut(); StudioAudio.playFail();
   state.phase = 'ANIMATING'; setControlMode('BUSY');
   setAmbientBg(''); setCabinetGlow('idle'); setSunburst(false); setVStockBadge(false); setPremiaFrame(false); FxCanvas.setAmbient('ember');
-  state.pendingResultRevival = Math.random() < 0.03;
+  // 死に戻り復活：最後(ST最終回転)に実際に当たっていた当選(6000/1500/300)を「終了→復活」に見せるだけ。独自の抽選は一切しない（内部確率は不変）
+  state.pendingResultRevival = revivalType || false;
 
   const logoHolder = document.getElementById('resModalLogoHolder');
   if (logoHolder) {
@@ -1725,12 +1732,19 @@ document.querySelectorAll('.promo-test-item').forEach(btn => {
 document.getElementById('btnCloseResult').addEventListener('click', async () => {
     resultModal.classList.add('hidden');
   if (state.pendingResultRevival) {
+    const rvType = typeof state.pendingResultRevival === 'string' ? state.pendingResultRevival : 'BONUS_6000';
     state.pendingResultRevival = false;
     const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY');
     try {
-      await runResultRevivalSequence(tok);
+      await runResultRevivalSequence(tok, rvType);
       state.rushIwakanNotes.push('リザルト死に戻り復活');
-      award6000AndContinue();
+      if (rvType === 'BONUS_6000') award6000AndContinue();
+      else {
+        const is1500 = rvType === 'BONUS_1500';
+        state.rushChains++; state.rushDisp += is1500 ? SPEC.DISP_1500 : SPEC.DISP_300; state.rushNet += is1500 ? SPEC.NET_1500 : SPEC.NET_300; state.balls += is1500 ? SPEC.NET_1500 : SPEC.NET_300;
+        updateSessionBest(); LiveSlump.record(true); updateStatsUI();
+        afterBonusReserveCheck(rvType);
+      }
       return;
     } catch (e) {}
   }
@@ -1790,7 +1804,23 @@ document.getElementById('btnAutoHit').addEventListener('click', () => {
   }, 36);
 });
 
-document.getElementById('btnResetPlay').addEventListener('click', () => {
+// リセットは誤タップ防止の2段階：1回目で「もう一度押すとリセット」に変わり、2.5秒以内にもう一度押したときだけ実行（連打で誤爆しないよう直後の0.4秒は無効）
+(function () {
+  const btn = document.getElementById('btnResetPlay'); if (!btn) return;
+  const label = btn.textContent, base = btn.className; let armedAt = 0, tm = null;
+  const disarm = () => { armedAt = 0; btn.textContent = label; btn.className = base; if (tm) { clearTimeout(tm); tm = null; } };
+  btn.addEventListener('click', () => {
+    const now = Date.now();
+    if (!armedAt) {
+      armedAt = now; btn.textContent = 'もう一度で実行'; btn.className = base.replace('text-slate-400', 'text-white').replace('bg-slate-950', 'bg-red-800').replace('border-slate-800', 'border-red-400');
+      tm = setTimeout(disarm, 2500); return;
+    }
+    if (now - armedAt < 400) return;
+    disarm(); resetPlayData();
+  });
+})();
+
+function resetPlayData() {
   seqToken++; stopAuto(); stopHandleHold(false); hideFullscreenOverlay(); resultModal.classList.add('hidden');
   if (rushModeBar) rushModeBar.classList.add('hidden');
   if (rushStatusBar) rushStatusBar.classList.add('hidden');
@@ -1809,7 +1839,7 @@ document.getElementById('btnResetPlay').addEventListener('click', () => {
   normalSub.textContent = 'データをリセットしました。';
   renderHistoryTable(); DataPanel.refresh();
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI(); LiveSlump.draw();
-});
+}
 
 function startRushAutoLoop() {
   if (state.phase !== 'RUSH') return;
