@@ -185,6 +185,7 @@
     #oniRushStage.oni-bg-dark #oniHaikeiDark { opacity: 1; }
     #oniRushStage.oni-bg-dark .oni-digit-slot { opacity: .16; }
     #oniRushStage.oni-bg-dark .oni-digit-slot.oni-digit-tenpai-side { opacity: .55; }
+    #oniRushStage.oni-counting .oni-digit-slot { opacity: 0 !important; transition: opacity .1s; }
     #oniRushStage.oni-bg-freeze #oniHaikeiImg { animation-play-state: paused; }
     #oniRushStage .oni-digit-slot { margin: 0 -1.6cqw; transition: transform .12s cubic-bezier(0.16,1,0.3,1), filter .14s ease, opacity .28s ease-out; }
     #oniRushStage .oni-digit-side { width: 32cqw; height: min(45cqw, 56cqh); }
@@ -332,6 +333,11 @@
 
     /* 💙 レム告知モード */
     #remRushStage { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 18px 18px 10px 24px; }
+    #brainDigitsLayer { position: absolute; left: 8px; bottom: 8px; z-index: 19; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; opacity: .92; }
+    .brain-digit-slot { width: 30px; height: 40px; }
+    .brain-digit-slot:nth-child(2) { width: 26px; height: 34px; }
+    .brain-digit-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 5px rgba(217,70,239,0.6)) drop-shadow(0 3px 6px rgba(0,0,0,0.95)); }
+    .brain-digit-tenpai { filter: brightness(1.25) drop-shadow(0 0 8px rgba(253,224,71,0.9)); }
     #remRushStage.hidden { display: none !important; }
     #remLampOuter { position: relative; z-index: 3; height: 96%; width: 92%; display: flex; align-items: center; justify-content: center; transition: transform 0.25s ease; }
     #remLampOuter.rem-front-burst { z-index: 14; transform: scale(1.06); }
@@ -555,7 +561,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.5</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.9</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -634,7 +640,11 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/50 border border-amber-800/50 p-2.5 space-y-2">
+      <div id="ratePanelNote" class="rounded-xl bg-black/50 border border-amber-800/50 p-2.5 text-[10px] leading-relaxed text-amber-100/80">
+        🎰 回転率は日ごとに変わり、遊技中も少しずつ前後します（手動では変更できません）。換金は等価（1発4円）固定です。台データの「実測回転率」で確認できます。
+      </div>
+      <div id="ratePanelTest" class="hidden rounded-xl bg-black/50 border border-emerald-700/60 p-2.5 space-y-2">
+        <div class="text-[10px] font-black text-emerald-300">🧪 テストモード専用：回転率・換金率の手動設定</div>
         <div>
           <div class="flex justify-between items-center mb-1">
             <label for="rotRateSlider" class="text-[10px] font-bold text-amber-200">通常回転率 (回/1k)</label>
@@ -730,8 +740,9 @@
       <div class="flex gap-1.5">
         <button data-dtab="stats" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow">📈 データ</button>
         <button data-dtab="history" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">📜 履歴</button>
+        <button data-dtab="life" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">💰 通算</button>
         <button data-dtab="records" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏆 記録</button>
-        <button data-dtab="sim" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🚀 100回</button>
+        <button data-dtab="sim" class="data-tab hidden flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🚀 100回</button>
       </div>
 
       <div id="dataPane-stats" class="data-pane space-y-2">
@@ -743,6 +754,7 @@
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">先バレ勝率</div><div id="dtSakibare" class="text-sm font-black text-amber-300 mt-0.5 num-fixed">0/0 (-)</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最大連チャン</div><div id="dtMaxChain" class="text-sm font-black text-fuchsia-300 mt-0.5 num-fixed">0連</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最大一撃（払出）</div><div id="dtMaxShot" class="text-sm font-black text-amber-300 mt-0.5 num-fixed">0個</div></div>
+          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">実測回転率</div><div id="dtRot" class="text-sm font-black text-cyan-300 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">総投資</div><div id="dtInvest" class="text-sm font-black text-rose-400 mt-0.5 num-fixed">0円</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">差玉</div><div id="dtDiff" class="text-sm font-black text-white mt-0.5 num-fixed">+0発</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">収支（換金）</div><div id="dtBalance" class="text-sm font-black text-white mt-0.5 num-fixed">+0円</div></div>
@@ -764,6 +776,8 @@
         </div>
       </div>
 
+      <div id="dataPane-life" class="data-pane hidden space-y-2.5"><div id="lifeRoot" class="space-y-2.5"></div></div>
+
       <div id="dataPane-records" class="data-pane hidden space-y-2.5"><div id="recordsRoot" class="space-y-2.5"></div></div>
 
       <div id="dataPane-sim" class="data-pane hidden space-y-3">
@@ -771,7 +785,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h2 class="text-sm sm:text-base font-black text-amber-300">🚀 初当たり100回 高速シミュレーター</h2>
-            <p class="text-[11px] text-amber-100/70 mt-0.5">1/3,499白鯨直行・残保留4個厳密独立抽選（3.94%）・ウェディング12,000（6000獲得ごと約1/101）を<strong>実機基準</strong>で再現。※遊技画面のウェディングは演出用に判定窓10（内部確率・出玉は同一）のため、この数値より少し出やすくなります。</p>
+            <p class="text-[11px] text-amber-100/70 mt-0.5">1/3,499白鯨直行・残保留4個厳密独立抽選（3.94%）・ウェディング12,000（6000獲得ごと約1/101）を<strong>実機基準</strong>で再現。ウェディングは「実機確率（残保留4個のみ）」と「シミュレーター確率（演出用の判定窓10）」を分けて表示します。この画面はテストモード専用です。</p>
           </div>
           <button id="btnRunSim100" class="px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-rose-600 via-amber-600 to-yellow-500 hover:from-rose-500 text-slate-950 shadow-lg active:scale-95 transition whitespace-nowrap">🚀 100回シミュレーション実行</button>
         </div>
@@ -793,7 +807,8 @@
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">RUSH突入 (理論55%)</div><div id="simRushRate" class="text-xs sm:text-sm font-black text-amber-200 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">鬼6000回数 (理論25%)</div><div id="sim6000Count" class="text-xs sm:text-sm font-black text-amber-300 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">保留連告知</div><div id="simHoryurenCount" class="text-xs sm:text-sm font-black text-fuchsia-300 mt-0.5 num-fixed">-</div></div>
-          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">💒 WEDDING 12,000</div><div id="simWeddingCount" class="text-xs sm:text-sm font-black text-pink-300 mt-0.5 num-fixed">-</div></div>
+          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">💍 WEDDING 実機確率（残保留4個）</div><div id="simWeddingReal" class="text-xs sm:text-sm font-black text-pink-300 mt-0.5 num-fixed">-</div></div>
+          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">💍 WEDDING シミュレーター確率（判定窓10）</div><div id="simWeddingSim" class="text-xs sm:text-sm font-black text-pink-300 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最大一撃 (払出/純増)</div><div id="simMaxPayout" class="text-xs sm:text-sm font-black text-amber-400 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">標準偏差 (理論±9,548)</div><div id="simStdDev" class="text-xs sm:text-sm font-black text-cyan-300 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最終差玉 / 金額収支</div><div id="simFinalBalance" class="text-xs sm:text-sm font-black text-white mt-0.5 num-fixed">-</div></div>
@@ -815,10 +830,10 @@
       <div class="text-[10px] font-black tracking-[0.28em] text-amber-300 mb-1">ONIGAKARI RUSH RESULT</div>
       <div class="text-2xl font-black gold-grad-text mb-4">鬼がかりRUSH 終了</div>
       <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div class="col-span-2 rounded-xl bg-black/70 border-2 border-yellow-300/80 py-2 shadow"><div class="text-[11px] font-black text-yellow-200 tracking-widest">総獲得出玉（ランキング対象）</div><div id="resNet" class="text-4xl font-black gold-grad-text num-fixed leading-tight">0 個</div></div>
         <div class="rounded-xl bg-black/70 border border-amber-800/70 p-2.5"><div class="text-[10px] text-amber-200">連チャン数</div><div id="resChains" class="text-xl font-black text-white num-fixed">0 連</div></div>
         <div class="rounded-xl bg-black/70 border border-amber-500/75 p-2.5"><div class="text-[10px] text-amber-300">鬼がかり6000</div><div id="res6000" class="text-xl font-black text-amber-300 num-fixed">0 回</div></div>
         <div class="rounded-xl bg-black/70 border border-fuchsia-500/60 p-2.5"><div class="text-[10px] text-fuchsia-300">Re:Start / 残保連</div><div id="resSpecial" class="text-sm font-black text-fuchsia-300 mt-1 num-fixed">0回 / 0回</div></div>
-        <div class="rounded-xl bg-black/70 border border-cyan-500/60 p-2.5"><div class="text-[10px] text-cyan-300">獲得純増</div><div id="resNet" class="text-lg font-black text-cyan-300 num-fixed">0 発</div></div>
       </div>
       <div id="resRank" class="hidden mb-3 rounded-xl border border-yellow-200/70 bg-gradient-to-r from-amber-900/70 via-yellow-800/60 to-amber-900/70 py-2 text-sm font-black text-yellow-100 shadow"></div>
       <div id="resSummaryText" class="text-xs font-bold text-amber-200 mb-4 leading-relaxed whitespace-pre-line"></div>
@@ -899,6 +914,7 @@
             <div id="brainTextSwarm"></div>
             <div id="brainEvoFlash"></div>
             <div id="brainFurueruOverlay" class="hidden"><img id="brainFurueruImg" alt="震える"></div>
+            <div id="brainDigitsLayer"><div id="brainReel0" class="oni-digit-slot brain-digit-slot"></div><div id="brainReel1" class="oni-digit-slot brain-digit-slot"></div><div id="brainReel2" class="oni-digit-slot brain-digit-slot"></div></div>
           </div>
 
           <div id="remRushStage" class="hidden">
@@ -1098,8 +1114,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=95"></script>
-  <script src="records.js?v=92"></script>
-  <script src="game.js?v=95"></script>
+  <script src="effects.js?v=98"></script>
+  <script src="records.js?v=93"></script>
+  <script src="game.js?v=98"></script>
 </body>
 </html>
