@@ -1886,15 +1886,12 @@ function clearGlobalChaosEffects() {
 function showIwakanAnswer(text, isBrainWhisper = false) {
   if (!text) { hideIwakanAnswer(); return; }
   subtleWhisperText.textContent = text;
-  if (isBrainWhisper) {
-    subtleWhisperSlot.className = 'absolute top-0.5 right-1 px-2.5 py-0.5 rounded-md bg-black/88 border border-purple-400/65 shadow-lg max-w-[82%] z-20';
-    subtleWhisperText.className = 'font-mincho text-xs font-semibold text-purple-200 tracking-widest';
-    void subtleWhisperSlot.offsetWidth;
-    subtleWhisperSlot.classList.add('fx-whisper-in');
-  } else {
-    subtleWhisperSlot.className = 'absolute top-0.5 right-1 px-2 py-0.5 rounded-md bg-black/85 border border-amber-500/50 shadow-lg max-w-[75%] z-20';
-    subtleWhisperText.className = 'font-mincho text-[10px] sm:text-xs font-semibold text-amber-100 tracking-wider';
-  }
+  // 違和感解説と「これから脳が震える…」は同じ見た目（小さくても読める濃さ・太さ）に揃える
+  subtleWhisperSlot.className = 'absolute top-1 right-1 px-2.5 py-1 rounded-md bg-black/92 border border-amber-400/80 shadow-lg max-w-[88%] z-20';
+  subtleWhisperText.className = 'font-mincho text-[12px] sm:text-sm font-black text-amber-100 tracking-wider';
+  subtleWhisperText.style.textShadow = '0 0 6px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9)';
+  void subtleWhisperSlot.offsetWidth;
+  subtleWhisperSlot.classList.add('fx-whisper-in');
   subtleWhisperSlot.classList.remove('hidden');
 }
 function hideIwakanAnswer() { subtleWhisperSlot.classList.add('hidden'); subtleWhisperSlot.classList.remove('fx-whisper-in'); }
@@ -2418,7 +2415,7 @@ async function playRemTougaiBurst({ is6000, bonusType, fromSakibare = false, for
   if (fromSakibare) {
     setRemLampVisual(is6000 ? 'rainbow' : 'lit', { bringFront: true });
     setRemReels(winDig, winDig, winDig, { hitLock: true });
-    if (winDig === 0 || rainbowOk) { setPremiaFrame(true); StudioAudio.playPokyun(true); setAmbientBg('rainbow'); setSunburst(true); FxCanvas.burstRainbow(64); }
+    if (winDig === 0 || rainbowOk) { setPremiaFrame(true); setAmbientBg('rainbow');   /* 先バレ音は入賞時に鳴らし済み：当該保留の消化では再度鳴らさない */ setSunburst(true); FxCanvas.burstRainbow(64); }
     else { if (winDig !== 0 && winDig % 2 === 0) StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
     await wait(780, token);
     setRemLampVisual('idle', { bringFront: false });
@@ -3342,7 +3339,7 @@ async function runGoldenPromotionSequence({
 
     if (useRareWhisper) {
       StudioAudio.playSoftHeartbeat(); showIwakanAnswer('これから脳が震える…', true);
-      await wait(1250, token);
+      await wait(1500, token);
     }
 
     if (normalEndHook && mode === 'freeze3s') await normalEndHook();   // 通常終了画面まで進んでから暗転
