@@ -391,7 +391,7 @@ function updateStatsUI() {
   requestAnimationFrame(flushStatsUI);
 }
 function lifeSync() {
-  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, bal: Math.round(state.balls * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
+  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, used: state.spentBalls, bal: Math.round(state.balls * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
 }
 function flushStatsUI() {
   statsQueued = false;
@@ -544,14 +544,14 @@ async function startNormalReach(res) {
     state.sakibareTotal++; StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
     setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '虹バレ!!');
     updateReserveSlots('NORMAL', 'RAINBOW', 0); lcdFrame.classList.add('fx-rainbow', 'shake-burst'); FxCanvas.burstRainbow(68);
-    reachYokokuBadge.textContent = '虹先バレ'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-black/85 border border-amber-300 rainbow-grad-text shadow';
+    reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden';
     reachTitle.textContent = 'ポキュ↑ーン↓!!'; reachTitle.className = 'font-mincho text-2xl sm:text-4xl font-black rainbow-grad-text cutin-slam';
     reachSub.textContent = `${state.currentSpin.toLocaleString()}回転目`;
   } else if (sc.bareType === 'red') {
     state.sakibareTotal++; StudioAudio.playPokyun(false);
     setAmbientBg('redbare'); triggerLamp('red', '先バレ!!');
     updateReserveSlots('NORMAL', 'RED', 0); lcdFrame.classList.add('fx-redbare', 'shake-burst'); FxCanvas.burstFlames(42);
-    reachYokokuBadge.textContent = '先バレ'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-950/90 border border-rose-400 text-rose-200 shadow';
+    reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden';
     reachTitle.textContent = 'ポキュ↑ーン↓!!'; reachTitle.className = 'text-2xl sm:text-4xl font-black crimson-grad-text cutin-slam';
     reachSub.textContent = `${state.currentSpin.toLocaleString()}回転目・SP発展`;
   } else {
@@ -698,7 +698,7 @@ async function resolveNormalReach() {
     try { await playGlassShatterFail(tok); } catch (e) {}
     setReachActor(null); clearVisualEffects(); state.phase = 'NORMAL'; setActiveScene('normal'); randomMissReels();
     normalTitle.textContent = 'ハズレ…'; normalTitle.className = 'text-lg sm:text-2xl font-black text-slate-400';
-    normalSub.textContent = `${sc.title}で敗北。次こそ！`;
+    normalSub.textContent = `${sc.title}・ハズレ`;
     setControlMode('NORMAL');
     setTimeout(() => { if (state.phase === 'NORMAL') BgmEngine.resume('normal'); }, 550);
     if (sc.bareType) addLog(`${state.currentSpin}回`, '先バレ', 'bg-rose-950 text-rose-300 border border-rose-700', sc.title, 'ハズレ', 'text-slate-400');
@@ -768,7 +768,7 @@ async function resolveNormalReach() {
           normalEndHook: viaNormalEnd ? async () => {
             clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
             normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
-            normalSub.textContent = '純増1,400発を持って通常時へ！';
+            normalSub.textContent = '通常時へ';
             await waitFreeze(1500, tok);
           } : null,
           fakeSub: '鬼がかりチャレンジ失敗…', fakeTitle: '通常 1,500 BONUS', fakeDesc: 'RUSH非突入（純増 +1,400発獲得）',
@@ -801,7 +801,7 @@ async function resolveNormalReach() {
       const hitSpin = state.currentSpin; state.currentSpin = 0; state.phase = 'NORMAL'; notifyHamari(hitSpin);
       clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
       normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
-      normalSub.textContent = '純増1,400発を持って通常時へ！';
+      normalSub.textContent = '通常時へ';
       setControlMode('NORMAL'); BgmEngine.resume('normal');
       addLog(`${hitSpin}回`, '初当り(通常)', 'bg-slate-800 text-amber-200 border border-amber-700/60', sc.title, '1,500個 (1,400発)', 'text-amber-200');
       updateStatsUI();
@@ -1488,11 +1488,11 @@ function stepHandleSpin(isContinuous) {
       if (isContinuous) {
         setReels(Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, { spinning: [true, true, true] });
         normalTitle.textContent = `${state.currentSpin.toLocaleString()} 回転`; normalTitle.className = 'text-lg sm:text-2xl font-black text-white num-fixed';
-        normalSub.textContent = '連続回転中…（演出で自動停止）';
+        normalSub.textContent = '連続回転中';
       } else {
         randomMissReels();
         normalTitle.textContent = `${state.currentSpin.toLocaleString()} 回転`; normalTitle.className = 'text-lg sm:text-2xl font-black text-white num-fixed';
-        normalSub.textContent = '通常変動中…（長押しで連続回転）';
+        normalSub.textContent = '通常変動中';
       }
       updateStatsUI();
     }
@@ -1591,7 +1591,7 @@ function devReturnToNormal() {
   pushButtonArea.classList.add('hidden');
   setVStockBadge(false); setActiveScene('normal'); setReels(7, 3, 7);
   normalTitle.textContent = 'STANDBY'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
-  normalSub.textContent = '長押しハンドル・オートで開始！';
+  normalSub.textContent = 'ハンドルで開始';
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI();
 }
 
@@ -1836,7 +1836,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
   setVStockBadge(false);
   setActiveScene('normal');
   normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
-  normalSub.textContent = '鬼がかりRUSH終了！次の先バレを狙おう！';
+  normalSub.textContent = 'RUSH終了';
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI(); LiveSlump.record(true);
 });
 
@@ -1851,7 +1851,7 @@ document.getElementById('btnAutoSakibare').addEventListener('click', () => {
     for (let i = 0; i < 5; i++) { const res = drawNormalSpin(); if (res.bareType || res.isHit) { startNormalReach(res); return; } }
     setReels(Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, { spinning: [true, true, true] });
     normalTitle.textContent = `${state.currentSpin.toLocaleString()} 回転`; normalTitle.className = 'text-lg sm:text-2xl font-black text-white num-fixed';
-    normalSub.textContent = '先バレ待機中… 高速回転中！'; updateStatsUI();
+    normalSub.textContent = '高速回転中'; updateStatsUI();
   }, 36);
 });
 
@@ -1868,7 +1868,7 @@ document.getElementById('btnAutoHit').addEventListener('click', () => {
     }
     setReels(Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, Math.floor(Math.random()*8)+1, { spinning: [true, true, true] });
     normalTitle.textContent = `${state.currentSpin.toLocaleString()} 回転`; normalTitle.className = 'text-lg sm:text-2xl font-black text-white num-fixed';
-    normalSub.textContent = '大当りまで高速オート消化中…'; updateStatsUI();
+    normalSub.textContent = '高速オート中'; updateStatsUI();
   }, 36);
 });
 
@@ -1905,7 +1905,7 @@ function resetPlayData() {
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember');
   updateReserveSlots('NORMAL'); setActiveScene('normal'); setReels(7, 3, 7);
   normalTitle.textContent = 'STANDBY'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
-  normalSub.textContent = 'データをリセットしました。';
+  normalSub.textContent = 'リセットしました';
   try { Records.lifeRebase(); } catch (e) {}
   renderHistoryTable(); DataPanel.refresh();
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI(); LiveSlump.draw();
