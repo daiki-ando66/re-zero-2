@@ -439,6 +439,7 @@
     @keyframes remPuru { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2.5px, 1.5px); } 50% { transform: translate(2.5px, -1.5px); } 75% { transform: translate(-1.5px, -1.5px); } }
     .iwakan-rempuru { animation: remPuru 0.09s linear infinite !important; }
     @keyframes subtleWhisperIn { 0% { opacity: 0; transform: translateY(4px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    #lampStatusText { visibility: hidden; }   /* ランプの小ラベルは消す（光と音で伝える） */
     .fx-whisper-in { animation: subtleWhisperIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .mode-despair-bg { background: radial-gradient(circle at 50% 40%, #0f172a 0%, #060914 60%, #020308 100%) !important; }
     @keyframes redBareFlash { 0% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); } 14% { box-shadow: inset 0 0 110px 36px rgba(239,68,68,0.98); } 60% { box-shadow: inset 0 0 44px 12px rgba(220,38,38,0.65); } 100% { box-shadow: inset 0 0 18px 4px rgba(185,28,28,0.35); } }
@@ -561,7 +562,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.12</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.14</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -1121,8 +1122,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=98"></script>
-  <script src="records.js?v=95"></script>
-  <script src="game.js?v=100"></script>
+  <script src="effects.js?v=100"></script>
+  <script src="records.js?v=96"></script>
+  <script src="game.js?v=102"></script>
 </body>
 </html>
