@@ -469,7 +469,7 @@ const Records = (() => {
       return `<div class="rec-row"><div class="rec-rank${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</div><div class="rec-main"><div class="rec-name">${nm}</div><div class="rec-sub">${tags}</div></div><div class="rec-val">${val}</div></div>`;
     }).join('');
     const head = isRush ? `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title} ・ RUSH1回の総獲得払出 上位${ONLINE_N}</div>` : `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${k === 'hama' ? 'ハマり（初当たりまでの通常回転）' : 'ウェディング達成者（新しい順）'} 上位${ONLINE_N}</div>`;
-    return `<div class="rec-sec"><div class="rec-h"><span>🌐 オンラインランキング</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-rec-act="reload">更新</button></div>
+    return `<div class="rec-sec"><div class="rec-h"><span>🏆 出玉ランキング（RUSH1回の総獲得出玉）</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-rec-act="reload">更新</button></div>
       <div style="display:flex;gap:5px;margin-bottom:6px">${pt('day', '今日')}${pt('month', '今月')}${pt('all', '歴代')}${pt('hama', 'ハマり')}${pt('wed', '💍')}</div>${head}${rows}
       <div class="rec-note" style="margin-top:6px">全てのRUSH結果が自動で送られます（歴代は${ALL_MIN_DISP.toLocaleString()}個以上のみ／今日・今月は日本時間0時で切替）。ハマりは${HAMA_MIN.toLocaleString()}回転以上、ウェディングも送信。テスト・無限STは送信されません。送信待ち ${data.outbox.length}件<br>
       <label style="display:flex;align-items:center;gap:6px;margin-top:4px"><input type="checkbox" id="recOnlineOn" ${data.onlineOn ? 'checked' : ''}> オンラインに送信する</label></div></div>`;
@@ -528,7 +528,7 @@ const Records = (() => {
     }).join('');
     let mine = '';
     if (b && b.rows.length) { const i = b.rows.findIndex(e => e._k === data.pid); mine = i >= 0 ? `あなたは ${i + 1} 位` : `あなたは 上位${ONLINE_N}位圏外（または未送信）`; }
-    return `<div class="rec-sec"><div class="rec-h"><span>🌐 総収支ランキング</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-life-act="reload">更新</button></div>
+    return `<div class="rec-sec"><div class="rec-h"><span>💰 総収支ランキング</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-life-act="reload">更新</button></div>
       <div style="display:flex;gap:5px;margin-bottom:6px">${pt('bday', '今日')}${pt('bmonth', '今月')}${pt('ball', '通算')}</div>
       <div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title} ・ 上位${ONLINE_N} ${mine ? '・ ' + mine : ''}</div>${rows}
       <div class="rec-note" style="margin-top:6px">名前をタップすると、その人の通算データ（回転数・RUSH回数など）が見られます。収支は等価換算、日本時間0時で今日・今月が切り替わります。RUSH終了後や一定時間ごとに自動で送信されます。送信は「記録」タブの「オンラインに送信する」で止められます。</div></div>`;
@@ -537,13 +537,10 @@ const Records = (() => {
   function lifeRender() {
     const root = lifeUi.root; if (!root || !root.isConnected) return;
     injectCss();
-    root.innerHTML = lifeSection() + balBoardSection() + historySection();
+    root.innerHTML = lifeSection() + historySection();
     root.querySelectorAll('[data-life-hist]').forEach(b => b.addEventListener('click', () => { ui.hist = b.dataset.lifeHist; lifeRender(); }));
-    root.querySelectorAll('[data-life-board]').forEach(b => b.addEventListener('click', () => { ui.lb = b.dataset.lifeBoard; ui.lopen = ''; lifeRender(); loadBoard(ui.lb).then(lifeRender); }));
-    root.querySelectorAll('[data-life-row]').forEach(r => r.addEventListener('click', () => { const id = r.dataset.lifeRow; ui.lopen = ui.lopen === id ? '' : id; lifeRender(); }));
-    root.querySelectorAll('[data-life-act]').forEach(b => b.addEventListener('click', () => { boards = {}; lifePush(true); lifeRender(); loadBoard(ui.lb || 'bday', true).then(lifeRender); }));
   }
-  function mountLife(root) { lifeUi.root = root; lifeRender(); if (onlineEnabled()) { lifePush(true); loadBoard(ui.lb || 'bday').then(lifeRender); } }
+  function mountLife(root) { lifeUi.root = root; lifeRender(); if (onlineEnabled()) lifePush(true); }
 
   function render() {
     const root = ui.root; if (!root || !root.isConnected) return;
@@ -554,6 +551,7 @@ const Records = (() => {
       <div class="rec-sec"><div class="rec-h"><span>👤 プレイヤー名</span></div>
         <div style="display:flex;gap:6px"><input id="recName" type="text" maxlength="${NAME_LEN}" autocomplete="off" value="${escapeHtml(data.lastName)}" placeholder="名無し" style="flex:1;min-width:0;border-radius:10px;background:#0d0506;border:1px solid rgba(120,53,15,.7);color:#fde68a;font-weight:900;font-size:13px;padding:7px 10px"><button class="rec-btn" style="flex:none;padding:7px 14px" data-rec-act="name">変更</button></div>
         <div class="rec-note" style="margin-top:4px">ランキングに載る名前です（${NAME_LEN}文字まで）。空欄は「名無し」。</div></div>
+      ${balBoardSection()}
       ${onlineSection()}
       <div class="rec-sec"><div class="rec-h"><span>📒 自己ベスト（この端末・上位5）</span></div>${selfRows()}</div>
       <div class="rec-sec"><div class="rec-h"><span>🕳️ ハマりランキング（初当たりまでの通常回転）</span></div>${hamaRows()}</div>
@@ -568,6 +566,9 @@ const Records = (() => {
         <div class="rec-note" id="recMsg" style="margin-top:6px;color:#fde68a"></div>
         <input type="file" id="recFile" accept="application/json,.json" style="display:none">
       </div>`;
+    root.querySelectorAll('[data-life-board]').forEach(b => b.addEventListener('click', () => { ui.lb = b.dataset.lifeBoard; ui.lopen = ''; render(); loadBoard(ui.lb).then(render); }));
+    root.querySelectorAll('[data-life-row]').forEach(r => r.addEventListener('click', () => { const id = r.dataset.lifeRow; ui.lopen = ui.lopen === id ? '' : id; render(); }));
+    root.querySelectorAll('[data-life-act]').forEach(b => b.addEventListener('click', () => { boards = {}; lifePush(true); render(); loadBoard(ui.lb || 'bday', true).then(render); }));
     root.querySelectorAll('[data-rec-board]').forEach(b => b.addEventListener('click', () => { ui.board = b.dataset.recBoard; render(); loadBoard(ui.board).then(render); }));
     const ck = $('recOnlineOn'); if (ck) ck.addEventListener('change', () => { data.onlineOn = ck.checked; save(); });
     root.querySelectorAll('[data-rec-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.recAct)));
@@ -602,7 +603,7 @@ const Records = (() => {
       } else { b.dataset.armed = '1'; b.textContent = '⚠️ もう一度押すと全削除'; dangerTimer = setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ 全記録を削除'; }, 4000); }
     }
   }
-  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); loadBoard(ui.board || 'day').then(render); } }
+  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); loadBoard(ui.lb || 'bday').then(render); loadBoard(ui.board || 'day').then(render); } }
 
   return { setGuard: (fn) => { guard = fn; }, commitRush, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender,
