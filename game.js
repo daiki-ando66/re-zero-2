@@ -119,6 +119,8 @@ const state = {
   rushWeddingCount: 0,
   rushHoryurenCount: 0,
   rushRestartCount: 0,
+  rush1500Count: 0,
+  rush300Count: 0,
   rushIwakanNotes: [],
   rushStartSpin: 0,
 
@@ -900,6 +902,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.rushNet = is3000 ? SPEC.NET_3000 : SPEC.NET_1500;
   state.balls += state.rushNet; updateSessionBest(); LiveSlump.record(true);
   state.rush6000Count = 0; state.rushWeddingCount = 0; state.rushHoryurenCount = 0; state.rushRestartCount = 0;
+  state.rush1500Count = is3000 ? 0 : 1; state.rush300Count = 0;
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false;
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
 
@@ -977,8 +980,8 @@ async function afterBonusReserveCheck(prevType) {
           await wait(1750, tok); hideFullscreenOverlay();
 
           if (isB6) { state.rushChains++; state.rush6000Count++; state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000; }
-          else if (!isB300) { state.rushChains++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500; }
-          else { state.rushChains++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300; }
+          else if (!isB300) { state.rushChains++; state.rush1500Count++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500; }
+          else { state.rushChains++; state.rush300Count++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300; }
           updateSessionBest(); LiveSlump.record(true); updateStatsUI();
           afterBonusReserveCheck(hitSlot.bonusType);
           return;
@@ -1359,7 +1362,7 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
       bonusDesc.textContent = '払出 1,500個（純増 +1,400発）獲得！';
       if (iwakanAnswer) showIwakanAnswer(iwakanAnswer, false);
       await wait(1280, tok); setSunburst(false); setBonusSceneBackdrop(null);
-      state.rushChains++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500;
+      state.rushChains++; state.rush1500Count++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500;
       updateSessionBest(); LiveSlump.record(true); updateStatsUI();
       afterBonusReserveCheck('BONUS_1500');
     } else if (type === 'BONUS_300') {
@@ -1377,7 +1380,7 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
       bonusDesc.textContent = '純増 +280発 ＆ ST144回リセット！';
       if (iwakanAnswer) showIwakanAnswer(iwakanAnswer, false);
       await wait(1200, tok); setBonusSceneBackdrop(null);
-      state.rushChains++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300;
+      state.rushChains++; state.rush300Count++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300;
       updateSessionBest(); LiveSlump.record(true); updateStatsUI();
       afterBonusReserveCheck('BONUS_300');
     } else {
@@ -1415,6 +1418,7 @@ function finishRush(revivalType = null) {
   document.getElementById('resChains').textContent = `${state.rushChains} 連`;
   document.getElementById('res6000').textContent = `${state.rush6000Count} 回`;
   document.getElementById('resSpecial').textContent = `${state.rushRestartCount}回 / ${state.rushHoryurenCount}回`;
+  document.getElementById('res1500').textContent = `${state.rush1500Count}回 / ${state.rush300Count}回`;
   document.getElementById('resNet').textContent = `${state.rushDisp.toLocaleString()} 個`;
   const cashEst = Math.round(state.rushNet * exchangeRate);
   const lastIwakan = state.rushIwakanNotes.length > 0 ? `\n${state.rushIwakanNotes.slice(-2).join(' / ')}` : '';
@@ -1556,7 +1560,7 @@ const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
   'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
-  'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
+  'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
   'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history'
 ];
 
@@ -1805,7 +1809,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
       if (rvType === 'BONUS_6000') award6000AndContinue();
       else {
         const is1500 = rvType === 'BONUS_1500';
-        state.rushChains++; state.rushDisp += is1500 ? SPEC.DISP_1500 : SPEC.DISP_300; state.rushNet += is1500 ? SPEC.NET_1500 : SPEC.NET_300; state.balls += is1500 ? SPEC.NET_1500 : SPEC.NET_300;
+        state.rushChains++; if (is1500) state.rush1500Count++; else state.rush300Count++; state.rushDisp += is1500 ? SPEC.DISP_1500 : SPEC.DISP_300; state.rushNet += is1500 ? SPEC.NET_1500 : SPEC.NET_300; state.balls += is1500 ? SPEC.NET_1500 : SPEC.NET_300;
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
         afterBonusReserveCheck(rvType);
       }
@@ -1895,7 +1899,7 @@ function resetPlayData() {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
     totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, pendingReach: null, pendingRushHit: null, pendingResultRevival: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
-    rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0,
+    rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
   });
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember');
@@ -2105,8 +2109,8 @@ document.getElementById('btnTestPuchun').addEventListener('click', () => { BgmEn
 
 document.getElementById('btnToggleBgm').addEventListener('click', e => {
   const on = BgmEngine.toggle();
-  e.target.textContent = on ? '🎵 BGM ON' : '🔇 BGM OFF';
-  e.target.className = on ? 'py-1.5 rounded-lg text-[10px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500/60 active:scale-95' : 'py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 border border-slate-700 active:scale-95';
+  e.target.textContent = on ? '🎵 BGM：ON' : '🔇 BGM：OFF';
+  e.target.className = on ? 'py-3 rounded-xl text-xs font-black bg-emerald-700 text-white border-2 border-emerald-300 shadow active:scale-95' : 'py-3 rounded-xl text-xs font-black bg-slate-900 text-slate-400 border-2 border-slate-600 active:scale-95';
 });
 document.getElementById('sliderReverbWet').addEventListener('input', e => { const v = parseInt(e.target.value, 10); document.getElementById('valReverbWet').textContent = `${v}%`; StudioAudio.setReverbWet(v / 100); });
 document.getElementById('sliderPeakBright').addEventListener('input', e => { const v = parseFloat(e.target.value); document.getElementById('valPeakBright').textContent = `${v.toFixed(2)}x`; StudioAudio.setPeakBright(v); });
@@ -2128,8 +2132,8 @@ document.getElementById('btnResetTuner').addEventListener('click', () => {
 });
 document.getElementById('btnMute').addEventListener('click', e => {
   const m = StudioAudio.toggleMute(); BgmEngine.setGlobalMute(m);
-  e.target.textContent = m ? '🔇 全音 OFF' : '🔊 全音 ON';
-  e.target.className = m ? 'py-1.5 rounded-lg text-[10px] font-black bg-slate-900 text-rose-400 border border-slate-700 active:scale-95' : 'py-1.5 rounded-lg text-[10px] font-black bg-slate-800 text-emerald-300 border border-slate-600 active:scale-95';
+  e.target.textContent = m ? '🔇 全音：OFF（消音中）' : '🔊 全音：ON';
+  e.target.className = m ? 'py-3 rounded-xl text-xs font-black bg-rose-900 text-rose-100 border-2 border-rose-400 shadow active:scale-95' : 'py-3 rounded-xl text-xs font-black bg-sky-700 text-white border-2 border-sky-300 shadow active:scale-95';
 });
 // ---- 📊 台データ（データ／履歴／100回シミュ）。開いている間だけ描画する軽量実装 ----
 const DataPanel = (() => {
