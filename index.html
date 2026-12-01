@@ -333,7 +333,7 @@
 
     /* 💙 レム告知モード */
     #remRushStage { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 18px 18px 10px 24px; }
-    #brainDigitsLayer { position: absolute; left: 8px; bottom: 8px; z-index: 19; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; opacity: .92; }
+    #brainDigitsLayer { position: absolute; right: 8px; bottom: 8px; z-index: 19; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; opacity: .92; }
     .brain-digit-slot { width: 30px; height: 40px; }
     .brain-digit-slot:nth-child(2) { width: 26px; height: 34px; }
     .brain-digit-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 5px rgba(217,70,239,0.6)) drop-shadow(0 3px 6px rgba(0,0,0,0.95)); }
@@ -561,7 +561,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.9</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.10</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -659,15 +659,29 @@
         </div>
       </div>
 
+      <div class="rounded-xl bg-black/50 border border-emerald-700/60 p-3 space-y-3">
+        <div class="text-xs font-black text-emerald-300">🔊 サウンド設定</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnToggleBgm" class="py-3 rounded-xl text-xs font-black bg-emerald-700 text-white border-2 border-emerald-300 shadow active:scale-95">🎵 BGM：ON</button>
+          <button id="btnMute" class="py-3 rounded-xl text-xs font-black bg-sky-700 text-white border-2 border-sky-300 shadow active:scale-95">🔊 全音：ON</button>
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-xs font-black text-emerald-300">🎵 BGM 音量</span><span id="valBgmVolume" class="text-xs font-black text-emerald-200">65%</span></div>
+          <input id="sliderBgmVolume" type="range" min="0" max="100" step="5" value="65" class="w-full accent-emerald-400 h-2 bg-slate-800 rounded-lg cursor-pointer">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-xs font-black text-cyan-300">💥 効果音（SE）音量</span><span id="valVolume" class="text-xs font-black text-cyan-200">80%</span></div>
+          <input id="sliderVolume" type="range" min="0" max="100" step="5" value="80" class="w-full accent-cyan-400 h-2 bg-slate-800 rounded-lg cursor-pointer">
+        </div>
+      </div>
+
       <details class="rounded-xl bg-black/45 border border-amber-900/60 p-2.5 group">
         <summary class="cursor-pointer text-[11px] font-black text-amber-200/80 flex items-center justify-between list-none">
-          <span>🎛️ システム・音響チューナーを開く</span>
+          <span>🔧 音の細かい調整（上級者向け・通常は触らなくてOK）</span>
           <span class="text-[10px] text-amber-400 group-open:rotate-180 transition-transform">▼</span>
         </summary>
         <div class="mt-2.5 pt-2.5 border-t border-amber-900/50 space-y-2.5">
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="btnToggleBgm" class="py-1.5 rounded-lg text-[10px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500/60 active:scale-95">🎵 BGM ON</button>
-            <button id="btnMute" class="py-1.5 rounded-lg text-[10px] font-black bg-slate-800 text-emerald-300 border border-slate-600 active:scale-95">🔊 全音 ON</button>
+          <div class="grid grid-cols-1 gap-1.5">
             <button id="btnResetTuner" class="py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-600 active:scale-95">初期値戻し</button>
           </div>
           <div class="grid grid-cols-4 gap-1">
@@ -696,14 +710,6 @@
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-rose-300">ジャリジャリ感</span><span id="valGrit" class="font-black text-amber-300">115%</span></div>
               <input id="sliderGrit" type="range" min="0" max="160" step="5" value="115" class="w-full accent-red-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
-            </div>
-            <div>
-              <div class="flex justify-between mb-0.5"><span class="text-amber-100">SE 音量</span><span id="valVolume" class="font-black text-amber-300">80%</span></div>
-              <input id="sliderVolume" type="range" min="0" max="100" step="5" value="80" class="w-full accent-cyan-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
-            </div>
-            <div class="col-span-2">
-              <div class="flex justify-between mb-0.5"><span class="text-emerald-300 font-bold">🎵 BGM 音量</span><span id="valBgmVolume" class="font-black text-emerald-300">65%</span></div>
-              <input id="sliderBgmVolume" type="range" min="0" max="100" step="5" value="65" class="w-full accent-emerald-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
             </div>
           </div>
           <div class="text-[9px] text-amber-100/75 pt-1 border-t border-amber-900/40">
@@ -834,6 +840,7 @@
         <div class="rounded-xl bg-black/70 border border-amber-800/70 p-2.5"><div class="text-[10px] text-amber-200">連チャン数</div><div id="resChains" class="text-xl font-black text-white num-fixed">0 連</div></div>
         <div class="rounded-xl bg-black/70 border border-amber-500/75 p-2.5"><div class="text-[10px] text-amber-300">鬼がかり6000</div><div id="res6000" class="text-xl font-black text-amber-300 num-fixed">0 回</div></div>
         <div class="rounded-xl bg-black/70 border border-fuchsia-500/60 p-2.5"><div class="text-[10px] text-fuchsia-300">Re:Start / 残保連</div><div id="resSpecial" class="text-sm font-black text-fuchsia-300 mt-1 num-fixed">0回 / 0回</div></div>
+        <div class="rounded-xl bg-black/70 border border-sky-500/60 p-2.5"><div class="text-[10px] text-sky-300">1500 / 300</div><div id="res1500" class="text-sm font-black text-sky-200 mt-1 num-fixed">0回 / 0回</div></div>
       </div>
       <div id="resRank" class="hidden mb-3 rounded-xl border border-yellow-200/70 bg-gradient-to-r from-amber-900/70 via-yellow-800/60 to-amber-900/70 py-2 text-sm font-black text-yellow-100 shadow"></div>
       <div id="resSummaryText" class="text-xs font-bold text-amber-200 mb-4 leading-relaxed whitespace-pre-line"></div>
@@ -1116,6 +1123,6 @@
   <script src="bgm.js?v=71"></script>
   <script src="effects.js?v=98"></script>
   <script src="records.js?v=93"></script>
-  <script src="game.js?v=98"></script>
+  <script src="game.js?v=99"></script>
 </body>
 </html>
