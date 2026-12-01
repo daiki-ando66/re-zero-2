@@ -26,7 +26,7 @@ const Records = (() => {
       onlineOn: true, outbox: [], pid: '', life: { since: 0, all: emptyB(), days: {}, months: {} } };
   }
   // ---- 通算データ（回転・投資・収支など）。all=通算 / days=日別(日本時間) / months=月別 ----
-  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0 }; }
+  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0 }; }
   function cleanB(o) {
     const b = emptyB(); if (!o || typeof o !== 'object') return b;
     Object.keys(b).forEach(k => { const v = Math.round(+o[k]); b[k] = Number.isFinite(v) ? (k === 'profit' ? v : Math.max(0, v)) : 0; });
@@ -208,7 +208,7 @@ const Records = (() => {
               : await net(`/ranking/${item.kind}.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item.p) });
           } catch (e) { stop = true; break; }                            // 通信不可：次の機会に再送
           if (res.ok || (res.status >= 400 && res.status < 500)) {       // 成功、またはルールで拒否（再送しても無駄）→ 送信待ちから外す
-            data.outbox = data.outbox.filter(x => x.id !== item.id); boards = {};
+            data.outbox = data.outbox.filter(x => x.id !== item.id); staleBoards();
             save();
           } else { stop = true; break; }                                 // 5xx：後で再送
         }
@@ -227,9 +227,15 @@ const Records = (() => {
     if (kind === 'hama') return { path: '/ranking/hama', field: 'spins', title: '' };
     return { path: '/ranking/wed', field: 'ts', title: '' };
   }
+  function staleBoards() { Object.keys(boards).forEach(p => { boards[p].t = 0; }); }   // 行は残したまま「古い」印だけ付ける（表示は消さない）
+  const inflight = {};
   async function loadBoard(kind, force) {
     const sp = boardSpec(kind), b = boards[sp.path];
     if (!force && b && Date.now() - b.t < 30000) return b;
+    if (inflight[sp.path]) return inflight[sp.path];
+    return (inflight[sp.path] = loadBoard2(sp, b).finally(() => { delete inflight[sp.path]; }));
+  }
+  async function loadBoard2(sp, b) {
     try {
       const res = await net(`${sp.path}.json?orderBy=%22${sp.field}%22&limitToLast=${ONLINE_N}`);
       if (!res.ok) throw new Error('http ' + res.status);
@@ -280,7 +286,9 @@ const Records = (() => {
   // ハマり：初当たり到達時の通常回転数（1,000回転以上だけ記録）
   function noteHamari(spins) {
     if (blocked()) return 0;
-    spins = num(spins); if (spins < HAMA_MIN) return 0;
+    spins = num(spins);
+    if (spins > 0) { lifeBuckets(jstKeys()).forEach(b => { if (spins > b.maxHama) b.maxHama = Math.min(spins, 1000000); }); lifeVer++; pushSoon = true; }
+    if (spins < HAMA_MIN) return 0;
     const e = { id: uid(), ts: Date.now(), spins };
     data.hama.push(e); normalize(data);
     const rank = rankOf(data.hama, e.id);
@@ -326,7 +334,24 @@ const Records = (() => {
     idbPut(s);
   }
   function entryOf(b) {
-    return { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, ts: Date.now() };
+    return { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(), ts: Date.now() };
+  }
+  // 直近14日(日本時間)の日別収支を古い順にカンマ区切りで
+  function trendStr() {
+    const out = [], base = Date.now();
+    for (let i = 13; i >= 0; i--) { const k = jstKeys(base - i * 86400000).d, b = data.life.days[k]; out.push(b ? Math.round(b.profit) : 0); }
+    while (out.length > 1 && out[0] === 0) out.shift();
+    return out.join(',').slice(0, 280);
+  }
+  function sparkline(tr) {
+    const a = String(tr || '').split(',').map(Number).filter(Number.isFinite).slice(-14);
+    if (a.length < 2) return '<div class="rec-note" style="margin:4px 0">推移データはまだありません（2日以上遊ぶと表示されます）</div>';
+    const c = []; let t = 0; a.forEach(v => { t += v; c.push(t); });
+    const W = 300, H = 70, P = 6, mn = Math.min(0, ...c), mx = Math.max(0, ...c), r = (mx - mn) || 1;
+    const X = i => P + i * (W - 2 * P) / (c.length - 1), Y = v => H - P - (v - mn) / r * (H - 2 * P);
+    const pts = c.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), last = c[c.length - 1], col = last >= 0 ? '#34d399' : '#fb7185';
+    return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>最近の収支推移（${a.length}日・累計）</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:70px;display:block"><line x1="${P}" x2="${W - P}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#64748b" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(c.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/></svg></div>`;
   }
   async function lifePush(force) {
     if (pushing || !onlineEnabled() || !data.onlineOn || blocked() || !data.pid) return;
@@ -341,7 +366,7 @@ const Records = (() => {
     try {
       const res = await net('/.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       lastPush = Date.now();
-      if (res.ok || (res.status >= 400 && res.status < 500)) { pushedVer = ver; pushSoon = false; delete boards['/bal/all']; delete boards[`/bal/month/${k.m}`]; delete boards[`/bal/day/${k.d}`]; }
+      if (res.ok || (res.status >= 400 && res.status < 500)) { pushedVer = ver; pushSoon = false; staleBoards(); }
     } catch (e) { lastPush = Date.now() - 20000; }
     finally { pushing = false; }
   }
@@ -484,7 +509,9 @@ const Records = (() => {
     return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 4px 8px">
       ${tile('総回転', sp.toLocaleString() + '回')}${tile('初当たり', `${h.toLocaleString()}回 (${h ? '1/' + (sp / h).toFixed(1) : '-'})`)}
       ${tile('RUSH回数', num(e.rushes).toLocaleString() + '回')}${tile('総獲得出玉', num(e.disp).toLocaleString() + '個')}
-      ${tile('最高出玉', num(e.maxDisp).toLocaleString() + '個')}${tile('6000回数 / 💍', `${num(e.n6000)}回 / ${num(e.wed)}回`)}</div>`;
+      ${tile('最高出玉', num(e.maxDisp).toLocaleString() + '個')}${tile('6000回数 / 💍', `${num(e.n6000)}回 / ${num(e.wed)}回`)}
+      ${tile('最大ハマり', num(e.maxHama) > 0 ? num(e.maxHama).toLocaleString() + '回転' : '-')}${tile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : '-')}
+      ${sparkline(e.trend)}</div>`;
   }
   function lifeSection() {
     const L = data.life, k = jstKeys(), day = L.days[k.d] || emptyB(), mon = L.months[k.m] || emptyB();
@@ -499,7 +526,9 @@ const Records = (() => {
         ${tile('累計RUSH', `${data.totals.rushes.toLocaleString()}回`)}${tile('最大連チャン', `${data.totals.maxChain}連`)}
         ${tile('平均連チャン(直近200)', avgChain === '-' ? '-' : `${avgChain}連`)}${tile('総獲得出玉', `${data.totals.disp.toLocaleString()}個`)}
         ${tile('最高出玉(一撃)', best ? `${best.disp.toLocaleString()}個` : '-')}${tile('💍ウェディング', `${data.wedding.length}回`, 'color:#f9a8d4')}
-        ${tile('6000獲得回数', `${L.all.n6000.toLocaleString()}回`)}${tile('通算初当たり確率', hitProb(L.all))}</div></div>`;
+        ${tile('6000獲得回数', `${L.all.n6000.toLocaleString()}回`)}${tile('通算初当たり確率', hitProb(L.all))}
+        ${tile('最大ハマり(通算)', L.all.maxHama ? L.all.maxHama.toLocaleString() + '回転' : '-')}<div></div>
+        ${sparkline(trendStr())}</div></div>`;
   }
   function historySection() {
     const m = ui.hist || 'all';
@@ -566,6 +595,7 @@ const Records = (() => {
         <div class="rec-note" id="recMsg" style="margin-top:6px;color:#fde68a"></div>
         <input type="file" id="recFile" accept="application/json,.json" style="display:none">
       </div>`;
+    if (onlineEnabled()) { const kk = ui.lb || 'bday', bb = boards[boardSpec(kk).path]; if (!bb || Date.now() - bb.t >= 30000) loadBoard(kk).then(r => { if (r && r !== bb) render(); }); }
     root.querySelectorAll('[data-life-board]').forEach(b => b.addEventListener('click', () => { ui.lb = b.dataset.lifeBoard; ui.lopen = ''; render(); loadBoard(ui.lb).then(render); }));
     root.querySelectorAll('[data-life-row]').forEach(r => r.addEventListener('click', () => { const id = r.dataset.lifeRow; ui.lopen = ui.lopen === id ? '' : id; render(); }));
     root.querySelectorAll('[data-life-act]').forEach(b => b.addEventListener('click', () => { boards = {}; lifePush(true); render(); loadBoard(ui.lb || 'bday', true).then(render); }));
