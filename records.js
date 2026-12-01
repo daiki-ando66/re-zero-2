@@ -26,7 +26,7 @@ const Records = (() => {
       onlineOn: true, outbox: [], pid: '', life: { since: 0, all: emptyB(), days: {}, months: {}, curve: [] } };
   }
   // ---- 通算データ（回転・投資・収支など）。all=通算 / days=日別(日本時間) / months=月別 ----
-  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, ptS: 0, pts: [] }; }
+  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, ptS: 0, used: 0, rs: 0, pts: [] }; }
   function cleanB(o) {
     const b = emptyB(); if (!o || typeof o !== 'object') return b;
     Object.keys(b).forEach(k => { if (k === 'pts') return; const v = Math.round(+o[k]); b[k] = Number.isFinite(v) ? (k === 'profit' ? v : Math.max(0, v)) : 0; });
@@ -226,16 +226,19 @@ const Records = (() => {
     if (kind === 'bday') return { path: `/bal/day/${k.d}`, field: 'profit', title: `${k.label}（日本時間）` };
     if (kind === 'bmonth') return { path: `/bal/month/${k.m}`, field: 'profit', title: `${k.mlabel}月` };
     if (kind === 'ball') return { path: '/bal/all', field: 'profit', title: '通算' };
+    if (kind === 'wday') return { path: `/bal/day/${k.d}`, field: 'wed', title: `${k.label}（日本時間）` };
+    if (kind === 'wmonth') return { path: `/bal/month/${k.m}`, field: 'wed', title: `${k.mlabel}月` };
+    if (kind === 'wall') return { path: '/bal/all', field: 'wed', title: '通算' };
     if (kind === 'hama') return { path: '/ranking/hama', field: 'spins', title: '' };
     return { path: '/ranking/wed', field: 'ts', title: '' };
   }
   function staleBoards() { Object.keys(boards).forEach(p => { boards[p].t = 0; }); }   // 行は残したまま「古い」印だけ付ける（表示は消さない）
-  const inflight = {};
+  const inflight = {}, bk = (sp) => sp.path + '|' + sp.field;
   async function loadBoard(kind, force) {
-    const sp = boardSpec(kind), b = boards[sp.path];
+    const sp = boardSpec(kind), b = boards[bk(sp)];
     if (!force && b && Date.now() - b.t < 30000) return b;
-    if (inflight[sp.path]) return inflight[sp.path];
-    return (inflight[sp.path] = loadBoard2(sp, b).finally(() => { delete inflight[sp.path]; }));
+    if (inflight[bk(sp)]) return inflight[bk(sp)];
+    return (inflight[bk(sp)] = loadBoard2(sp, b).finally(() => { delete inflight[bk(sp)]; }));
   }
   async function loadBoard2(sp, b) {
     try {
@@ -244,9 +247,9 @@ const Records = (() => {
       const o = await res.json() || {};
       const rows = Object.entries(o).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => Object.assign({ _k: k }, x))
         .sort((a, c) => (num(c[sp.field]) - num(a[sp.field])) || (num(a.ts) - num(c.ts))).slice(0, ONLINE_N);
-      boards[sp.path] = { t: Date.now(), rows, err: '' };
-    } catch (e) { boards[sp.path] = { t: Date.now() - 20000, rows: (b && b.rows) || [], err: '取得できませんでした（通信を確認してください）', fail: true }; }
-    return boards[sp.path];
+      boards[bk(sp)] = { t: Date.now(), rows: sp.field === 'wed' ? rows.filter(r => num(r.wed) > 0) : rows, err: '' };
+    } catch (e) { boards[bk(sp)] = { t: Date.now() - 20000, rows: (b && b.rows) || [], err: '取得できませんでした（通信を確認してください）', fail: true }; }
+    return boards[bk(sp)];
   }
   // 結果画面用：この出玉が「今日」「歴代」で何位か（上位100位まで）。0=圏外、-1=不明（通信不可）、null=対象外
   async function fetchRanks(disp, id) {
@@ -310,7 +313,7 @@ const Records = (() => {
   }
 
   // ---- 通算データ：ゲーム側が「回転・初当たり・投資・差玉(円)」の現在値を渡すと、前回との差分を足し込む ----
-  let lastSnap = { spins: 0, hits: 0, invest: 0, bal: 0 }, lifeVer = 0, pushedVer = 0, lastPush = 0, pushing = false, pushSoon = false, saveTimer = null;
+  let lastSnap = { spins: 0, hits: 0, invest: 0, bal: 0, used: 0 }, lifeVer = 0, pushedVer = 0, lastPush = 0, pushing = false, pushSoon = false, saveTimer = null;
   function lifeBuckets(k) {
     const L = data.life; if (!L.since) L.since = Date.now();
     const g = (m, key) => m[key] || (m[key] = emptyB());
@@ -318,12 +321,12 @@ const Records = (() => {
   }
   function lifeTick(s, settled) {
     if (blocked() || !s) return;
-    const d = { spins: s.spins - lastSnap.spins, hits: s.hits - lastSnap.hits, invest: s.invest - lastSnap.invest, profit: Math.round(s.bal - lastSnap.bal) };
-    if (d.spins < 0 || d.hits < 0 || d.invest < 0) { lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal }; return; }   // 想定外のリセット：差分は取らない
-    lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal };
-    if (d.spins || d.hits || d.invest || d.profit) {
+    const d = { spins: s.spins - lastSnap.spins, hits: s.hits - lastSnap.hits, invest: s.invest - lastSnap.invest, profit: Math.round(s.bal - lastSnap.bal), used: (s.used || 0) - lastSnap.used };
+    if (d.spins < 0 || d.hits < 0 || d.invest < 0 || d.used < 0) { lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal, used: s.used || 0 }; return; }   // 想定外のリセット：差分は取らない
+    lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal, used: s.used || 0 };
+    if (d.spins || d.hits || d.invest || d.profit || d.used) {
       const kk = jstKeys();
-      lifeBuckets(kk).forEach(b => { b.spins += d.spins; b.hits += d.hits; b.invest += d.invest; b.profit += d.profit; });
+      lifeBuckets(kk).forEach(b => { b.spins += d.spins; b.hits += d.hits; b.invest += d.invest; b.profit += d.profit; if (d.used > 0) { b.used += d.used; b.rs += d.spins; } });
       trackCurves(kk);
       lifeVer++;
       if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; saveQuiet(); }, 4000);
@@ -352,7 +355,7 @@ const Records = (() => {
     if (kind === 'bmonth') { let t = 0; return thin(Object.keys(L.days).filter(x => x.slice(0, 6) === k.m).sort().map(x => (t += L.days[x].profit)), 48); }
     ensureCurve(); return L.curve.map(p => p[1]);
   }
-  function lifeRebase() { lastSnap = { spins: 0, hits: 0, invest: 0, bal: 0 }; }
+  function lifeRebase() { lastSnap = { spins: 0, hits: 0, invest: 0, bal: 0, used: 0 }; }
   function saveQuiet() {
     pruneLife(data.life); data.savedAt = Date.now();
     const s = JSON.stringify(data);
@@ -364,8 +367,12 @@ const Records = (() => {
     while (t.length > 560 && a.length > 2) { a = thin(a, a.length - 1); t = a.join(','); }
     return t;
   }
+  const BORDER = 16.04;
+  function rotOf(b) { return (b && b.used >= 2500 && b.rs >= 100) ? Math.round(b.rs / (b.used / 250) * 100) / 100 : 0; }
   function entryOf(b, kind) {
-    return { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(kind), ts: Date.now() };
+    const o = { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(kind), ts: Date.now() }, rt = rotOf(b);
+    if (rt) o.rot = rt;
+    return o;
   }
   async function lifePush(force) {
     if (pushing || !onlineEnabled() || !data.onlineOn || blocked() || !data.pid) return;
@@ -493,23 +500,26 @@ const Records = (() => {
       ${w.length > 1 ? `<div style="margin-top:6px;border-top:1px solid rgba(253,224,71,.25);padding-top:5px">${list}</div>` : ''}
       ${w.length > 1 ? `<div class="rec-sub" style="margin-top:3px">最新 ${fmtDate(last.ts)}</div>` : ''}</div></div>`;
   }
+  const realKind = (k) => k === 'wed' ? ({ d: 'wday', m: 'wmonth', a: 'wall' }[ui.wsub || 'a']) : k;
   function onlineSection() {
     if (!onlineEnabled()) return '';
-    const k = ui.board || 'day', sp = boardSpec(k), b = boards[sp.path];
+    const k = ui.board || 'day', rk = realKind(k), sp = boardSpec(rk), b = boards[bk(sp)];
     const pt = (id, l) => `<button class="rec-pt${k === id ? ' on' : ''}" data-rec-board="${id}" style="padding:6px 0">${l}</button>`;
-    const isRush = k === 'day' || k === 'month' || k === 'all';
+    const isRush = k === 'day' || k === 'month' || k === 'all', isWed = k === 'wed';
     let rows;
     if (!b) rows = '<div class="rec-empty">読み込み中…</div>';
     else if (!b.rows.length) rows = `<div class="rec-empty">${b.err || 'まだ記録がありません'}</div>`;
     else rows = b.rows.map((e, i) => {
       const nm = escapeHtml(str(e.name, NAME_LEN * 2) || '名無し');
+      if (isWed) return `<div class="rec-row"><div class="rec-rank${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</div><div class="rec-main"><div class="rec-name">${nm}</div><div class="rec-sub">${num(e.spins).toLocaleString()}回転 ・ RUSH${num(e.rushes)}回 ・ 6000×${num(e.n6000)}</div></div><div class="rec-val" style="color:#f9a8d4">💍 ${num(e.wed)}<span style="font-size:10px"> 回</span></div></div>`;
       const val = isRush ? `${num(e.disp).toLocaleString()}<span style="font-size:10px;color:#fcd34d"> 個</span>` : k === 'hama' ? `${num(e.spins).toLocaleString()}<span style="font-size:10px;color:#fcd34d"> 回転</span>` : `<span style="font-size:11px;color:#fde68a">💍</span>`;
       const tags = isRush ? [`${num(e.chains)}連`].concat(num(e.n6000) ? [`6000×${num(e.n6000)}`] : [], num(e.wed) ? [`💍×${num(e.wed)}`] : []).join(' ・ ') + ' ・ ' + fmtShort(num(e.ts)) : k === 'wed' ? fmtDate(num(e.ts)) : fmtShort(num(e.ts));
       return `<div class="rec-row"><div class="rec-rank${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</div><div class="rec-main"><div class="rec-name">${nm}</div><div class="rec-sub">${tags}</div></div><div class="rec-val">${val}</div></div>`;
     }).join('');
-    const head = isRush ? `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title} ・ RUSH1回の総獲得払出 上位${ONLINE_N}</div>` : `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${k === 'hama' ? 'ハマり（初当たりまでの通常回転）' : 'ウェディング達成者（新しい順）'} 上位${ONLINE_N}</div>`;
+    const sub = isWed ? `<div style="display:flex;gap:5px;margin-bottom:6px">${[['d', '今日'], ['m', '今月'], ['a', '通算']].map(([id, l]) => `<button class="rec-pt${(ui.wsub || 'a') === id ? ' on' : ''}" data-rec-wsub="${id}" style="padding:4px 0">${l}</button>`).join('')}</div>` : '';
+    const head = isWed ? `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">💍 ウェディング獲得回数 ・ ${sp.title} ・ 上位${ONLINE_N}</div>` : isRush ? `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title} ・ RUSH1回の総獲得払出 上位${ONLINE_N}</div>` : `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${k === 'hama' ? 'ハマり（初当たりまでの通常回転）' : 'ウェディング達成者（新しい順）'} 上位${ONLINE_N}</div>`;
     return `<div class="rec-sec"><div class="rec-h"><span>🏆 出玉ランキング（RUSH1回の総獲得出玉）</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-rec-act="reload">更新</button></div>
-      <div style="display:flex;gap:5px;margin-bottom:6px">${pt('day', '今日')}${pt('month', '今月')}${pt('all', '歴代')}${pt('hama', 'ハマり')}${pt('wed', '💍')}</div>${head}${rows}
+      <div style="display:flex;gap:5px;margin-bottom:6px">${pt('day', '今日')}${pt('month', '今月')}${pt('all', '歴代')}${pt('hama', 'ハマり')}${pt('wed', '💍')}</div>${sub}${head}${rows}
       <div class="rec-note" style="margin-top:6px">全てのRUSH結果が自動で送られます（歴代は${ALL_MIN_DISP.toLocaleString()}個以上のみ／今日・今月は日本時間0時で切替）。ハマりは${HAMA_MIN.toLocaleString()}回転以上、ウェディングも送信。テスト・無限STは送信されません。送信待ち ${data.outbox.length}件<br>
       <label style="display:flex;align-items:center;gap:6px;margin-top:4px"><input type="checkbox" id="recOnlineOn" ${data.onlineOn ? 'checked' : ''}> オンラインに送信する</label></div></div>`;
   }
@@ -541,6 +551,11 @@ const Records = (() => {
     return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>${ttl}</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(a.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">${l0}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${l1}</text></svg></div>`;
   }
+  function rotTile(r) {
+    if (!(r > 0)) return tile('実測回転率', '-') + '<div></div>';
+    const d = r - BORDER;
+    return tile('実測回転率', `${r.toFixed(1)}回/1k`, d >= 0 ? 'color:#34d399' : 'color:#fb7185') + tile('ボーダー差', `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`, d >= 0 ? 'color:#34d399' : 'color:#fb7185');
+  }
   function lifeDetail(e) {
     const sp = num(e.spins), h = num(e.hits);
     return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 4px 8px">
@@ -548,6 +563,7 @@ const Records = (() => {
       ${tile('RUSH回数', num(e.rushes).toLocaleString() + '回')}${tile('総獲得出玉', num(e.disp).toLocaleString() + '個')}
       ${tile('最高出玉', num(e.maxDisp).toLocaleString() + '個')}${tile('6000回数 / 💍', `${num(e.n6000)}回 / ${num(e.wed)}回`)}
       ${tile('最大ハマり', num(e.maxHama) > 0 ? num(e.maxHama).toLocaleString() + '回転' : '-')}${tile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : '-')}
+      ${rotTile(Number(e.rot) || 0)}
       ${sparkline(e, ui.lb || 'bday')}</div>`;
   }
   function lifeSection() {
@@ -564,7 +580,8 @@ const Records = (() => {
         ${tile('平均連チャン(直近200)', avgChain === '-' ? '-' : `${avgChain}連`)}${tile('総獲得出玉', `${data.totals.disp.toLocaleString()}個`)}
         ${tile('最高出玉(一撃)', best ? `${best.disp.toLocaleString()}個` : '-')}${tile('💍ウェディング', `${data.wedding.length}回`, 'color:#f9a8d4')}
         ${tile('6000獲得回数', `${L.all.n6000.toLocaleString()}回`)}${tile('通算初当たり確率', hitProb(L.all))}
-        ${tile('最大ハマり(通算)', L.all.maxHama ? L.all.maxHama.toLocaleString() + '回転' : '-')}<div></div>
+        ${tile('最大ハマり(通算)', L.all.maxHama ? L.all.maxHama.toLocaleString() + '回転' : '-')}${tile('平均ハマり(通算)', L.all.hits ? Math.round(L.all.spins / L.all.hits).toLocaleString() + '回転' : '-')}
+        ${rotTile(rotOf(L.all))}
         <div style="grid-column:1/3;display:flex;gap:5px">${['bday', 'bmonth', 'ball'].map(id => `<button class="rec-pt${(ui.my || 'bday') === id ? ' on' : ''}" data-life-tr="${id}" style="padding:5px 0">${TRLAB[id]}</button>`).join('')}</div>
         ${(() => { const kd = ui.my || 'bday', b = kd === 'bday' ? day : kd === 'bmonth' ? mon : L.all; return sparkline({ trend: trendStr(kd), spins: b.spins, ts: Date.now() }, kd); })()}</div></div>`;
   }
@@ -580,9 +597,27 @@ const Records = (() => {
       <div style="display:flex;gap:5px;margin-bottom:6px">${pt('all', 'すべて')}${pt('big', `${ALL_MIN_DISP.toLocaleString()}個以上`)}</div>
       <div style="max-height:260px;overflow-y:auto">${rows}</div></div>`;
   }
+  // みんなの最新：今日の総収支データを「最後の送信時刻」順に（遊んでいる人がいるか確認用）
+  function recentSection() {
+    if (!onlineEnabled()) return '';
+    const b = boards[bk(boardSpec('bday'))];
+    let rows;
+    if (!b) rows = '<div class="rec-empty">読み込み中…</div>';
+    else if (!b.rows.length) rows = `<div class="rec-empty">${b.err || '今日はまだ誰も遊んでいません'}</div>`;
+    else {
+      const now = Date.now();
+      rows = b.rows.slice().sort((a, c) => num(c.ts) - num(a.ts)).slice(0, 8).map(e => {
+        const m = Math.max(0, Math.round((now - num(e.ts)) / 60000)), live = m <= 10;
+        const ago = m < 1 ? 'たった今' : m < 60 ? `${m}分前` : m < 1440 ? `${Math.floor(m / 60)}時間前` : '昨日以前', me = e._k === data.pid;
+        return `<div class="rec-row"><div style="width:22px;text-align:center;font-size:12px">${live ? '🟢' : '⚪'}</div><div class="rec-main"><div class="rec-name">${escapeHtml(str(e.name, NAME_LEN * 2) || '名無し')}${me ? ' <span style="color:#fcd34d">(あなた)</span>' : ''}</div><div class="rec-sub">${ago} ・ 今日${num(e.spins).toLocaleString()}回転</div></div><div class="rec-val" style="${yenCls(num(e.profit))}">${yen(num(e.profit))}</div></div>`;
+      }).join('');
+    }
+    return `<div class="rec-sec"><div class="rec-h"><span>🕒 みんなの最新（最後の送信が新しい順）</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-life-act="reload">更新</button></div>${rows}
+      <div class="rec-note" style="margin-top:4px">🟢は10分以内に送信した人。更新前に誰か遊んでいないかの確認に使えます（反映は最大1分ほど遅れます。送信オフ・古いバージョンの人は出ません）。</div></div>`;
+  }
   function balBoardSection() {
     if (!onlineEnabled()) return '';
-    const k = ui.lb || 'bday', sp = boardSpec(k), b = boards[sp.path];
+    const k = ui.lb || 'bday', sp = boardSpec(k), b = boards[bk(sp)];
     const pt = (id, l) => `<button class="rec-pt${k === id ? ' on' : ''}" data-life-board="${id}" style="padding:6px 0">${l}</button>`;
     let rows;
     if (!b) rows = '<div class="rec-empty">読み込み中…</div>';
@@ -619,6 +654,7 @@ const Records = (() => {
       <div class="rec-sec"><div class="rec-h"><span>👤 プレイヤー名</span></div>
         <div style="display:flex;gap:6px"><input id="recName" type="text" maxlength="${NAME_LEN}" autocomplete="off" value="${escapeHtml(data.lastName)}" placeholder="名無し" style="flex:1;min-width:0;border-radius:10px;background:#0d0506;border:1px solid rgba(120,53,15,.7);color:#fde68a;font-weight:900;font-size:13px;padding:7px 10px"><button class="rec-btn" style="flex:none;padding:7px 14px" data-rec-act="name">変更</button></div>
         <div class="rec-note" style="margin-top:4px">ランキングに載る名前です（${NAME_LEN}文字まで）。空欄は「名無し」。</div></div>
+      ${recentSection()}
       ${balBoardSection()}
       ${onlineSection()}
       <div class="rec-sec"><div class="rec-h"><span>📒 自己ベスト（この端末・上位5）</span></div>${selfRows()}</div>
@@ -634,11 +670,14 @@ const Records = (() => {
         <div class="rec-note" id="recMsg" style="margin-top:6px;color:#fde68a"></div>
         <input type="file" id="recFile" accept="application/json,.json" style="display:none">
       </div>`;
-    if (onlineEnabled()) { const kk = ui.lb || 'bday', bb = boards[boardSpec(kk).path]; if (!bb || Date.now() - bb.t >= 30000) loadBoard(kk).then(r => { if (r && r !== bb) render(); }); }
+    if (onlineEnabled()) { const kk = ui.lb || 'bday', bb = boards[bk(boardSpec(kk))]; if (!bb || Date.now() - bb.t >= 30000) loadBoard(kk).then(r => { if (r && r !== bb) render(); });
+      const k3 = 'bday', b3 = boards[bk(boardSpec(k3))]; if (kk !== k3 && (!b3 || Date.now() - b3.t >= 30000)) loadBoard(k3).then(() => render());
+      const k4 = realKind(ui.board || 'day'), b4 = boards[bk(boardSpec(k4))]; if (!b4 || Date.now() - b4.t >= 30000) loadBoard(k4).then(() => render()); }
     root.querySelectorAll('[data-life-board]').forEach(b => b.addEventListener('click', () => { ui.lb = b.dataset.lifeBoard; ui.lopen = ''; render(); loadBoard(ui.lb).then(render); }));
     root.querySelectorAll('[data-life-row]').forEach(r => r.addEventListener('click', () => { const id = r.dataset.lifeRow; ui.lopen = ui.lopen === id ? '' : id; render(); }));
-    root.querySelectorAll('[data-life-act]').forEach(b => b.addEventListener('click', () => { boards = {}; lifePush(true); render(); loadBoard(ui.lb || 'bday', true).then(render); }));
-    root.querySelectorAll('[data-rec-board]').forEach(b => b.addEventListener('click', () => { ui.board = b.dataset.recBoard; render(); loadBoard(ui.board).then(render); }));
+    root.querySelectorAll('[data-life-act]').forEach(b => b.addEventListener('click', () => { staleBoards(); lifePush(true); render(); Promise.all([loadBoard(ui.lb || 'bday', true), loadBoard('bday', true)]).then(render); }));
+    root.querySelectorAll('[data-rec-board]').forEach(b => b.addEventListener('click', () => { ui.board = b.dataset.recBoard; render(); loadBoard(realKind(ui.board)).then(render); }));
+    root.querySelectorAll('[data-rec-wsub]').forEach(b => b.addEventListener('click', () => { ui.wsub = b.dataset.recWsub; render(); loadBoard(realKind('wed')).then(render); }));
     const ck = $('recOnlineOn'); if (ck) ck.addEventListener('change', () => { data.onlineOn = ck.checked; save(); });
     root.querySelectorAll('[data-rec-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.recAct)));
     const f = $('recFile'); if (f) f.addEventListener('change', () => {
@@ -649,7 +688,7 @@ const Records = (() => {
   function msg(t) { const m = $('recMsg'); if (m) m.textContent = t; }
   function act(a) {
     if (a === 'name') { const i = $('recName'); if (i) { setName(i.value); setTimeout(() => msg('名前を変更しました'), 30); } return; }
-    if (a === 'reload') { boards = {}; render(); flush(); loadBoard(ui.board || 'day', true).then(render); return; }
+    if (a === 'reload') { boards = {}; render(); flush(); loadBoard(realKind(ui.board || 'day'), true).then(render); return; }
     if (a === 'export') {
       try {
         const blob = new Blob([exportText()], { type: 'application/json' });
