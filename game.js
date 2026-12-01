@@ -309,7 +309,7 @@ const LiveSlump = (() => {
 //   ・回転率は玉の減る速さだけに関わり、当選確率には一切関与しない。基準は画面に出さない。
 //   ・ふつうの日は実測ボーダー(約16.0回)のわずか下、ゾロ目の日／7のつく日は全員共通で少し回る。
 const RateEngine = (() => {
-  const CENTER = 15.3, MIN = 12.0, MAX = 24.0;
+  const CENTER = 16.2, MIN = 12.0, MAX = 24.0;
   const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
