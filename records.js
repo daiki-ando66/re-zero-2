@@ -654,9 +654,9 @@ const Records = (() => {
       <div class="rec-sec"><div class="rec-h"><span>👤 プレイヤー名</span></div>
         <div style="display:flex;gap:6px"><input id="recName" type="text" maxlength="${NAME_LEN}" autocomplete="off" value="${escapeHtml(data.lastName)}" placeholder="名無し" style="flex:1;min-width:0;border-radius:10px;background:#0d0506;border:1px solid rgba(120,53,15,.7);color:#fde68a;font-weight:900;font-size:13px;padding:7px 10px"><button class="rec-btn" style="flex:none;padding:7px 14px" data-rec-act="name">変更</button></div>
         <div class="rec-note" style="margin-top:4px">ランキングに載る名前です（${NAME_LEN}文字まで）。空欄は「名無し」。</div></div>
-      ${recentSection()}
       ${balBoardSection()}
       ${onlineSection()}
+      ${recentSection()}
       <div class="rec-sec"><div class="rec-h"><span>📒 自己ベスト（この端末・上位5）</span></div>${selfRows()}</div>
       <div class="rec-sec"><div class="rec-h"><span>🕳️ ハマりランキング（初当たりまでの通常回転）</span></div>${hamaRows()}</div>
       ${weddingCard()}
