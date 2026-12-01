@@ -1477,7 +1477,8 @@ function setCabinetGlow(mode = 'idle') {
 // -------------------------------------------------------------------------
 // 9. 3D図柄レンダラー（zugara.jpg 1〜8 + 0.jpg）
 // -------------------------------------------------------------------------
-let lastNormalVals = [7, 3, 7], lastOniVals = [8, 3, 4], lastRemVals = [3, 4, 7];
+let lastNormalVals = [7, 3, 7], lastOniVals = [8, 3, 4], lastRemVals = [3, 4, 7], lastBrainVals = [2, 6, 4];
+const brainReels = [0, 1, 2].map(i => document.getElementById(`brainReel${i}`));
 
 function clampDigit08(v) {
   const n = parseInt(v, 10);
@@ -1549,8 +1550,43 @@ function randomRemMissReels(spinning = false) {
   setRemReels(a, b, c, { spinning });
 }
 
+// 脳が震えるRUSH用の小さな図柄（画面左下）。鬼がかり／レムと同じ数字アート・同じ確定ルール
+function setBrainReels(a, b, c, { spinning = false, hitLock = false, tenpaiSide = false } = {}) {
+  lastBrainVals = [a, b, c];
+  [a, b, c].forEach((v, i) => {
+    const el = brainReels[i]; if (!el) return;
+    const fb = `text-2xl font-black ${v === 0 || v % 2 === 1 ? 'gold-grad-text' : 'cyan-grad-text'}`;
+    renderDigitIntoEl(el, v, 'brain-digit-img', fb);
+    el.className = `oni-digit-slot brain-digit-slot${spinning ? ' oni-reel-spin' : ''}${hitLock ? ' oni-digit-hit-lock' : ''}${tenpaiSide && i !== 1 ? ' brain-digit-tenpai' : ''}`;
+  });
+}
+function randomBrainTriple() {
+  const a = Math.floor(Math.random() * 8) + 1, b = Math.floor(Math.random() * 8) + 1;
+  let c = Math.floor(Math.random() * 8) + 1; if (a === c) c = (c % 8) + 1;
+  return [a, b, c];
+}
+function randomBrainMissReels(spinning = false) {
+  const a = Math.floor(Math.random() * 8) + 1, b = Math.floor(Math.random() * 8) + 1;
+  let c = Math.floor(Math.random() * 8) + 1; if (a === c) c = (c % 8) + 1;
+  setBrainReels(a, b, c, { spinning });
+}
+
+// ★6000当選時の「昇格プラン」：当たった瞬間の図柄・音・光り方を、本物の300／1500と同じ見た目にそろえるために先に決める。
+//   direct＝そのまま6000（7/3/0揃い・落ちブル等の6000濃厚演出）／ '300' ＝偶数揃い→300から昇格／ '1500' ＝1/5揃い→1500から昇格
+function pick6000Plan({ allowDirect = true } = {}) {
+  const r = Math.random();
+  let kind;
+  if (allowDirect) kind = r < 0.38 ? 'direct' : r < 0.68 ? '300' : '1500';
+  else kind = r < 0.48 ? '300' : '1500';
+  let dig;
+  if (kind === 'direct') { const q = Math.random(); dig = (q < 0.13 && Assets.getDigit(0)) ? 0 : q < 0.58 ? 7 : 3; }
+  else if (kind === '300') dig = [2, 4, 6, 8][Math.floor(Math.random() * 4)];
+  else dig = Math.random() < 0.5 ? 1 : 5;
+  return { kind, dig, after1500: Math.random() < 0.72 ? 'fake' : 'countup' };
+}
+
 function refreshAllDigitDisplays() {
-  setReels(...lastNormalVals); setOniReels(...lastOniVals); setRemReels(...lastRemVals);
+  setReels(...lastNormalVals); setOniReels(...lastOniVals); setRemReels(...lastRemVals); setBrainReels(...lastBrainVals);
 }
 
 function pickRushRuleDigit(bonusType, hadNotice = false) {
@@ -2248,14 +2284,24 @@ function setBrainTextSwarm(lv = 0, { isGoldButtonGa = false, customWord = null }
   });
 }
 
-async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false, custOchiburu = true, forceTargetLv = null, token }) {
+// 脳が煽るときの音：心音を段階的に速く・強くする（当たり確定の音とは別。控えめ）
+function brainThrob(lv) {
+  const beats = lv >= 5 ? 3 : lv === 4 ? 2 : 1, gap = lv >= 5 ? 230 : 330;
+  for (let i = 0; i < beats; i++) setTimeout(() => { try { if (!brainRushStage.classList.contains('hidden')) StudioAudio.playSoftHeartbeat(); } catch (e) {} }, i * gap);
+}
+
+async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false, custOchiburu = true, forceTargetLv = null, plan = null, token }) {
   brainRushStage.classList.remove('hidden');
   const isShakeReserve = isHit && Math.random() < 0.18;
+  // plan あり：6000でも「そのまま6000」以外は、本物の1500／300と同じ煽り・同じ音にそろえる
+  const planDirect = plan && is6000 ? plan.kind === 'direct' : null;
+  const lookLike6000 = is6000 && planDirect !== false;
+  const winDig = isHit ? ((plan && is6000) ? plan.dig : pickRushRuleDigit(bonusType || (is6000 ? 'BONUS_6000' : 'BONUS_1500'), true)) : null;
 
   let targetLv;
   if (forceTargetLv !== null) targetLv = forceTargetLv;
   else if (isHit) {
-    if (is6000) targetLv = Math.random() < 0.58 ? 5 : Math.random() < 0.90 ? 4 : 3;
+    if (lookLike6000) targetLv = Math.random() < 0.58 ? 5 : Math.random() < 0.90 ? 4 : 3;
     else targetLv = Math.random() < 0.34 ? 5 : Math.random() < 0.72 ? 4 : Math.random() < 0.92 ? 3 : 2;
   } else {
     const r = Math.random();
@@ -2263,33 +2309,40 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
   }
 
   const doJumpFrom1 = (targetLv >= 3) && (Math.random() < 0.42);
-  const isButtonGa = (isHit && is6000 && Math.random() < 0.48);
+  const isButtonGa = (isHit && lookLike6000 && Math.random() < 0.48);
 
   updateReserveSlots('BRAIN', isHands ? 'HANDS' : isShakeReserve ? 'HIT' : 'NOGA');
   if (isHands) FxCanvas.spawnPurpleHands(30);
 
   if (doJumpFrom1) {
     setBrainPeteLevel(1, { withFlash: true }); setBrainTextSwarm(1, { isGoldButtonGa: false });
-    setBrainButtonState('weak', 'purple'); StudioAudio.playSoftHeartbeat();
+    setBrainButtonState('weak', 'purple'); brainThrob(1);
     await wait(420, token);
   }
+  // 小さな図柄：Lv3以上の煽りでは、横が揃いかけの「テンパイ風」になる（ハズレでも出る。0/7はハズレに出ない）
+  if (targetLv >= 3 && Math.random() < 0.7) {      // 当たり・ハズレで同じ確率（図柄は「おまけ」。当たりの手がかりはペテルギウスの煽りが主）
+    const td = isHit ? winDig : pickMissTenpaiDigit();
+    setBrainReels(td, (td % 8) + 1, td, { tenpaiSide: true });
+  } else setBrainReels(...randomBrainTriple());
 
   setBrainPeteLevel(targetLv, { withFlash: true });
   setBrainTextSwarm(targetLv, { isGoldButtonGa: isButtonGa });
   setBrainButtonState(targetLv >= 4 ? 'mid' : 'weak', isButtonGa ? 'gold' : targetLv >= 4 ? 'red' : 'purple');
   FxCanvas.spawnLightning(isButtonGa ? '#fef08a' : '#e879f9', targetLv >= 4 ? 5 : 2);
 
-  if (targetLv >= 3) { lcdFrame.classList.add('shake-weak'); StudioAudio.playSoftHeartbeat(); }
+  if (targetLv >= 2) brainThrob(targetLv);
+  if (targetLv >= 3) lcdFrame.classList.add('shake-weak');
   await wait(targetLv >= 4 ? 640 : 500, token);
   lcdFrame.classList.remove('shake-weak');
 
   if (!isHit) {
     setBrainTextSwarm(0); setBrainButtonState('idle'); setBrainPeteLevel(0, { withFlash: false });
-    updateReserveSlots('BRAIN', null);
+    updateReserveSlots('BRAIN', null); randomBrainMissReels(false);
     return { triggeredOchiburu: false, note: '' };
   }
 
   updateReserveSlots('BRAIN', 'HIT');
+  setBrainReels(winDig, winDig, winDig, { hitLock: true });
   let triggeredOchiburu = false;
   let note = isButtonGa ? '「ボタンが」震える(6000濃厚)' : (targetLv === 5 ? '脳が煽りLv5(濃厚)' : '');
   const hasFurueruLogo = !!Assets.getLogo('furueru');
@@ -2298,7 +2351,7 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     brainFurueruOverlay.classList.remove('hidden');
   }
 
-  if (is6000 && (isButtonGa || Math.random() < (custOchiburu ? 0.62 : 0.32))) {
+  if (is6000 && (planDirect !== null ? planDirect : (isButtonGa || Math.random() < (custOchiburu ? 0.62 : 0.32)))) {
     triggeredOchiburu = true; note = note || '脳が震える・強';
     BgmEngine.cut(); setPremiaFrame(true);
     setBrainPeteLevel(5, { withFlash: true });
@@ -2308,25 +2361,26 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
     FxCanvas.spawnLightning('#fef08a', 6); FxCanvas.burstRainbow(68);
     await wait(1420, token); lcdFrame.classList.remove('shake-intense');
-  } else if (bonusType === 'BONUS_1500' || is6000) {
+  } else if (bonusType === 'BONUS_1500' || (is6000 && !(planDirect === false && plan.kind === '300'))) {
     note = note || '脳が震える・中';
     if (targetLv < 4) setBrainPeteLevel(4, { withFlash: true });
     if (!hasFurueruLogo) setBrainTextSwarm(4, { isGoldButtonGa: false, customWord: '震える!' });
     setBrainButtonState('mid', 'red'); lcdFrame.classList.add('shake-mid', 'fx-gold');
     try { if (navigator && navigator.vibrate) navigator.vibrate([70, 30, 70, 30, 120]); } catch (e) {}
-    StudioAudio.playKyuin(); FxCanvas.spawnRing('#e879f9', 280, 8);
+    if (is6000 && planDirect === false && plan.kind === '300') StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#e879f9', 280, 8);
     await wait(680, token); lcdFrame.classList.remove('shake-mid');
   } else {
     note = note || '脳が震える・弱';
     if (!hasFurueruLogo) setBrainTextSwarm(3, { isGoldButtonGa: false, customWord: '震える…' });
     setBrainButtonState('weak', 'purple'); lcdFrame.classList.add('shake-weak');
     try { if (navigator && navigator.vibrate) navigator.vibrate([45, 35, 65]); } catch (e) {}
+    StudioAudio.play300Sound();                 // 300（本物でも、300から昇格する6000でも同じ音）
     await wait(580, token); lcdFrame.classList.remove('shake-weak');
   }
 
   if (brainFurueruOverlay) brainFurueruOverlay.classList.add('hidden');
   setBrainTextSwarm(0); setBrainButtonState('idle');
-  return { triggeredOchiburu, note };
+  return { triggeredOchiburu, note, winDig };
 }
 
 function setRemLampVisual(mode = 'idle', { bringFront = false } = {}) {
@@ -2356,22 +2410,23 @@ function triggerRemSakibareBack({ is6000 = false, pat = 'NORMAL', countdownSpins
   updateReserveSlots('NORMAL', is6000 && pat !== 'NORMAL' ? 'RAINBOW' : 'REM_CYAN', Math.min(3, Math.max(0, countdownSpins)));
 }
 
-async function playRemTougaiBurst({ is6000, bonusType, fromSakibare = false, forcePat = null, token }) {
+async function playRemTougaiBurst({ is6000, bonusType, fromSakibare = false, forcePat = null, plan = null, token }) {
   BgmEngine.cut();
-  const winDig = pickRushRuleDigit(bonusType || (is6000 ? 'BONUS_6000' : 'BONUS_1500'), fromSakibare);
+  const winDig = (plan && is6000) ? plan.dig : pickRushRuleDigit(bonusType || (is6000 ? 'BONUS_6000' : 'BONUS_1500'), fromSakibare);
+  const rainbowOk = plan && is6000 ? plan.kind === 'direct' : is6000;      // 6000濃厚の虹演出は「そのまま6000」のときだけ
 
   if (fromSakibare) {
     setRemLampVisual(is6000 ? 'rainbow' : 'lit', { bringFront: true });
     setRemReels(winDig, winDig, winDig, { hitLock: true });
-    if (winDig === 0 || is6000) { setPremiaFrame(true); StudioAudio.playPokyun(true); setAmbientBg('rainbow'); setSunburst(true); FxCanvas.burstRainbow(64); }
-    else { StudioAudio.playKyuin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
+    if (winDig === 0 || rainbowOk) { setPremiaFrame(true); StudioAudio.playPokyun(true); setAmbientBg('rainbow'); setSunburst(true); FxCanvas.burstRainbow(64); }
+    else { if (winDig !== 0 && winDig % 2 === 0) StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
     await wait(780, token);
     setRemLampVisual('idle', { bringFront: false });
     return winDig === 0 ? '0揃い特別違和感' : 'レム先バレ点灯';
   }
 
   let pat = forcePat || 'NORMAL';
-  if (!forcePat && is6000 && Math.random() < 0.72) {
+  if (!forcePat && rainbowOk && Math.random() < 0.72) {
     const p6 = ['SLOW_GLOW', 'DOUBLE_BLINK', 'CLASSIC_FLASH'];
     pat = p6[Math.floor(Math.random() * p6.length)];
   }
@@ -2521,7 +2576,7 @@ const OniFx = (() => {
   const RING = { 3: ['#7dd3fc', 200, 5], 2: ['#fbbf24', 240, 6], 1: ['#fef08a', 300, 9], 0: ['#f9a8d4', 340, 10] };
 
   // 当選：3 → 2 → 1（大当り濃厚）。揃う図柄が 0 のときだけ最後に 0（6000濃厚）まで数える
-  async function countHit(withZero, token) {
+  async function countHit(withZero, token, finalDig = null) {
     const seq = withZero ? [3, 2, 1, 0] : [3, 2, 1];
     let prev = null;
     for (const n of seq) {
@@ -2534,6 +2589,13 @@ const OniFx = (() => {
       if (n === 0) { FxCanvas.burstRainbow(56); FxCanvas.spawnLightning('#fef08a', 4); rays('255,255,255', true); beat(el, 220, 1.08); }
       prev = el;
       await wait(n === 1 || n === 0 ? 430 : 290, token);
+    }
+    // 1 まで数えたら、数字は「揃う図柄」そのものに変わってから光に溶ける（カウントの最後＝テンパイ図柄になる）
+    if (!withZero && finalDig && finalDig >= 2 && finalDig <= 8) {
+      retire(prev, 90);
+      prev = countShow(String(finalDig), { tone: '1', from: 1.6 });
+      FxCanvas.spawnRing('#fef08a', 300, 9); FxCanvas.burstGold(26);
+      await wait(300, token);
     }
     retire(prev, 160, 1.55);               // 最後の数字は、図柄が揃う瞬間に光へ溶ける
   }
@@ -2658,8 +2720,8 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
   if (winDig === 7 || winDig === 3 || winDig === 0) {
     try { OniFx.radiate(winDig === 7 ? '254,240,138' : winDig === 3 ? '253,164,175' : '255,255,255', winDig === 0); } catch (e) {}
     StudioAudio.playPokyun(true); setLcdNiziiroBack(true); FxCanvas.burstRainbow(64);
-  } else if (winDig % 2 === 0 && bType === 'BONUS_300') {
-    StudioAudio.play300Sound();
+  } else if (winDig % 2 === 0) {
+    StudioAudio.play300Sound();                 // 偶数揃い＝300の音（本物の300でも、300から昇格する6000でも同じ。ここで6000の音は鳴らさない）
   } else {
     StudioAudio.playKyuin(); FxCanvas.burstGold(52);
   }
@@ -2667,13 +2729,13 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
   return winDig;
 }
 
-async function playOnigakariCountdown({ isHit, is6000, bonusType = null, token }) {
+async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDig = null, token }) {
   const bType = bonusType || (is6000 ? 'BONUS_6000' : 'BONUS_1500');
   // 当選時は揃う図柄を先に決める。6000のプレミアカウント(55%)は 0揃い、通常は図柄ルール通り（0 のときだけ最後に 0 まで数える）
-  const premium = isHit && is6000 && Math.random() < 0.55;
+  const premium = isHit && is6000 && (fixedDig !== null ? fixedDig === 0 : Math.random() < 0.55);
   let winDig = null, note = '';
   if (premium) { note = 'プレミアカウント(1→2→3→4→5→6→000)'; winDig = Assets.getDigit(0) ? 0 : null; }
-  else if (isHit) winDig = pickRushRuleDigit(bType, true);
+  else if (isHit) winDig = fixedDig !== null ? fixedDig : pickRushRuleDigit(bType, true);
   if (isHit && winDig === null) winDig = pickRushRuleDigit(bType, true);
 
   // 先に「横が揃ったテンパイ」を見せる（テンパイしていないのにカウントが始まると、ハズレが透けて見えるため）
@@ -2687,12 +2749,14 @@ async function playOnigakariCountdown({ isHit, is6000, bonusType = null, token }
   // 暗い背景に数字だけを浮かべる（既に暗転中ならそのまま。横のテンパイ図柄は薄く残す）
   const hadDark = oniRushStage.classList.contains('oni-bg-dark');
   oniRushStage.classList.add('oni-bg-dark');
+  oniRushStage.classList.add('oni-counting');      // カウント中は横の図柄を隠す（カウント数字がテンパイ図柄と同じになって「揃って見える→割れる」のを防ぐ）
   try {
     if (premium) await OniFx.premiumCount(token);
-    else if (isHit) await OniFx.countHit(winDig === 0, token);
+    else if (isHit) await OniFx.countHit(winDig === 0, token, winDig);
     else await OniFx.countMiss(Math.random() < 0.45 ? 3 : 2, token);   // ハズレは 3 か 2 で止まる（1には届かない）
   } finally {
     OniFx.clearAll();
+    oniRushStage.classList.remove('oni-counting');
     if (!hadDark) oniRushStage.classList.remove('oni-bg-dark');
   }
 
