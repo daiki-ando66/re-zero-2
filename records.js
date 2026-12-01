@@ -23,17 +23,19 @@ const Records = (() => {
   function blank() {
     return { app: 'rezero-oni2', v: SCHEMA, savedAt: 0, lastName: '', nameAsked: false, lastExportAt: 0,
       top: [], hama: [], recent: [], wedding: [], totals: { rushes: 0, disp: 0, maxChain: 0 },
-      onlineOn: true, outbox: [], pid: '', life: { since: 0, all: emptyB(), days: {}, months: {} } };
+      onlineOn: true, outbox: [], pid: '', life: { since: 0, all: emptyB(), days: {}, months: {}, curve: [] } };
   }
   // ---- 通算データ（回転・投資・収支など）。all=通算 / days=日別(日本時間) / months=月別 ----
-  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0 }; }
+  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, ptS: 0, pts: [] }; }
   function cleanB(o) {
     const b = emptyB(); if (!o || typeof o !== 'object') return b;
-    Object.keys(b).forEach(k => { const v = Math.round(+o[k]); b[k] = Number.isFinite(v) ? (k === 'profit' ? v : Math.max(0, v)) : 0; });
+    Object.keys(b).forEach(k => { if (k === 'pts') return; const v = Math.round(+o[k]); b[k] = Number.isFinite(v) ? (k === 'profit' ? v : Math.max(0, v)) : 0; });
+    if (Array.isArray(o.pts)) b.pts = o.pts.map(Math.round).filter(Number.isFinite).slice(-48);
     return b;
   }
   function cleanLife(o) {
-    const L = { since: 0, all: emptyB(), days: {}, months: {} }; if (!o || typeof o !== 'object') return L;
+    const L = { since: 0, all: emptyB(), days: {}, months: {}, curve: [] }; if (!o || typeof o !== 'object') return L;
+    if (Array.isArray(o.curve)) L.curve = o.curve.filter(p => Array.isArray(p) && /^20\d{6}$/.test(p[0]) && Number.isFinite(+p[1])).map(p => [p[0], Math.round(+p[1])]).slice(-48);
     L.since = Math.max(0, Math.round(+o.since) || 0); L.all = cleanB(o.all);
     Object.keys(o.days || {}).forEach(k => { if (/^20\d{6}$/.test(k)) L.days[k] = cleanB(o.days[k]); });
     Object.keys(o.months || {}).forEach(k => { if (/^20\d{4}$/.test(k)) L.months[k] = cleanB(o.months[k]); });
@@ -45,7 +47,7 @@ const Records = (() => {
   }
   const bigger = (a, b) => (b.spins > a.spins || (b.spins === a.spins && b.rushes > a.rushes)) ? b : a;
   function mergeLife(a, b) {
-    const L = { since: (a.since && b.since) ? Math.min(a.since, b.since) : (a.since || b.since), all: Object.assign({}, bigger(a.all, b.all)), days: {}, months: {} };
+    const L = { since: (a.since && b.since) ? Math.min(a.since, b.since) : (a.since || b.since), all: Object.assign({}, bigger(a.all, b.all)), days: {}, months: {}, curve: (b.curve || []).length > (a.curve || []).length ? b.curve : (a.curve || []) };
     ['days', 'months'].forEach(f => new Set(Object.keys(a[f]).concat(Object.keys(b[f]))).forEach(k => { L[f][k] = Object.assign({}, a[f][k] && b[f][k] ? bigger(a[f][k], b[f][k]) : (a[f][k] || b[f][k])); }));
     return pruneLife(L);
   }
@@ -320,11 +322,35 @@ const Records = (() => {
     if (d.spins < 0 || d.hits < 0 || d.invest < 0) { lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal }; return; }   // 想定外のリセット：差分は取らない
     lastSnap = { spins: s.spins, hits: s.hits, invest: s.invest, bal: s.bal };
     if (d.spins || d.hits || d.invest || d.profit) {
-      lifeBuckets(jstKeys()).forEach(b => { b.spins += d.spins; b.hits += d.hits; b.invest += d.invest; b.profit += d.profit; });
+      const kk = jstKeys();
+      lifeBuckets(kk).forEach(b => { b.spins += d.spins; b.hits += d.hits; b.invest += d.invest; b.profit += d.profit; });
+      trackCurves(kk);
       lifeVer++;
       if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; saveQuiet(); }, 4000);
     }
     if (settled && lifeVer !== pushedVer) lifePush(false);
+  }
+  // グラフ用の点：今日=約100回転ごと(最大48点・超えたら間引き) / 通算=日ごとの累計
+  const thin = (a, n) => { a = a.slice(); while (a.length > n) a = a.filter((_, i) => i % 2 === 1 || i === a.length - 1); return a; };
+  function trackCurves(k) {
+    const L = data.life, db = L.days[k.d]; if (!db) return;
+    if (!Array.isArray(db.pts)) db.pts = [];
+    if (!db.pts.length || db.spins - (db.ptS || 0) >= 100) { db.pts.push(db.profit); db.ptS = db.spins; } else db.pts[db.pts.length - 1] = db.profit;
+    if (db.pts.length > 48) db.pts = thin(db.pts, 36);
+    ensureCurve(); const c = L.curve, last = c[c.length - 1];
+    if (last && last[0] === k.d) last[1] = L.all.profit; else c.push([k.d, L.all.profit]);
+    if (c.length > 48) L.curve = c.filter((_, i) => i % 2 === 1 || i === c.length - 1);
+  }
+  function ensureCurve() {
+    const L = data.life; if (L.curve && L.curve.length) return;
+    const ks = Object.keys(L.days).sort(); let run = L.all.profit - ks.reduce((a, x) => a + L.days[x].profit, 0);
+    L.curve = ks.map(x => { run += L.days[x].profit; return [x, run]; });
+  }
+  function seriesOf(kind) {
+    const L = data.life, k = jstKeys();
+    if (kind === 'bday') return ((L.days[k.d] || {}).pts || []).slice(-48);
+    if (kind === 'bmonth') { let t = 0; return thin(Object.keys(L.days).filter(x => x.slice(0, 6) === k.m).sort().map(x => (t += L.days[x].profit)), 48); }
+    ensureCurve(); return L.curve.map(p => p[1]);
   }
   function lifeRebase() { lastSnap = { spins: 0, hits: 0, invest: 0, bal: 0 }; }
   function saveQuiet() {
@@ -333,25 +359,13 @@ const Records = (() => {
     try { const prev = localStorage.getItem(KEY); if (prev) { try { JSON.parse(prev); localStorage.setItem(KEY_BAK, prev); } catch (e) {} } localStorage.setItem(KEY, s); } catch (e) {}
     idbPut(s);
   }
-  function entryOf(b) {
-    return { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(), ts: Date.now() };
+  function trendStr(kind) {
+    let a = thin(seriesOf(kind), 48), t = a.join(',');
+    while (t.length > 560 && a.length > 2) { a = thin(a, a.length - 1); t = a.join(','); }
+    return t;
   }
-  // 直近14日(日本時間)の日別収支を古い順にカンマ区切りで
-  function trendStr() {
-    const out = [], base = Date.now();
-    for (let i = 13; i >= 0; i--) { const k = jstKeys(base - i * 86400000).d, b = data.life.days[k]; out.push(b ? Math.round(b.profit) : 0); }
-    while (out.length > 1 && out[0] === 0) out.shift();
-    return out.join(',').slice(0, 280);
-  }
-  function sparkline(tr) {
-    const a = String(tr || '').split(',').map(Number).filter(Number.isFinite).slice(-14);
-    if (a.length < 2) return '<div class="rec-note" style="margin:4px 0">推移データはまだありません（2日以上遊ぶと表示されます）</div>';
-    const c = []; let t = 0; a.forEach(v => { t += v; c.push(t); });
-    const W = 300, H = 70, P = 6, mn = Math.min(0, ...c), mx = Math.max(0, ...c), r = (mx - mn) || 1;
-    const X = i => P + i * (W - 2 * P) / (c.length - 1), Y = v => H - P - (v - mn) / r * (H - 2 * P);
-    const pts = c.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '), last = c[c.length - 1], col = last >= 0 ? '#34d399' : '#fb7185';
-    return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>最近の収支推移（${a.length}日・累計）</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:70px;display:block"><line x1="${P}" x2="${W - P}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#64748b" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(c.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/></svg></div>`;
+  function entryOf(b, kind) {
+    return { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(kind), ts: Date.now() };
   }
   async function lifePush(force) {
     if (pushing || !onlineEnabled() || !data.onlineOn || blocked() || !data.pid) return;
@@ -359,9 +373,9 @@ const Records = (() => {
     if (!force && now - lastPush < (pushSoon ? 12000 : 45000)) return;
     if (L.all.spins < 1) return;
     const k = jstKeys(), body = {};
-    body[`bal/all/${data.pid}`] = entryOf(L.all);
-    if (L.months[k.m]) body[`bal/month/${k.m}/${data.pid}`] = entryOf(L.months[k.m]);
-    if (L.days[k.d]) body[`bal/day/${k.d}/${data.pid}`] = entryOf(L.days[k.d]);
+    body[`bal/all/${data.pid}`] = entryOf(L.all, 'ball');
+    if (L.months[k.m]) body[`bal/month/${k.m}/${data.pid}`] = entryOf(L.months[k.m], 'bmonth');
+    if (L.days[k.d]) body[`bal/day/${k.d}/${data.pid}`] = entryOf(L.days[k.d], 'bday');
     pushing = true; const ver = lifeVer;
     try {
       const res = await net('/.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -504,6 +518,29 @@ const Records = (() => {
   const yenCls = (n) => n > 0 ? 'color:#34d399' : n < 0 ? 'color:#fb7185' : 'color:#fff';
   const tile = (l, v, st) => `<div style="border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${l}</div><div style="font-size:13px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;${st || 'color:#fff'}">${v}</div></div>`;
   const hitProb = (b) => b.hits > 0 ? `1/${(b.spins / b.hits).toFixed(1)}` : '-';
+  const TRLAB = { bday: '今日', bmonth: '今月', ball: '通算' };
+  const axF = (v) => Math.abs(v) >= 10000 ? (Math.round(v / 1000) / 10) + '万' : String(v);
+  // 収支推移グラフ。縦軸は値に合わせて自動(キリのいい目盛り3〜4本)、点は最大48個
+  function sparkline(e, kind) {
+    const a = [0].concat(String(e.trend || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-48));
+    const ttl = `${TRLAB[kind] || ''}の収支推移`;
+    if (a.length < 3) return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${ttl}</div><div class="rec-note" style="margin:6px 0">データが貯まるとグラフが出ます（${kind === 'bday' ? '更新後のプレイから' : '2日以上遊ぶと'}表示）</div></div>`;
+    const mn0 = Math.min(...a), mx0 = Math.max(...a), r0 = (mx0 - mn0) || 1;
+    const raw = r0 / 3, pw = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / pw, step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 5 ? 5 : 10) * pw;
+    const mn = mn0 - r0 * 0.06, mx = mx0 + r0 * 0.06, r = mx - mn;
+    const W = 300, H = 110, PL = 36, PR = 8, PT = 8, PB = 18;
+    const X = i => PL + i * (W - PL - PR) / (a.length - 1), Y = v => PT + (mx - v) / r * (H - PT - PB);
+    let grid = '';
+    for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) {
+      const y = Y(v).toFixed(1);
+      grid += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" stroke="${v === 0 ? '#94a3b8' : '#475569'}" stroke-width="1" ${v === 0 ? '' : 'stroke-dasharray="2 4"'}/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#94a3b8">${axF(Math.round(v))}</text>`;
+    }
+    const last = a[a.length - 1], col = last >= 0 ? '#34d399' : '#fb7185', pts = a.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    const k2 = jstKeys(num(e.ts) || Date.now());
+    const l0 = kind === 'bday' ? '0時〜' : kind === 'bmonth' ? '月初' : '開始', l1 = kind === 'bday' ? `${num(e.spins).toLocaleString()}回転` : kind === 'bmonth' ? `${+k2.d.slice(6)}日` : '現在';
+    return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>${ttl}</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(a.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">${l0}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${l1}</text></svg></div>`;
+  }
   function lifeDetail(e) {
     const sp = num(e.spins), h = num(e.hits);
     return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px 4px 8px">
@@ -511,7 +548,7 @@ const Records = (() => {
       ${tile('RUSH回数', num(e.rushes).toLocaleString() + '回')}${tile('総獲得出玉', num(e.disp).toLocaleString() + '個')}
       ${tile('最高出玉', num(e.maxDisp).toLocaleString() + '個')}${tile('6000回数 / 💍', `${num(e.n6000)}回 / ${num(e.wed)}回`)}
       ${tile('最大ハマり', num(e.maxHama) > 0 ? num(e.maxHama).toLocaleString() + '回転' : '-')}${tile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : '-')}
-      ${sparkline(e.trend)}</div>`;
+      ${sparkline(e, ui.lb || 'bday')}</div>`;
   }
   function lifeSection() {
     const L = data.life, k = jstKeys(), day = L.days[k.d] || emptyB(), mon = L.months[k.m] || emptyB();
@@ -528,7 +565,8 @@ const Records = (() => {
         ${tile('最高出玉(一撃)', best ? `${best.disp.toLocaleString()}個` : '-')}${tile('💍ウェディング', `${data.wedding.length}回`, 'color:#f9a8d4')}
         ${tile('6000獲得回数', `${L.all.n6000.toLocaleString()}回`)}${tile('通算初当たり確率', hitProb(L.all))}
         ${tile('最大ハマり(通算)', L.all.maxHama ? L.all.maxHama.toLocaleString() + '回転' : '-')}<div></div>
-        ${sparkline(trendStr())}</div></div>`;
+        <div style="grid-column:1/3;display:flex;gap:5px">${['bday', 'bmonth', 'ball'].map(id => `<button class="rec-pt${(ui.my || 'bday') === id ? ' on' : ''}" data-life-tr="${id}" style="padding:5px 0">${TRLAB[id]}</button>`).join('')}</div>
+        ${(() => { const kd = ui.my || 'bday', b = kd === 'bday' ? day : kd === 'bmonth' ? mon : L.all; return sparkline({ trend: trendStr(kd), spins: b.spins, ts: Date.now() }, kd); })()}</div></div>`;
   }
   function historySection() {
     const m = ui.hist || 'all';
@@ -567,6 +605,7 @@ const Records = (() => {
     const root = lifeUi.root; if (!root || !root.isConnected) return;
     injectCss();
     root.innerHTML = lifeSection() + historySection();
+    root.querySelectorAll('[data-life-tr]').forEach(b => b.addEventListener('click', () => { ui.my = b.dataset.lifeTr; lifeRender(); }));
     root.querySelectorAll('[data-life-hist]').forEach(b => b.addEventListener('click', () => { ui.hist = b.dataset.lifeHist; lifeRender(); }));
   }
   function mountLife(root) { lifeUi.root = root; lifeRender(); if (onlineEnabled()) lifePush(true); }
