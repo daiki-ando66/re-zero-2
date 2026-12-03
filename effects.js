@@ -2154,7 +2154,7 @@ const SpImg = (() => {
   .sp-rbglow { position:absolute; inset:0; pointer-events:none; border-radius:12px; box-shadow: inset 0 0 26px 6px rgba(255,255,255,.55), inset 0 0 60px 10px rgba(244,114,182,.35); animation: spHue 2.4s linear infinite; }
   @keyframes spHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
   .sp-goldbg { position:absolute; inset:0; overflow:hidden; }
-  .sp-goldbg img { position:absolute; inset:-8%; width:116%; height:116%; object-fit:cover; animation: spGoldDrift 14s ease-in-out infinite alternate, spGoldShine 2.8s ease-in-out infinite alternate; }
+  .sp-goldbg img { position:absolute; inset:-8%; width:116%; height:116%; max-width:none !important; max-height:none !important; object-fit:cover; animation: spGoldDrift 14s ease-in-out infinite alternate, spGoldShine 2.8s ease-in-out infinite alternate; }
   .sp-goldbg::after { content:''; position:absolute; inset:0; background: linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 45%,transparent 60%); background-size: 260% 100%; animation: spGoldSweep 3.6s ease-in-out infinite; mix-blend-mode: screen; }
   @keyframes spGoldDrift { from { transform: translate(-2%,-1%) scale(1); } to { transform: translate(2%,1%) scale(1.06); } }
   @keyframes spGoldShine { from { filter: brightness(.85) saturate(1.1); } to { filter: brightness(1.15) saturate(1.3); } }
@@ -2198,7 +2198,7 @@ function spBackground(parent, kind = 'rainbow', z = 0) {
   }
   const nz = Assets.getVStock('niziiro');
   const bg = spDiv(parent, `position:absolute;inset:0;z-index:${z};overflow:hidden;`);
-  if (nz) { bg.innerHTML = `<img src="${nz}" alt="" style="position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;">`; bg.firstChild.animate([{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1.12) rotate(3deg)' }], { duration: 7000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); }
+  if (nz) { bg.innerHTML = `<img src="${nz}" alt="" style="position:absolute;inset:-8%;width:116%;height:116%;max-width:none;max-height:none;object-fit:cover;">`; bg.firstChild.animate([{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1.12) rotate(3deg)' }], { duration: 7000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); }
   else bg.style.background = 'linear-gradient(115deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa)';
   return bg;
 }
@@ -2474,19 +2474,15 @@ async function playKaworuSequence(token) {
     // ①1枚目：暗闇からゆっくり浮かび上がる（金縁と金の背景も遅れてふわっと）。無音
     im1.animate([{ opacity: 0, transform: 'scale(1.14)', filter: 'brightness(.2)' }, { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1)' }], { duration: 4200, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
     im1.firstChild && im1.firstChild.animate([{ transform: 'scale(1) translateX(0)' }, { transform: 'scale(1.08) translateX(-1.5%)' }], { duration: 12000, easing: 'linear', fill: 'forwards' });
-    [frame, gold, aura].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: i === 1 ? .85 : 1 }], { duration: 4800, fill: 'forwards' }));
+    [frame, gold, aura].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: i === 1 ? .85 : 1 }], { duration: 4200, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' }));   // 画像と縁・背景は同時に浮かび上がる
     shine.animate([{ opacity: 0, backgroundPosition: '130% 0' }, { opacity: 1, backgroundPosition: '-130% 0' }], { duration: 4200, delay: 2600, iterations: Infinity });
-    await wait(3600, token);
-    cap.textContent = '助けが必要みたいだね';
-    cap.animate([{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' }], { duration: 2000, easing: 'ease-out', fill: 'forwards' });
-    await wait(6200, token);                                  // じっくり見せる
-    // ②2枚目へ：セリフが消え、画像だけが入れ替わる（縁は動かない）。無音
-    cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
+    await wait(9000, token);                                  // じっくり見せる（セリフは画像の中のものだけ）
+    // ②2枚目へ：画像だけが入れ替わる（縁は動かない）。無音
     im1.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
     im2.animate([{ opacity: 0, transform: 'scale(1.0)', filter: 'brightness(1.6) sepia(.2)' }, { opacity: 1, transform: 'scale(1.05)', filter: 'brightness(1) sepia(0)' }], { duration: 3600, easing: 'ease-out', fill: 'forwards' });
     im2.firstChild && im2.firstChild.animate([{ transform: 'scale(1) translateY(0)' }, { transform: 'scale(1.1) translateY(-2%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
     await wait(2600, token);
-    cap.getAnimations().forEach(a => a.cancel()); cap.style.opacity = '1'; cap.textContent = '';
+    cap.style.opacity = '1'; cap.textContent = '';
     await spType(cap, '復活はいいね', token, 320);            // 1文字ずつ
     await wait(2400, token);
     // ③そのまま6000ボーナス画面へ（フェードアウトしない）
