@@ -23,16 +23,16 @@ const Records = (() => {
   function blank() {
     return { app: 'rezero-oni2', v: SCHEMA, savedAt: 0, lastName: '', nameAsked: false, lastExportAt: 0,
       top: [], hama: [], recent: [], wedding: [], totals: { rushes: 0, disp: 0, maxChain: 0 },
-      onlineOn: true, outbox: [], pid: '', life: { since: 0, all: emptyB(), days: {}, months: {}, curve: [] } };
+      onlineOn: true, outbox: [], pid: '', prem: {}, won: { days: [], months: [], chk: [] }, life: { since: 0, all: emptyB(), days: {}, months: {}, curve: [] } };
   }
   // ---- 通算データ（回転・投資・収支など）。all=通算 / days=日別(日本時間) / months=月別 ----
-  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, wv0: 0, wv1: 0, wv2: 0, wv3: 0, ptS: 0, used: 0, rs: 0, pk: 0, tr: 0, lk: 0, mc: 0, ptStep: 100, pts: [] }; }
-  const NEGKEY = { profit: 1, tr: 1, lk: 1 };
+  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, wv0: 0, wv1: 0, wv2: 0, wv3: 0, ptS: 0, used: 0, rs: 0, pk: 0, tr: 0, lk: 0, mc: 0, dpk: 0, dtr: 0, ptStep: 100, pts: [] }; }
+  const NEGKEY = { profit: 1, tr: 1, lk: 1, dtr: 1 };
   function cleanB(o) {
     const b = emptyB(); if (!o || typeof o !== 'object') return b;
     Object.keys(b).forEach(k => { if (k === 'pts' || k === 'ptStep') return; const v = Math.round(+o[k]); b[k] = Number.isFinite(v) ? (NEGKEY[k] ? v : Math.max(0, v)) : 0; });
     b.ptStep = Math.max(100, Math.round(+o.ptStep) || 100);
-    b.pk = Math.max(b.pk, b.profit, 0); b.tr = Math.min(b.tr, b.profit, 0);          // 瞬間最高／最低（既存データは今の収支が下限）
+    b.pk = Math.max(b.pk, b.profit, 0); b.tr = Math.min(b.tr, b.profit, 0); b.dtr = Math.min(b.dtr, 0);          // 瞬間最高／最低（既存データは今の収支が下限）
     if (Array.isArray(o.pts)) b.pts = o.pts.map(Math.round).filter(Number.isFinite).slice(-48);
     return b;
   }
@@ -40,7 +40,7 @@ const Records = (() => {
     const L = { since: 0, all: emptyB(), days: {}, months: {}, curve: [] }; if (!o || typeof o !== 'object') return L;
     if (Array.isArray(o.curve)) L.curve = o.curve.filter(p => Array.isArray(p) && /^20\d{6}$/.test(p[0]) && Number.isFinite(+p[1])).map(p => [p[0], Math.round(+p[1])]).slice(-48);
     L.since = Math.max(0, Math.round(+o.since) || 0); L.all = cleanB(o.all);
-    Object.keys(o.days || {}).forEach(k => { if (/^20\d{6}$/.test(k)) L.days[k] = cleanB(o.days[k]); });
+    Object.keys(o.days || {}).forEach(k => { if (/^20\d{6}$/.test(k)) { L.days[k] = cleanB(o.days[k]); L.all.dpk = Math.max(L.all.dpk, L.days[k].pk); L.all.dtr = Math.min(L.all.dtr, L.days[k].tr); } });
     Object.keys(o.months || {}).forEach(k => { if (/^20\d{4}$/.test(k)) L.months[k] = cleanB(o.months[k]); });
     return pruneLife(L);
   }
@@ -50,7 +50,7 @@ const Records = (() => {
   }
   const bigger = (a, b) => (b.spins > a.spins || (b.spins === a.spins && b.rushes > a.rushes)) ? b : a;
   function mergeLife(a, b) {
-    const L = { since: (a.since && b.since) ? Math.min(a.since, b.since) : (a.since || b.since), all: Object.assign({}, bigger(a.all, b.all)), days: {}, months: {}, curve: (b.curve || []).length > (a.curve || []).length ? b.curve : (a.curve || []) };
+    const L = { since: (a.since && b.since) ? Math.min(a.since, b.since) : (a.since || b.since), all: Object.assign({}, bigger(a.all, b.all), { dpk: Math.max(a.all.dpk || 0, b.all.dpk || 0), dtr: Math.min(a.all.dtr || 0, b.all.dtr || 0) }), days: {}, months: {}, curve: (b.curve || []).length > (a.curve || []).length ? b.curve : (a.curve || []) };
     ['days', 'months'].forEach(f => new Set(Object.keys(a[f]).concat(Object.keys(b[f]))).forEach(k => { L[f][k] = Object.assign({}, a[f][k] && b[f][k] ? bigger(a[f][k], b[f][k]) : (a[f][k] || b[f][k])); }));
     return pruneLife(L);
   }
@@ -94,6 +94,8 @@ const Records = (() => {
     out.totals = { rushes: num(t.rushes), disp: num(t.disp), maxChain: num(t.maxChain) };
     out.onlineOn = o.onlineOn !== false;
     out.pid = cleanPid(o.pid); out.life = cleanLife(o.life);
+    out.prem = {}; if (o.prem && typeof o.prem === 'object') Object.keys(o.prem).forEach(k => { const v = Math.round(+o.prem[k]); if (/^[A-Za-z0-9_]{1,24}$/.test(k) && Number.isFinite(v) && v > 0) out.prem[k] = Math.min(v, 1000000); });
+    { const w = o.won || {}, dl = (x, re) => (Array.isArray(x) ? x : []).filter(y => re.test(String(y))).map(String); out.won = { days: dl(w.days, /^20\d{6}$/), months: dl(w.months, /^20\d{4}$/), chk: dl(w.chk, /^(20\d{6}|20\d{4})$/).slice(-40) }; }
     out.outbox = (Array.isArray(o.outbox) ? o.outbox : []).filter(x => x && ['rush', 'hama', 'wed'].includes(x.kind) && x.p && typeof x.p === 'object')
       .map(x => ({ id: str(x.id, 24) || uid(), kind: x.kind, p: x.p, tries: num(x.tries) })).slice(0, 80);
     return normalize(out);
@@ -118,6 +120,8 @@ const Records = (() => {
     out.outbox = uni(a.outbox, b.outbox).slice(0, 80);
     out.totals = { rushes: Math.max(a.totals.rushes, b.totals.rushes), disp: Math.max(a.totals.disp, b.totals.disp), maxChain: Math.max(a.totals.maxChain, b.totals.maxChain) };
     out.pid = a.pid || b.pid; out.life = mergeLife(a.life, b.life);
+    out.prem = Object.assign({}, a.prem || {}); Object.keys(b.prem || {}).forEach(k => { out.prem[k] = Math.max(out.prem[k] || 0, b.prem[k]); });
+    { const u = (x, y) => [...new Set((x || []).concat(y || []))]; out.won = { days: u(a.won && a.won.days, b.won && b.won.days), months: u(a.won && a.won.months, b.won && b.won.months), chk: u(a.won && a.won.chk, b.won && b.won.chk).slice(-40) }; }
     return normalize(out);
   }
   const sig = (d) => d.life.all.spins + '/' + d.life.all.rushes + '|' + d.top.length + ':' + d.hama.length + ':' + d.recent.length + ':' + d.wedding.length + ':' + d.top.map(e => e.id + (e.name || '')).join(',').length;
@@ -251,7 +255,7 @@ const Records = (() => {
       if (!res.ok) throw new Error('http ' + res.status);
       const o = await res.json() || {};
       let rows = Object.entries(o).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => Object.assign({ _k: k }, x));
-      if (f === 'wed' || f === 'pk' || f === 'tt') rows = rows.filter(r => num(r[f]) > 0);
+      if (f === 'wed' || f === 'pk' || f === 'tt' || f === 'cw') rows = rows.filter(r => num(r[f]) > 0);
       if (f === 'tr' || (f === 'profit' && asc)) rows = rows.filter(r => num(r[f]) < 0);
       rows.sort((a, c) => (asc ? num(a[f]) - num(c[f]) : num(c[f]) - num(a[f])) || (num(a.ts) - num(c.ts)));
       boards[bk(sp)] = { t: Date.now(), rows: rows.slice(0, ONLINE_N), err: '' };
@@ -294,6 +298,12 @@ const Records = (() => {
     save();
     enqueue('rush', { name: cleanName(data.lastName), disp: e.disp, chains: Math.max(1, e.chains), n6000: e.n6000, wed: e.wed, ts: e.ts }, { id: e.id });
     return { selfRank, id: e.id };
+  }
+  // プレミア演出を見た回数（称号用）。テスト・無限STは数えない
+  function notePremium(id) {
+    if (blocked()) return;
+    id = String(id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 24); if (!id) return;
+    data.prem[id] = Math.min((data.prem[id] || 0) + 1, 1000000); lifeVer++; pushSoon = true; save();
   }
   // 通常1500（RUSH非突入）の払出：総獲得出玉・最高出玉に含める（RUSH回数・RUSHランキングには入れない）
   function noteBonus(disp) {
@@ -343,6 +353,7 @@ const Records = (() => {
       const kk = jstKeys();
       const evD = d.used > 0 ? Math.round(d.profit - (d.spins * (1000 / BORDER) - d.used * 4)) : 0;   // 引き＝実収支−（ボーダー回転率なら期待される収支）
       lifeBuckets(kk).forEach(b => { b.spins += d.spins; b.hits += d.hits; b.invest += d.invest; b.profit += d.profit; if (d.used > 0) { b.used += d.used; b.rs += d.spins; b.lk += evD; } b.pk = Math.max(b.pk, b.profit); b.tr = Math.min(b.tr, b.profit); });
+      { const db = data.life.days[kk.d]; if (db) { data.life.all.dpk = Math.max(data.life.all.dpk || 0, db.pk); data.life.all.dtr = Math.min(data.life.all.dtr || 0, db.tr); } }
       trackCurves(kk);
       lifeVer++;
       if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; saveQuiet(); }, 4000);
@@ -389,28 +400,50 @@ const Records = (() => {
   // ---- 称号（収支の最高／最低到達など。一度到達したら落ちない）。サブ要素なので控えめに ----
   const EV_SIG = 1989;                                     // 1√回転あたりの収支のばらつき(円)の目安（引き=σ換算用）
   const fmtMan = (v) => v >= 10000 ? (v / 10000).toLocaleString() + '万' : v.toLocaleString();
-  const WIN_T = [[100000, '見習い'], [300000, '常連客'], [500000, '腕利き'], [1000000, '百万長者'], [3000000, '剣聖'], [5000000, '賢者'], [10000000, '大精霊'], [30000000, '伝説']];
-  const LOSE_T = [[100000, '財布が軽い'], [300000, '授業料'], [500000, '不屈の人'], [1000000, '地獄の住人'], [3000000, '死に戻り常連'], [5000000, '底なし沼'], [10000000, '伝説の養分']];
+  const WIN_T = [[100000, '見習い'], [300000, '常連客'], [500000, '腕利き'], [1000000, '百万長者'], [2000000, '大富豪'], [3000000, '剣聖'], [5000000, '賢者'], [10000000, '大精霊'], [30000000, '伝説']];
+  const LOSE_T = [[100000, '財布が軽い'], [300000, '授業料'], [500000, '不屈の人'], [1000000, '地獄の住人'], [2000000, '奈落の住人'], [3000000, '死に戻り常連'], [5000000, '底なし沼'], [10000000, '伝説の養分']];
+  const DWIN_T = [[100000, '日銭稼ぎ'], [300000, '大勝ちの日'], [500000, '爆勝ちの日'], [1000000, '伝説の一日'], [2000000, '神の一日']];
+  const DLOSE_T = [[100000, '痛い日'], [300000, '厄日'], [500000, '大厄日'], [1000000, '暗黒の一日'], [2000000, '奈落の一日']];
+  // ★プレミア演出の称号の登録表。新しい演出を作ったら、ここに1行足す（＋game.js の演出が出る所で pmNote('ID') を呼ぶ）
+  //   [ID, 称号名, 取得条件の文字, 激レア(true)なら取得するまで名前も条件も「？？？」表示]
+  const PREM_TITLES = [
+    ['rbow', '虹の囁き', '虹バレを見る'], ['whale', '白鯨の目撃者', '白鯨襲来を見る'], ['sp', '鬼がかってますね', '『鬼がかってますねSP』を見る'],
+    ['s_goldRain', '金の雨', 'プレミア予告「金の雨」を見る'], ['s_rainbowSweep', '虹の掃射', 'プレミア予告「虹の掃射」を見る'], ['s_blueEyes', '青い瞳', 'プレミア予告「青い瞳」を見る'],
+    ['excellent', 'エクセレント', 'Excellent予告（超プレミア）を見る'],
+['t77', '七十七の確信', '信頼度「77%」（6000濃厚）を見る'], ['t6000', '六千パーセント', '信頼度「6000%」（6000濃厚）を見る'],
+        ['o3000', '三千の啓示', '3,000濃厚の演出を見る'], ['o6000', '六千の啓示', '6,000濃厚の演出を見る'], ['ippatsu', '一発の啓示', '一発告知を見る'], ['revive', '死に戻りの証', 'リザルト死に戻り復活を見る']
+  ];
+  // 称号の一覧（条件つき）。s = 集計値。grp は図鑑の見出し
   function achList(s) {
-    const A = [], add = (id, g, tier, n, d, ok) => A.push({ id, g, tier, n, d, ok: !!ok });
-    WIN_T.forEach(([v, n], i) => add('w' + i, 'win', i + 1, n, `通算収支が +${fmtMan(v)}円に到達`, s.lp >= v));
-    LOSE_T.forEach(([v, n], i) => add('l' + i, 'lose', i + 1, n, `通算収支が −${fmtMan(v)}円に到達`, -s.lt >= v));
-    [[10000, '常連', '累計1万回転'], [100000, '台の主', '累計10万回転'], [1000000, '鬼がかりの住人', '累計100万回転']].forEach(([v, n, d]) => add('s' + v, 'etc', 0, n, d, s.spins >= v));
-    [[10, '十連', 'RUSHで10連'], [20, '二十連', 'RUSHで20連'], [30, '三十連', 'RUSHで30連'], [50, '五十連の覇者', 'RUSHで50連']].forEach(([v, n, d]) => add('c' + v, 'etc', 0, n, d, s.mc >= v));
-    [[30000, '三万発', '一撃3万個'], [50000, '五万発', '一撃5万個'], [100000, '十万発', '一撃10万個']].forEach(([v, n, d]) => add('d' + v, 'etc', 0, n, d, s.maxDisp >= v));
-    [[1, '祝福を受けし者', 'ウェディング1回'], [10, '花嫁の守護者', 'ウェディング10回'], [30, '永遠の誓い', 'ウェディング30回']].forEach(([v, n, d]) => add('e' + v, 'etc', 0, n, d, s.wed >= v));
-    add('e4', 'etc', 0, '四つの誓い', 'ウェディング全4種を獲得', (s.wv || []).length === 4 && s.wv.every(x => x > 0));
-    [[2000, '耐える者', '2,000回転ハマり'], [3500, '修行僧', '3,500回転ハマり'], [5000, '虚無', '5,000回転ハマり']].forEach(([v, n, d]) => add('h' + v, 'etc', 0, n, d, s.maxHama >= v));
-    [[100, '6000使い', '6000を100回'], [500, '6000の化身', '6000を500回']].forEach(([v, n, d]) => add('b' + v, 'etc', 0, n, d, s.n6000 >= v));
+    const A = [], pm = s.prem || {}, add = (id, g, tier, n, d, ok, grp) => A.push({ id, g, tier, n, d, ok: !!ok, grp });
+    WIN_T.forEach(([v, n], i) => add('w' + i, 'win', i + 1, n, `通算収支が +${fmtMan(v)}円に到達`, s.lp >= v, '勝ち（通算収支の最高）'));
+    LOSE_T.forEach(([v, n], i) => add('l' + i, 'lose', i + 1, n, `通算収支が −${fmtMan(v)}円に到達`, -s.lt >= v, '負け（通算収支の最低）'));
+    DWIN_T.forEach(([v, n], i) => add('dw' + i, 'etc', 0, n, `1日の収支が +${fmtMan(v)}円に到達`, s.dpk >= v, '1日の記録（最大200万）'));
+    DLOSE_T.forEach(([v, n], i) => add('dl' + i, 'etc', 0, n, `1日の収支が −${fmtMan(v)}円に到達`, -s.dtr >= v, '1日の記録（最大200万）'));
+    [[10000, '常連', '累計1万回転'], [100000, '台の主', '累計10万回転'], [1000000, '鬼がかりの住人', '累計100万回転']].forEach(([v, n, d]) => add('s' + v, 'etc', 0, n, d, s.spins >= v, '累計回転数'));
+    [[10, '十連', 'RUSHで10連'], [20, '二十連', 'RUSHで20連'], [25, '二十五連', 'RUSHで25連'], [30, '連チャンの覇者', 'RUSHで30連']].forEach(([v, n, d]) => add('c' + v, 'etc', 0, n, d, s.mc >= v, '連チャン'));
+    [[30000, '三万発', '一撃3万個'], [50000, '五万発', '一撃5万個'], [60000, '六万発', '一撃6万個'], [70000, '七万発', '一撃7万個'], [80000, '八万発', '一撃8万個'], [90000, '九万発', '一撃9万個'], [100000, 'コンプリート達成', '一撃10万個']].forEach(([v, n, d]) => add('d' + v, 'etc', 0, n, d, s.maxDisp >= v, '一撃の出玉'));
+    [[1, '祝福を受けし者', 'ウェディング1回'], [10, '花嫁の守護者', 'ウェディング10回'], [30, '永遠の誓い', 'ウェディング30回']].forEach(([v, n, d]) => add('e' + v, 'etc', 0, n, d, s.wed >= v, 'ウェディング'));
+    add('e4', 'etc', 0, '四つの誓い', 'ウェディング全4種（青・赤・紫・脳震え）を獲得', (s.wv || []).length === 4 && s.wv.every(x => x > 0), 'ウェディング');
+    [[2000, '耐える者', '2,000回転ハマり'], [2500, '修行僧', '2,500回転ハマり'], [3000, '虚無', '3,000回転ハマり']].forEach(([v, n, d]) => add('h' + v, 'etc', 0, n, d, s.maxHama >= v, 'ハマり'));
+    [[100, '6000使い', '6000を100回'], [500, '6000の化身', '6000を500回']].forEach(([v, n, d]) => add('b' + v, 'etc', 0, n, d, s.n6000 >= v, '6000'));
+    PREM_TITLES.forEach(([k, n, d, secret]) => { const a = add('p_' + k, 'etc', 0, n, d, (pm[k] || 0) >= 1, 'プレミア演出'); if (secret) A[A.length - 1].secret = true; });
+    add('p_combo', 'etc', 0, '予告コンプリート', 'プレミア予告3種を全て見る', (pm.s_goldRain || 0) > 0 && (pm.s_rainbowSweep || 0) > 0 && (pm.s_blueEyes || 0) > 0, 'プレミア演出');
+    add('p_mania', 'etc', 0, '演出マニア', 'プレミア演出を合計30回見る', Object.keys(pm).reduce((t, k) => t + pm[k], 0) >= 30, 'プレミア演出');
+    add('k1', 'etc', 0, '日間王者', '日間収支で1位になる', s.cw >= 1, '王者');
+    add('k5', 'etc', 0, '常勝', '日間収支で通算5回1位になる', s.cw >= 5, '王者');
+    add('km', 'etc', 0, '月間王者', '月間収支で1位になる', s.mw >= 1, '王者');
+    for (let i = 1; i <= Math.max(0, 3 - PREM_TITLES.filter(x => x[3]).length); i++) add('x' + i, 'secret', 0, '？？？', '？？？（まだ誰も見たことのない演出）', false, '？？？');   // 激レア称号の予約枠（激レアを追加するたびに自動で1枠減る）
     return A;
   }
   function ownStat() {
     const L = data.life, a = L.all;
-    return { lp: a.pk, lt: a.tr, spins: a.spins, mc: Math.max(a.mc || 0, data.totals.maxChain), maxDisp: Math.max(a.maxDisp, (data.top[0] || {}).disp || 0), wed: Math.max(a.wed, data.wedding.length), wv: [a.wv0, a.wv1, a.wv2, a.wv3], maxHama: a.maxHama, n6000: a.n6000 };
+    return { lp: a.pk, lt: a.tr, dpk: a.dpk || 0, dtr: a.dtr || 0, spins: a.spins, mc: Math.max(a.mc || 0, data.totals.maxChain), maxDisp: Math.max(a.maxDisp, (data.top[0] || {}).disp || 0), wed: Math.max(a.wed, data.wedding.length),
+      wv: [a.wv0, a.wv1, a.wv2, a.wv3], maxHama: a.maxHama, n6000: a.n6000, prem: data.prem || {}, cw: (data.won.days || []).length, mw: (data.won.months || []).length };
   }
   const titleCount = () => achList(ownStat()).filter(x => x.ok).length;
   const bestOf = (T, v) => { let r = null; T.forEach(([t, n], i) => { if (v >= t) r = { n, tier: i + 1 }; }); return r; };
-  const plate = (g, tier, n) => `<span class="rec-ttl ${g === 'win' ? 'w' : g === 'lose' ? 'n' : 'e'}${tier || ''}">${escapeHtml(n)}</span>`;
+  const plate = (g, tier, n) => `<span class="rec-ttl ${g === 'win' ? 'w' : g === 'lose' ? 'n' : g === 'secret' ? 'lock' : 'e'}${g === 'win' || g === 'lose' ? tier : ''}">${escapeHtml(n)}</span>`;
   const winPlate = (lp) => { const b = bestOf(WIN_T, num(lp)); return b ? plate('win', b.tier, b.n) : ''; };
   const losePlate = (lt) => { const b = bestOf(LOSE_T, -num(lt)); return b ? plate('lose', b.tier, b.n) : ''; };
   // 引き：期待収支との差を「σ」で（±1σ前後が普通）
@@ -428,11 +461,11 @@ const Records = (() => {
   function monthsBack(n) { const d = new Date(Date.now() + 9 * 3600e3); let y = d.getUTCFullYear(), m = d.getUTCMonth() + 1; const out = []; for (let i = 0; i < n; i++) { m--; if (m === 0) { y--; m = 12; } out.push(`${y}${String(m).padStart(2, '0')}`); } return out; }
   async function top1(path) {
     try {
-      const res = await net(`${path}.json?orderBy=%22profit%22&limitToLast=1`); if (!res.ok) return null;
+      const res = await net(`${path}.json?orderBy=%22profit%22&limitToLast=1`); if (!res.ok) return false;
       const o = await res.json() || {}, ks = Object.keys(o); if (!ks.length) return null;
       const e = o[ks[0]]; if (!e || num(e.profit) <= 0) return null;
       return { pid: ks[0], name: str(e.name, NAME_LEN * 2) || '名無し', profit: num(e.profit) };
-    } catch (e) { return null; }
+    } catch (e) { return false; }   // false=通信失敗 / null=1位なし
   }
   async function loadChamps(force) {
     if (!onlineEnabled()) return champ;
@@ -441,12 +474,36 @@ const Records = (() => {
     const ml = monthsBack(1)[0], [m, y] = await Promise.all([top1(`/bal/month/${ml}`), top1(`/bal/day/${jstKeys(Date.now() - 864e5).d}`)]);
     champ.m = m; champ.y = y; champ.ml = ml; return champ;
   }
+  // 王者殿堂：先月の月間王者＋直近7日の日間王者（小さめ）
   async function loadHall(force) {
     if (!onlineEnabled()) return hall;
     if (!force && hall.list && Date.now() - hall.t < 600000) return hall;
-    hall.t = Date.now(); const ms = monthsBack(6), r = await Promise.all(ms.map(m => top1(`/bal/month/${m}`)));
-    hall.list = ms.map((m, i) => Object.assign({ m }, r[i])); return hall;
+    hall.t = Date.now();
+    const days = []; for (let i = 1; i <= 7; i++) days.push(jstKeys(Date.now() - i * 864e5).d);
+    const ml = monthsBack(1)[0], r = await Promise.all([top1(`/bal/month/${ml}`)].concat(days.map(d => top1(`/bal/day/${d}`))));
+    hall.list = { month: Object.assign({ m: ml }, r[0] || {}), days: days.map((d, i) => Object.assign({ d }, r[i + 1] || {})) }; return hall;
   }
+  // 1位回数：自分が日間／月間の1位だったかを、起動時に直近分だけ確認して自己申告（取りこぼしあり：7日以上開かないと数えられない）
+  let claimBusy = false, claimT = 0;
+  async function claimWins() {
+    if (claimBusy || !onlineEnabled() || !data.pid || blocked() || Date.now() - claimT < 300000) return;
+    claimBusy = true; claimT = Date.now();
+    try {
+      const W = data.won, chk = new Set(W.chk); let changed = false;
+      const todo = [];
+      for (let i = 1; i <= 7; i++) { const d = jstKeys(Date.now() - i * 864e5).d; if (!chk.has(d)) todo.push(['d', d]); }
+      monthsBack(2).forEach(m => { if (!chk.has(m)) todo.push(['m', m]); });
+      for (const [k, key] of todo) {
+        const t = await top1(k === 'd' ? `/bal/day/${key}` : `/bal/month/${key}`);
+        if (t === false) continue;                       // 通信失敗：次回また確認
+        if (t && t.pid === data.pid) { const arr = k === 'd' ? W.days : W.months; if (!arr.includes(key)) arr.push(key); }
+        W.chk.push(key); changed = true;                 // 確認済み（1位なしの日も含む）
+      }
+      W.chk = W.chk.slice(-40);
+      if (changed) { lifeVer++; pushSoon = true; save(); }
+    } catch (e) {} finally { claimBusy = false; }
+  }
+  setTimeout(() => { try { claimWins(); } catch (e) {} }, 6000);
   const CROWN = '<svg viewBox="0 0 24 16" width="13" height="9" style="flex:none"><defs><linearGradient id="rcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><path d="M2 14 L3 4 L8 9 L12 2 L16 9 L21 4 L22 14 Z" fill="url(#rcg)" stroke="#7c2d12" stroke-width="1" stroke-linejoin="round"/><circle cx="3" cy="4" r="1.6" fill="#fde68a"/><circle cx="12" cy="2" r="1.6" fill="#fde68a"/><circle cx="21" cy="4" r="1.6" fill="#fde68a"/></svg>';
   function crowns(pid) {
     let h = '';
@@ -459,6 +516,7 @@ const Records = (() => {
     const o = { name: cleanName(data.lastName), profit: b.profit, spins: b.spins, hits: Math.min(b.hits, b.spins), rushes: b.rushes, disp: b.disp, maxDisp: Math.min(b.maxDisp, 20000000), n6000: b.n6000, wed: b.wed, maxHama: Math.min(b.maxHama || 0, 1000000), trend: trendStr(kind), ts: Date.now() }, rt = rotOf(b);
     if (rt) o.rot = rt;
     o.pk = Math.max(0, b.pk); o.tr = Math.min(0, b.tr); o.lp = Math.max(0, data.life.all.pk); o.lt = Math.min(0, data.life.all.tr); o.tt = Math.min(titleCount(), 500);
+    o.cw = Math.min((data.won.days || []).length, 1000); o.mw = Math.min((data.won.months || []).length, 1000);
     if (b.mc) o.mc = Math.min(b.mc, 3000);
     if (b.used > 0) o.lk = Math.max(-1e10, Math.min(1e10, Math.round(b.lk)));
     if ((b.wv0 || 0) + (b.wv1 || 0) + (b.wv2 || 0) + (b.wv3 || 0) > 0) o.wedv = [b.wv0, b.wv1, b.wv2, b.wv3].map(x => Math.min(x || 0, 9999)).join(',');
@@ -558,11 +616,12 @@ const Records = (() => {
       .rec-ttl{display:inline-block;padding:0 6px;border-radius:6px;font-size:9px;font-weight:900;line-height:15px;vertical-align:middle;margin-left:4px;color:#fff;border:1px solid rgba(255,255,255,.25);white-space:nowrap}
       .rec-ttl.w1{background:linear-gradient(135deg,#a8622a,#6b3a14)}.rec-ttl.w2{background:linear-gradient(135deg,#d6d3d1,#78716c);color:#1c1917}
       .rec-ttl.w3{background:linear-gradient(135deg,#34d399,#047857)}.rec-ttl.w4{background:linear-gradient(135deg,#fff7c2,#f5c431 55%,#a8620a);color:#2b1300;border-color:#fde68a}
-      .rec-ttl.w5{background:linear-gradient(135deg,#fde68a,#f59e0b 50%,#b91c1c);color:#fff;box-shadow:0 0 6px rgba(245,158,11,.7)}.rec-ttl.w6{background:linear-gradient(135deg,#c084fc,#6d28d9);box-shadow:0 0 6px rgba(168,85,247,.7)}
-      .rec-ttl.w7{background:linear-gradient(135deg,#67e8f9,#2563eb);box-shadow:0 0 7px rgba(56,189,248,.8)}.rec-ttl.w8{background:linear-gradient(100deg,#f43f5e,#f59e0b,#84cc16,#22d3ee,#a855f7,#f43f5e);background-size:220% 100%;animation:recRb 3s linear infinite;box-shadow:0 0 8px rgba(255,255,255,.6)}
+      .rec-ttl.w5{background:linear-gradient(135deg,#fde68a,#f59e0b 50%,#b45309);color:#2b1300;box-shadow:0 0 6px rgba(245,158,11,.8)}.rec-ttl.w6{background:linear-gradient(135deg,#fb923c,#b91c1c);box-shadow:0 0 6px rgba(239,68,68,.7)}
+      .rec-ttl.w7{background:linear-gradient(135deg,#c084fc,#6d28d9);box-shadow:0 0 6px rgba(168,85,247,.7)}.rec-ttl.w8{background:linear-gradient(135deg,#67e8f9,#2563eb);box-shadow:0 0 7px rgba(56,189,248,.8)}
+      .rec-ttl.w9{background:linear-gradient(100deg,#f43f5e,#f59e0b,#84cc16,#22d3ee,#a855f7,#f43f5e);background-size:220% 100%;animation:recRb 3s linear infinite;box-shadow:0 0 8px rgba(255,255,255,.6)}
       @keyframes recRb{from{background-position:0 0}to{background-position:220% 0}}
       .rec-ttl.n1{background:#57534e}.rec-ttl.n2{background:#44403c}.rec-ttl.n3{background:#3f3f46;color:#e4e4e7}.rec-ttl.n4{background:linear-gradient(135deg,#7f1d1d,#1c1917)}
-      .rec-ttl.n5{background:linear-gradient(135deg,#581c87,#1c1917)}.rec-ttl.n6{background:linear-gradient(135deg,#1e1b4b,#000);color:#a5b4fc}.rec-ttl.n7{background:linear-gradient(135deg,#000,#7f1d1d);color:#fca5a5;box-shadow:0 0 6px rgba(127,29,29,.8)}
+      .rec-ttl.n5{background:linear-gradient(135deg,#450a0a,#000);color:#fca5a5}.rec-ttl.n6{background:linear-gradient(135deg,#581c87,#1c1917)}.rec-ttl.n7{background:linear-gradient(135deg,#1e1b4b,#000);color:#a5b4fc}.rec-ttl.n8{background:linear-gradient(135deg,#000,#7f1d1d);color:#fca5a5;box-shadow:0 0 6px rgba(127,29,29,.8)}
       .rec-ttl.e{background:#1e0d08;color:#fcd34d;border-color:rgba(251,191,36,.5)}.rec-ttl.lock{background:#1c1917;color:#78716c}
       .rec-crown{display:inline-flex;align-items:center;gap:3px;position:relative;overflow:hidden;margin-left:4px;padding:0 6px 0 4px;border-radius:8px;font-size:9px;font-weight:900;line-height:15px;vertical-align:middle;color:#2b1300;background:linear-gradient(135deg,#fff7c2,#f5c431 45%,#a8620a);border:1px solid #fde68a;box-shadow:0 0 7px rgba(250,204,21,.55);white-space:nowrap}
       .rec-crown.y{background:linear-gradient(135deg,#f5f5f4,#a8a29e 55%,#57534e);border-color:#e7e5e4;box-shadow:0 0 6px rgba(231,229,228,.45)}
@@ -610,11 +669,11 @@ const Records = (() => {
     if (metric === 'rush') return per === 'y' ? { path: `/rush/day/${yd.d}`, field: 'disp', title: `${yd.label}（昨日・確定）` } : boardSpec(per === 'd' ? 'day' : per === 'm' ? 'month' : 'all');
     const base = per === 'y' ? { path: `/bal/day/${yd.d}`, title: `${yd.label}（昨日・確定）` } : per === 'd' ? { path: `/bal/day/${k.d}`, title: `${k.label}（日本時間）` }
       : per === 'm' ? { path: `/bal/month/${k.m}`, title: `${k.mlabel}月` } : { path: '/bal/all', title: '通算' };
-    const f = { profit: 'profit', wed: 'wed', pk: 'pk', tr: 'tr', tt: 'tt' }[metric] || 'profit';
+    const f = { profit: 'profit', wed: 'wed', pk: 'pk', tr: 'tr', tt: 'tt', cw: 'cw' }[metric] || 'profit';
     return Object.assign({}, base, { field: f, dir: (metric === 'tr' || (metric === 'profit' && worst)) ? 'asc' : 'desc' });
   }
   function curMetric() { const mt = ui.rm || 'profit'; return mt === 'more' ? (ui.more || 'pk') : mt; }
-  function curPer(metric) { return metric === 'tt' ? 'a' : (ui.rp || 'd'); }
+  function curPer(metric) { return (metric === 'tt' || metric === 'cw') ? 'a' : (ui.rp || 'd'); }
   function curSpec() { const m = curMetric(); return specOf(m, curPer(m), !!ui.worst); }
   const perKind = (per) => per === 'y' ? 'byday' : per === 'd' ? 'bday' : per === 'm' ? 'bmonth' : 'ball';
   function ownEntry(per) {
@@ -627,11 +686,12 @@ const Records = (() => {
   function balRow(e, i, metric, per, open) {
     const me = e._k === data.pid, nm = escapeHtml(str(e.name, NAME_LEN * 2) || '名無し');
     const vals = { profit: () => `<span style="${yenCls(num(e.profit))}">${yen(num(e.profit))}</span>`, pk: () => `<span style="color:#34d399">${yen(num(e.pk))}</span>`, tr: () => `<span style="color:#fb7185">${yen(num(e.tr))}</span>`,
-      wed: () => `<span style="color:#f9a8d4">💍 ${num(e.wed)}<span style="font-size:10px"> 回</span></span>`, tt: () => `<span style="color:#fcd34d">${num(e.tt)}<span style="font-size:10px"> 個</span></span>` };
+      wed: () => `<span style="color:#f9a8d4">💍 ${num(e.wed)}<span style="font-size:10px"> 回</span></span>`, tt: () => `<span style="color:#fcd34d">${num(e.tt)}<span style="font-size:10px"> 個</span></span>`, cw: () => `<span style="color:#fcd34d">${num(e.cw)}<span style="font-size:10px"> 日</span></span>` };
     const sub = metric === 'wed' ? `${num(e.spins).toLocaleString()}回転 ・ RUSH${num(e.rushes)}回 ・ 6000×${num(e.n6000)}${wedvStr(e.wedv) ? ' ・ ' + wedvStr(e.wedv) : ''}`
+      : metric === 'cw' ? `日間1位 ${num(e.cw)}日 ・ 月間王者 ${num(e.mw)}回`
       : metric === 'pk' || metric === 'tr' ? `${num(e.spins).toLocaleString()}回転 ・ 今の収支 ${yen(num(e.profit))}` : `${num(e.spins).toLocaleString()}回転 ・ RUSH${num(e.rushes)}回 ・ 最高${num(e.maxDisp).toLocaleString()}個`;
     const head = `<div style="cursor:pointer;${me ? 'background:rgba(180,83,9,.22);border-radius:8px' : ''}" data-life-row="${e._own ? 'own' : escapeHtml(e._k)}">`;
-    return head + rkRow(i, me, `<div class="rec-main"><div class="rec-name">${nm}${me ? ' <span style="color:#fcd34d">(あなた)</span>' : ''}${winPlate(e.lp)}${crowns(e._k)}</div><div class="rec-sub">${sub}</div></div><div class="rec-val">${vals[metric]()}</div>`) + `${open ? lifeDetail(e, per) : ''}</div>`;
+    return head + rkRow(i, me, `<div class="rec-main"><div class="rec-name">${nm}${me ? ' <span style="color:#fcd34d">(あなた)</span>' : ''}</div>${(winPlate(e.lp) || crowns(e._k)) ? `<div style="line-height:1.9;white-space:normal">${winPlate(e.lp).replace('margin-left:4px', '')}${crowns(e._k)}</div>` : ''}<div class="rec-sub">${sub}</div></div><div class="rec-val">${vals[metric]()}</div>`) + `${open ? lifeDetail(e, per) : ''}</div>`;
   }
   function rushRow(e, i) {
     const nm = escapeHtml(str(e.name, NAME_LEN * 2) || '名無し');
@@ -641,8 +701,22 @@ const Records = (() => {
   function hallSection() {
     const l = hall.list;
     if (!l) return '<div class="rec-empty">読み込み中…</div>';
-    const rows = l.filter(x => x.pid).map(x => `<div class="rec-row"><div class="rec-main"><div class="rec-name">${escapeHtml(x.name)}${x.pid === data.pid ? ' <span style="color:#fcd34d">(あなた)</span>' : ''}</div><div class="rec-sub">${x.m.slice(0, 4)}年${+x.m.slice(4)}月 の月間王者</div></div><div class="rec-val" style="color:#34d399">${yen(x.profit)}</div></div>`).join('');
-    return `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">月間収支1位に贈られるバッジ「${CROWN}月王者」。翌月いっぱい名前の横に付きます（直近6か月）</div>${rows || '<div class="rec-empty">まだ王者はいません</div>'}`;
+    const row = (lab, x, mo) => x && x.pid ? `<div class="rec-row"><div class="rec-main"><div class="rec-name">${escapeHtml(x.name)}${x.pid === data.pid ? ' <span style="color:#fcd34d">(あなた)</span>' : ''}</div><div class="rec-sub">${lab}</div></div><div class="rec-val" style="color:#34d399">${yen(x.profit)}</div></div>` : `<div class="rec-row"><div class="rec-main"><div class="rec-sub">${lab}</div></div><div class="rec-val" style="color:#78716c;font-size:11px">なし</div></div>`;
+    const mm = l.month;
+    return `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">先月の月間王者は「◯月王者」、昨日の1位は「昨日の王者」として、名前の横に札が付きます</div>
+      ${row(`${mm.m.slice(0, 4)}年${+mm.m.slice(4)}月 の月間王者`, mm)}
+      <div class="rec-note" style="margin:6px 0 2px;color:#fde68a">直近7日の日間王者</div>
+      ${l.days.map(x => row(`${+x.d.slice(4, 6)}/${+x.d.slice(6)}`, x)).join('')}`;
+  }
+  // 称号一覧（自分の取得状況）。見出しごとにまとめて表示
+  function zukanRows() {
+    const A = achList(ownStat()); let last = '', h = '';
+    A.forEach(x => {
+      if (x.grp !== last) { last = x.grp; h += `<div class="rec-note" style="margin:8px 0 2px;color:#fde68a;font-weight:900">${x.grp}</div>`; }
+      h += x.ok ? `<div class="rec-row">${plate(x.g, x.tier, x.n)}<div class="rec-sub" style="margin-left:6px">${x.d}</div></div>`
+        : `<div class="rec-row" style="opacity:.45"><span class="rec-ttl lock">？？？</span><div class="rec-sub" style="margin-left:6px">${x.secret ? '？？？' : x.d}</div></div>`;
+    });
+    return { A, h };
   }
   function rankSection() {
     if (!onlineEnabled()) return '';
@@ -652,12 +726,13 @@ const Records = (() => {
     const hasPer = ['profit', 'rush', 'wed', 'pk', 'tr'].includes(metric);
     const pchips = hasPer ? `<div style="display:flex;gap:5px;margin-bottom:6px">${['y', 'd', 'm', 'a'].map(id => chip('data-rk-p', id, per === id, id === 'a' && metric === 'rush' ? '歴代' : PER_LAB[id])).join('')}</div>` : '';
     const sub = mt === 'profit' ? `<div style="display:flex;gap:5px;margin-bottom:6px">${chip('data-rk-w', '0', !ui.worst, 'ベスト')}${chip('data-rk-w', '1', !!ui.worst, 'ワースト')}</div>`
-      : mt === 'more' ? `<div style="display:flex;gap:5px;margin-bottom:6px">${[['pk', '瞬間最高'], ['tr', '瞬間最低'], ['tt', '称号数'], ['hall', '王者殿堂']].map(([id, l]) => chip('data-rk-more', id, metric === id, l)).join('')}</div>` : '';
-    const TT = { profit: ui.worst ? '収支ワースト（等価換算）' : '総収支（等価換算）', rush: 'RUSH1回の総獲得出玉', wed: '💍 ウェディング獲得回数', hama: 'ハマり（初当たりまでの通常回転）', pk: '瞬間最高（その期間のピーク収支）', tr: '瞬間最低（その期間のボトム収支）', tt: '称号を多く集めた人', hall: '月間王者' };
+      : mt === 'more' ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px">${[['pk', '瞬間最高'], ['tr', '瞬間最低'], ['cw', '1位回数'], ['tt', '称号数'], ['ttl', '称号一覧'], ['hall', '王者']].map(([id, l]) => chip('data-rk-more', id, metric === id, l)).join('')}</div>` : '';
+    const TT = { profit: ui.worst ? '収支ワースト（等価換算）' : '総収支（等価換算）', rush: 'RUSH1回の総獲得出玉', wed: '💍 ウェディング獲得回数', hama: 'ハマり（初当たりまでの通常回転）', pk: '瞬間最高（その期間のピーク収支）', tr: '瞬間最低（その期間のボトム収支）', tt: '称号を多く集めた人', cw: '日間収支1位の回数（月間王者の回数も表示）', hall: '王者殿堂', ttl: '称号一覧（あなたの取得状況）' };
     let body, mine = '';
     if (metric === 'hall') body = hallSection();
+    else if (metric === 'ttl') { const z = zukanRows(); body = `<div class="rec-note" style="margin:0 0 2px">取得 ${z.A.filter(x => x.ok).length} / ${z.A.length} ・ 一度取った称号は消えません</div>${z.h}`; }
     else if (!b) body = '<div class="rec-empty">読み込み中…</div>';
-    else if (!b.rows.length) body = `<div class="rec-empty">${b.err || (metric === 'tr' || metric === 'pk' || metric === 'tt' ? 'データが貯まるとここに出ます（更新後のプレイから）' : 'まだ記録がありません')}</div>`;
+    else if (!b.rows.length) body = `<div class="rec-empty">${b.err || (metric === 'tr' || metric === 'pk' || metric === 'tt' || metric === 'cw' ? 'データが貯まるとここに出ます（更新後のプレイから）' : 'まだ記録がありません')}</div>`;
     else if (metric === 'rush') body = b.rows.map((e, i) => rushRow(e, i)).join('');
     else if (metric === 'hama') body = b.rows.map((e, i) => rkRow(i, false, `<div class="rec-main"><div class="rec-name">${escapeHtml(str(e.name, NAME_LEN * 2) || '名無し')}</div><div class="rec-sub">${fmtShort(num(e.ts))}</div></div><div class="rec-val">${num(e.spins).toLocaleString()}<span style="font-size:10px;color:#fcd34d"> 回転</span></div>`)).join('');
     else {
@@ -666,7 +741,7 @@ const Records = (() => {
       if (i >= 0) mine = `あなたは ${i + 1} 位`;
       else { const oe = ownEntry(per); if (oe) { oe._own = true; mine = `あなたは 上位${ONLINE_N}位圏外（または未送信）`; body += `<div style="border-top:1px dashed rgba(251,191,36,.35);margin:4px 0"></div>` + balRow(oe, -1, metric, per, ui.lopen === 'own'); } }
     }
-    const note = `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title ? sp.title + ' ・ ' : ''}${TT[metric]}${metric === 'hall' || metric === 'hama' ? '' : ' ・ 上位' + ONLINE_N}${mine ? ' ・ ' + mine : ''}</div>`;
+    const note = `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title ? sp.title + ' ・ ' : ''}${TT[metric]}${metric === 'hall' || metric === 'hama' || metric === 'ttl' ? '' : ' ・ 上位' + ONLINE_N}${mine ? ' ・ ' + mine : ''}</div>`;
     return `<div class="rec-sec"><div class="rec-h"><span>🏆 ランキング</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-rec-act="reload">更新</button></div>
       <div style="display:flex;gap:5px;margin-bottom:6px">${mchips}</div>${pchips}${sub}${note}${body}
       <div class="rec-note" style="margin-top:6px">名前をタップすると、その人の詳細（回転率・引き・称号など）が見られます。昨日は0時で確定した結果です。収支は等価換算、日本時間0時で今日・今月が切り替わります。出玉の歴代は${ALL_MIN_DISP.toLocaleString()}個以上、ハマりは${HAMA_MIN.toLocaleString()}回転以上が対象。テスト・無限STは送信されません。送信待ち ${data.outbox.length}件<br>
@@ -827,12 +902,11 @@ const Records = (() => {
       <div class="rec-note" style="margin-top:4px">🟢は10分以内に送信した人。更新前に誰か遊んでいないかの確認に使えます（反映は最大1分ほど遅れます。送信オフ・古いバージョンの人は出ません）。</div></div>`;
   }
   function zukanSection() {
-    const A = achList(ownStat()), n = A.filter(x => x.ok).length, open = !!ui.zk, st = ownStat();
-    const row = (x) => x.ok ? `<div class="rec-row">${plate(x.g, x.tier, x.n)}<div class="rec-sub" style="margin-left:6px">${x.d}</div></div>` : `<div class="rec-row" style="opacity:.4"><span class="rec-ttl lock">？？？</span><div class="rec-sub" style="margin-left:6px">${x.d}</div></div>`;
-    return `<div class="rec-sec"><div class="rec-h"><span>🎖 称号（${n} / ${A.length}）</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-life-zk="1">${open ? '閉じる' : '図鑑を見る'}</button></div>
+    const z = zukanRows(), n = z.A.filter(x => x.ok).length, open = !!ui.zk, st = ownStat();
+    return `<div class="rec-sec"><div class="rec-h"><span>🎖 称号（${n} / ${z.A.length}）</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-life-zk="1">${open ? '閉じる' : '図鑑を見る'}</button></div>
       <div style="margin-bottom:4px">${winPlate(st.lp) || '<span class="rec-sub">勝ち称号はまだありません</span>'} ${losePlate(st.lt)}</div>
-      ${open ? A.map(row).join('') : ''}
-      <div class="rec-note" style="margin-top:4px">称号は一度到達したら消えません（収支が戻っても残ります）。収支・出玉で競うのが本筋で、称号はおまけです。</div></div>`;
+      ${open ? z.h : ''}
+      <div class="rec-note" style="margin-top:4px">称号は一度到達したら消えません（収支が戻っても残ります）。収支・出玉で競うのが本筋で、称号はおまけです。ランキングの「その他→称号一覧」からも見られます。</div></div>`;
   }
   const lifeUi = { root: null };
   function lifeRender() {
@@ -924,9 +998,9 @@ const Records = (() => {
       } else { b.dataset.armed = '1'; b.textContent = '⚠️ もう一度押すと全削除'; dangerTimer = setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ 全記録を削除'; }, 4000); }
     }
   }
-  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
+  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
-  return { setGuard: (fn) => { guard = fn; }, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
+  return { setGuard: (fn) => { guard = fn; }, claimWins, notePremium, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender,
     _data: () => data, _import: importText, _export: exportText };
 })();
