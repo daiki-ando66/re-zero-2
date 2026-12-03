@@ -446,6 +446,9 @@
     .fx-redbare { animation: redBareFlash 0.9s ease-out forwards; }
     @keyframes rainbowGlow { 0% { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); } 33% { box-shadow: inset 0 0 56px 14px rgba(125,211,252,0.75); } 66% { box-shadow: inset 0 0 56px 14px rgba(244,114,182,0.75); } 100% { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); } }
     /* 縁の発光：box-shadow自体を毎フレーム描き直さず、疑似要素を色相/不透明度だけで動かす（軽量化） */
+    /* 最後のシ者：リザルトの「通常時へ戻る」ボタンの輪郭だけが虹色に光る */
+    #btnCloseResult.kaworu-rainbow { border: 3px solid transparent !important; background-image: linear-gradient(90deg,#e11d48,#d97706,#eab308), linear-gradient(100deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6,#fde68a); background-origin: border-box; background-clip: padding-box, border-box; background-size: 100% 100%, 300% 100%; animation: kwRainbow 2.4s linear infinite; box-shadow: 0 0 14px rgba(196,181,253,.7); }
+    @keyframes kwRainbow { from { background-position: 0 0, 0 0; } to { background-position: 0 0, -300% 0; } }
     #lcdFrame.fx-rainbow::after, #lcdFrame.fx-gold::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 6; }
     #lcdFrame.fx-rainbow::after { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); will-change: filter; animation: rainbowGlowC 1.05s linear infinite; }
     @keyframes rainbowGlowC { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
@@ -562,7 +565,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.19</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.22</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -615,9 +618,6 @@
           <div class="text-[10px] font-black text-amber-200">通常時（初当たり演出を強制）</div>
           <div class="grid grid-cols-3 gap-1 text-[10px]">
             <button data-fx="sp" class="py-1.5 rounded-lg font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
-            <button data-fx="gold" class="py-1.5 rounded-lg font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">金の雨</button>
-            <button data-fx="rain" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-fuchsia-300/60 text-fuchsia-100 active:scale-95">虹の掃射</button>
-            <button data-fx="blue" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青い瞳</button>
             <button data-fx="rbow" class="py-1.5 rounded-lg font-black bg-slate-800 border border-pink-300/60 text-pink-100 active:scale-95">虹バレ</button>
             <button data-fx="whale" class="py-1.5 rounded-lg font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">白鯨(3000)</button>
           </div>
@@ -630,12 +630,21 @@
             <button data-fx="t77" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
             <button data-fx="t6000" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
           </div>
+          <div class="text-[10px] font-black text-amber-200">超プレミア（RUSH突入→6000当選→演出→6000獲得）</div>
+          <div class="grid grid-cols-3 gap-1 text-[10px]">
+            <button data-fx="rainrem" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-pink-200/70 text-white active:scale-95">虹レム</button>
+            <button data-fx="push" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-200/70 text-white active:scale-95">PUSH(ボタン)</button>
+            <button data-fx="hikkome" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-cyan-200/70 text-white active:scale-95">引っ込められません</button>
+            <button data-fx="hold" class="py-1.5 rounded-lg font-black bg-amber-900/70 border border-amber-200/70 text-white active:scale-95">ボタン長押し</button>
+            <button data-fx="kaworu" class="col-span-2 py-1.5 rounded-lg font-black bg-gradient-to-r from-slate-800 via-violet-900 to-slate-800 border border-violet-300/80 text-violet-100 active:scale-95">最後のシ者（ラスト10から）</button>
+          </div>
           <div class="text-[10px] font-black text-amber-200">ウェディング（6000獲得→暗転）</div>
-          <div class="grid grid-cols-4 gap-1 text-[10px]">
+          <div class="grid grid-cols-5 gap-1 text-[10px]">
             <button data-fx="w0" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青</button>
             <button data-fx="w1" class="py-1.5 rounded-lg font-black bg-rose-900/70 border border-rose-300/60 text-rose-100 active:scale-95">赤</button>
             <button data-fx="w2" class="py-1.5 rounded-lg font-black bg-purple-900/70 border border-purple-300/60 text-purple-100 active:scale-95">紫</button>
             <button data-fx="w3" class="py-1.5 rounded-lg font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">脳震え</button>
+            <button data-fx="w4" class="py-1.5 rounded-lg font-black bg-slate-800 border border-sky-200/70 text-sky-100 active:scale-95">綾波</button>
           </div>
           <p class="text-[9px] text-emerald-100/60">※上の既存ボタン（ロゴ落下・V-STOCK・フリーズ・脳・レム等）と合わせて全演出を確認できます。</p>
         </div>
@@ -1151,8 +1160,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=102"></script>
-  <script src="records.js?v=104"></script>
-  <script src="game.js?v=111"></script>
+  <script src="effects.js?v=105"></script>
+  <script src="records.js?v=105"></script>
+  <script src="game.js?v=114"></script>
 </body>
 </html>
