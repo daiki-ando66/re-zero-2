@@ -1036,6 +1036,15 @@ const PlayLog = (() => {
 function notifyHamari(spins) {
   try { const r = Records.noteHamari(spins); if (r > 0) showToast(`🕳️ ハマり ${Number(spins).toLocaleString()}回転 → 歴代${r}位に記録`, 3200); } catch (e) {}
 }
+// ★称号獲得の通知：演出中は出さず、通常時／RUSH待機に戻ってから表示（テスト中・結果画面中は出さない）
+setInterval(() => {
+  try {
+    if (TestMode.active || infiniteRushMode) return;
+    if (state.phase !== 'NORMAL' && state.phase !== 'RUSH') return;
+    if (resultModal && !resultModal.classList.contains('hidden')) return;
+    const nw = Records.checkNewTitles(); if (nw && nw.length) TitlePop.push(nw);
+  } catch (e) {}
+}, 1500);
 const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} };   // プレミア演出を見た記録（称号用）
 function enterOnigakariRush(hitSpin, is3000) {
   notifyHamari(hitSpin);
@@ -1355,10 +1364,13 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       if (prem) {
         clearIwakanEffects(); state.pendingRushHit = null;
         pmNote(prem); state.rushIwakanNotes.push({ rainrem: '虹レム', push: 'PUSH', hikkome: 'もう引っ込められませんよ', holdbtn: 'ボタン長押し' }[prem]);
+        if (prem === 'holdbtn') {   // 普通の1500当選と同じ入り（1・5揃い→1500画面）から、長押しで6000へ
+          if (state.rushMode === 'onigakari') { try { await playOniTotsuAtariPause({ is6000: true, bonusType: 'BONUS_6000', fixedDig: Math.random() < 0.5 ? 1 : 5, token: tok }); } catch (e) { return; } }
+          await runRush6000Sequence({ forceFake: '1500', crash: 'hold' }); return;
+        }
         if (prem === 'rainrem') await playRainbowRemPremium(tok);
         else if (prem === 'push') await playPushPremium(tok);
-        else if (prem === 'hikkome') await playHikkomePremium(tok);
-        else await playButtonHoldPremium(tok);
+        else await playHikkomePremium(tok);
         award6000AndContinue(); return;
       }
     }
@@ -1496,7 +1508,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null });
 }
 
-async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '' } = {}) {
+async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '', crash = null } = {}) {
   const tok = ++seqToken;
   state.phase = 'ANIMATING'; setControlMode('BUSY');
 
@@ -1529,6 +1541,7 @@ async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '' } = {})
     };
   }
 
+  if (crash) opts.crashType = crash;
   try {
     await runGoldenPromotionSequence({ ...opts, token: tok });
     award6000AndContinue();
@@ -1974,6 +1987,12 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       promoTestMenu.classList.add('hidden'); runRushFlowTest({ prem: k === 'hold' ? 'holdbtn' : k }); return;
     }
     if (k === 'kaworu') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ kaworu: true }); return; }
+    if (k === 'ttl1' || k === 'ttl3') {     // 称号獲得表示の確認（見本。実際の記録は変わらない）
+      promoTestMenu.classList.add('hidden');
+      if (k === 'ttl1') TitlePop.push([{ n: '十連', d: 'RUSHで10連' }, { n: '最後のシ者', d: '超超プレミア「最後のシ者」を見る', secret: true }]);
+      else TitlePop.push([{ n: '三万発', d: '一撃3万個' }, { n: '十連', d: 'RUSHで10連' }, { n: '紅の花嫁', d: '赤ウェディングを獲得', secret: true }, { n: '6000使い', d: '6000を100回' }]);
+      return;
+    }
     if (k === 'rbow') { DevForce.fx = { rainbow: true }; devForceInitialHit('3000'); return; }
     if (k === 'whale') { devForceInitialHit('3000'); return; }
     if (/^w[0-4]$/.test(k)) { promoTestMenu.classList.add('hidden'); window.forceWedVariant = Number(k[1]); runRealFlowTest(); return; }
@@ -2634,8 +2653,23 @@ window.addEventListener('resize', () => {
       .wed-layer.wed-active { opacity: 1; }
       .wed-rainbow-shell { position: relative; z-index: 10; padding: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; }   /* 縁は画面固定の金縁(#wedGoldFrame)が担当。画像の縦横が切り替わっても縁は動かない */
       .wed-rainbow-inner { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; background: #140804; }
-      #wedGoldFrame { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 100vw; height: 100dvh; z-index: 30; pointer-events: none; object-fit: fill; filter: drop-shadow(0 0 10px rgba(253,224,71,.55)); opacity: 0; transition: opacity 2.2s ease; }
-      @media (min-width: 640px) { #wedGoldFrame { width: auto; height: 94vh; aspect-ratio: 9 / 16; } }
+      /* 額縁型の金縁：画像は縁の内側(#wedHole)にぴったり収める（縁と画像は重ならない）。背景は金ピカ。縁と背景は最初にふわっと浮かび上がる */
+      #wedStage { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 100vw; height: 100dvh; z-index: 10; }
+      @media (min-width: 640px) { #wedStage { width: auto; height: 96vh; aspect-ratio: 9 / 17; } }
+      #wedGoldBg, #wedGoldFrame { opacity: 0; transition: opacity 2.2s ease; }
+      #wedStage.gf-on #wedGoldBg, #wedStage.gf-on #wedGoldFrame { opacity: 1; }
+      #wedGoldBg { z-index: 0; }
+      #wedHole { position: absolute; left: 11.8%; top: 7.4%; right: 14.8%; bottom: 7.4%; z-index: 2; overflow: hidden; background: #0b0603; }
+      #wedHole .wed-layer { position: absolute; inset: 0; }
+      #wedGoldFrame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; object-fit: fill; filter: drop-shadow(0 0 10px rgba(253,224,71,.5)); }
+      #wedHole .wed-shell-portrait { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; aspect-ratio: auto !important; }
+      #wedHole .wed-shell-landscape { max-width: 100% !important; max-height: 100% !important; }
+      #wedHole .wed-shell-landscape img { max-height: 100% !important; }
+      .wed-sweep { position: absolute; inset: 0; z-index: 12; pointer-events: none; background: linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%); background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: screen; animation: wedSweep 1.6s ease-in-out .5s 1 forwards; }
+      @keyframes wedSweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+      .aya-main { position: absolute; left: 50%; top: 40%; width: 118%; transform: translate(-50%,-50%); animation: ayaPull 9s cubic-bezier(.2,.6,.2,1) forwards; }
+      @keyframes ayaPull { from { transform: translate(-50%,-50%) scale(1.18); filter: brightness(1.4); } to { transform: translate(-50%,-50%) scale(1); filter: brightness(1); } }
+      .aya-glow { position: absolute; left: -10%; right: -10%; top: 15%; height: 55%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(186,230,253,.55), transparent 70%); filter: blur(12px); animation: spHalo 2.6s ease-in-out infinite alternate; }
       .wed-shell-portrait { width: calc(100vw - 12px); height: calc(100dvh - 12px); max-width: 100vw; max-height: 100dvh; }
       @media (min-width: 640px) { .wed-shell-portrait { width: auto; height: 94vh; aspect-ratio: 9 / 16; max-width: 92vw; } }
       .wed-shell-landscape { max-width: calc(100vw - 14px); max-height: 86dvh; }
@@ -2645,7 +2679,7 @@ window.addEventListener('resize', () => {
       .wed-btn-tap-zone:active .wed-btn-visual-anchor { transform: translate(-50%, -50%) scale(0.94); }
       .wed-btn-crystal-glow { position: absolute; top: 50%; left: 50%; width: 72%; aspect-ratio: 1.45 / 1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.95) 0%, rgba(254,249,195,0.62) 45%, rgba(250,204,21,0.18) 72%, transparent 100%); mix-blend-mode: screen; pointer-events: none; animation: wedCrystalPulse 1.1s ease-in-out infinite; }
       .wed-btn-wave { position: absolute; top: 50%; left: 50%; width: 78%; aspect-ratio: 1.35 / 1; border-radius: 50%; border: 3px solid rgba(254, 249, 195, 0.95); box-shadow: 0 0 18px rgba(253, 224, 71, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.6); pointer-events: none; animation: wedShockRing 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-      @keyframes wedBtnPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 8px 16px rgba(0,0,0,.45)) brightness(1); } 50% { transform: scale(1.05); filter: drop-shadow(0 0 22px rgba(253,224,71,.9)) brightness(1.2); } }
+      @keyframes wedBtnPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(120,80,10,.45)) brightness(1); } 50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(255,236,170,.95)) brightness(1.15); } }
       .wed-btn-wave-2 { animation-delay: 0.67s; }
       .wed-btn-push-text { position: absolute; top: 50%; left: 50%; font-family: 'Inter', 'Noto Sans JP', sans-serif; font-size: clamp(22px, 6.8vw, 34px); font-weight: 900; letter-spacing: 0.14em; color: #fffbeb; text-shadow: 0 2px 0 #78350f, 0 -1px 0 #78350f, 2px 0 0 #78350f, -2px 0 0 #78350f, 0 0 16px rgba(245, 158, 11, 1), 0 4px 12px rgba(0, 0, 0, 0.78); pointer-events: none; animation: wedPushFloat 1.1s ease-in-out infinite; }
       .wed-feather { position: absolute; top: -6vh; pointer-events: none; z-index: 22; border-radius: 50%; background: radial-gradient(ellipse at center, #ffffff 30%, #fef9c3 85%, transparent 100%); box-shadow: 0 0 12px rgba(254, 240, 138, 0.9); animation: wedFeatherFall var(--dur) linear var(--delay) infinite; }
@@ -2672,12 +2706,14 @@ window.addEventListener('resize', () => {
     return `
       <img src="${src}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">
       <div class="absolute inset-0 bg-gradient-to-b from-amber-200/15 via-transparent to-amber-200/20 pointer-events-none"></div>
-      <div class="${shellCls}"><div class="wed-rainbow-inner"><img src="${src}" class="${imgCls} ${pan ? `wed-cam-${pan}` : ''}" alt="">${buildPremiaLayerHtml()}</div></div>
+      <div class="${shellCls}"><div class="wed-rainbow-inner"><img src="${src}" class="${imgCls} ${portrait ? '' : 'sp-feather'} ${pan ? `wed-cam-${pan}` : ''}" alt="">${buildPremiaLayerHtml()}</div></div>
+      <div class="wed-sweep"></div>
     `;
   }
 
   // ★ウェディング前の「溜め」：BGM断→下の表示が"祝福"に変わる→ゆっくり暗転→暗闇から大きく「おめでとう」(エヴァ風)★
-  window.playWeddingLeadIn = async function (token) {
+  window.playWeddingLeadIn = async function (token, opts = {}) {
+    const KW = !!opts.kaworu;   // 最後のシ者：💍なし・鐘も心音もなし（無音）
     const el = weddingCinemaOverlay;
     if (!el) return;
     const bn = busyNotice, bnHtml = bn ? bn.innerHTML : '';
@@ -2685,14 +2721,14 @@ window.addEventListener('resize', () => {
     let done = false, fade = null;
     try {
       BgmEngine.cut();
-      setBn('💍 ・・・ 💍', 'wed-bn-quiet');
-      await wait(650, token);
-      try { WeddingAudio.playBell(0.9); setCabinetGlow('gold'); } catch (e) {}
-      setBn('💍 おめでとう 💍', 'wed-bn-omedeto');
-      await wait(1250, token);
+      setBn(KW ? '・・・' : '💍 ・・・ 💍', 'wed-bn-quiet');
+      await wait(KW ? 1100 : 650, token);
+      if (!KW) { try { WeddingAudio.playBell(0.9); setCabinetGlow('gold'); } catch (e) {} }
+      setBn(KW ? 'おめでとう' : '💍 おめでとう 💍', 'wed-bn-omedeto');
+      await wait(KW ? 1800 : 1250, token);
 
       // ゆっくり暗転
-      try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
+      if (!KW) { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }
       el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
       el.innerHTML = '';
       el.classList.remove('hidden');
@@ -2708,7 +2744,7 @@ window.addEventListener('resize', () => {
         <div class="wed-eva-rule" id="wedEvaRule"></div>
         <div class="wed-eva-sub" id="wedEvaSub2" style="margin-top:2.6vh">祝　福　の　刻</div></div>`;
       const main = document.getElementById('wedEvaMain'), s1 = document.getElementById('wedEvaSub1'), s2 = document.getElementById('wedEvaSub2'), rule = document.getElementById('wedEvaRule');
-      try { StudioAudio.playSoftHeartbeat(); setTimeout(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 180); setTimeout(() => { try { WeddingAudio.playBell(0.75); } catch (e) {} }, 520); } catch (e) {}
+      if (!KW) try { StudioAudio.playSoftHeartbeat(); setTimeout(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 180); setTimeout(() => { try { WeddingAudio.playBell(0.75); } catch (e) {} }, 520); } catch (e) {}
       main.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: .08 }, { opacity: 1, offset: .0801 }, { opacity: 1, offset: .15 }, { opacity: 0, offset: .1501 }, { opacity: 0, offset: .22 }, { opacity: 1, offset: .2201 }, { opacity: 1, offset: .30 }, { opacity: 0, offset: .3001 }, { opacity: 0, offset: .34 }, { opacity: 1, offset: .3401 }, { opacity: 1, offset: 1 }], { duration: 560, easing: 'linear', fill: 'forwards' });
       main.animate([{ transform: 'scale(.92,1.65)' }, { transform: 'scale(.98,1.76)' }], { duration: 3200, easing: 'linear', fill: 'forwards' });
       [s1, s2].forEach(n => n.animate([{ opacity: 0 }, { opacity: .9 }], { duration: 900, delay: 520, easing: 'ease-out', fill: 'forwards' }));
@@ -2751,10 +2787,16 @@ window.addEventListener('resize', () => {
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
       <div id="wedAmbientRays" class="mystic-prism-rays"></div>
-      <div id="wedSlot0" class="wed-layer" style="z-index: 10;"></div>
-      <div id="wedSlot1" class="wed-layer" style="z-index: 10;"></div>
-      <div id="wedFeatherHost" class="pointer-events-none absolute inset-0 overflow-hidden z-[22] opacity-0 transition-opacity duration-1000"></div>
-      <img id="wedGoldFrame" src="frame_gold_p.png" alt="" onerror="this.remove()">
+      <div id="wedStage">
+        <div id="wedGoldBg" class="sp-goldbg"><img src="gold_bg.jpg" alt="" onerror="this.remove()"></div>
+        <div id="wedHole">
+          <div id="wedSlot0" class="wed-layer" style="z-index: 10;"></div>
+          <div id="wedSlot1" class="wed-layer" style="z-index: 10;"></div>
+          <div id="wedFeatherHost" class="pointer-events-none absolute inset-0 overflow-hidden z-[22] opacity-0 transition-opacity duration-1000"></div>
+          <div class="pointer-events-none absolute inset-0 z-[23]" style="box-shadow:inset 0 0 26px 6px rgba(80,50,5,.55)"></div>
+        </div>
+        <img id="wedGoldFrame" src="frame_gold_p.png" alt="" onerror="this.remove()">
+      </div>
       <div id="wedTopUiHost" class="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center"></div>
       <div id="wedFlashHost" class="pointer-events-none absolute inset-0 z-[35]"></div>
       <div id="wedTintHost" class="pointer-events-none absolute inset-0 z-[34]" style="background:${V.tint};mix-blend-mode:soft-light;opacity:0;transition:opacity 1.2s"></div>
@@ -2785,9 +2827,17 @@ window.addEventListener('resize', () => {
         // ★綾波ウェディング：暗転(共通)→おめでとう(共通)→月の綾波5秒→「あなたは死なないわ」→「私が守るもの」→綾波ウェディング画像＋ボタン
         const moon = await tryImg('ayanami_moon.jpg');
         topUiHost.innerHTML = '';
-        crossfadeTo(moon ? buildSlideInnerHtml(moon, { portrait: false, pan: 'zoomOut' }) : `<div class="w-full h-full" style="background:radial-gradient(circle at 50% 30%,#1e3a8a,#000 70%)"></div>`, { flash: false });
+        // 月：同じ画像を大きくぼかして敷き、その上に縁を溶かした月の綾波。月光の後光・星の粒・ゆっくり引いていく
+        crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
+            ${moon ? `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">` : ''}
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.65),transparent 30%,transparent 62%,rgba(2,6,23,.85))"></div>
+            <div class="aya-glow"></div>
+            <div class="sp-sparkle" style="z-index:2"></div><div class="sp-sparkle b" style="z-index:2"></div>
+            ${moon ? `<img src="${moon}" alt="" class="aya-main sp-feather" style="z-index:3">` : ''}
+            <div class="wed-sweep" style="animation-delay:2.4s"></div>
+          </div>`, { flash: false });
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
-        setTimeout(() => { const gf = document.getElementById('wedGoldFrame'); if (gf) gf.style.opacity = '1'; }, 1200);   // 金縁はふわっと浮かび上がる
+        setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 1400);   // 金縁と金の背景はふわっと浮かび上がる
         await waitFreeze(5200, token);
         const typeLine = async (txt, big) => {
           topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:16%;"></div>`;
@@ -2804,7 +2854,7 @@ window.addEventListener('resize', () => {
 
       const bg1 = Assets.getWedding('bg1'), gensitu = Assets.getWedding('gensitu');
       WeddingAudio.playBell(1.0); ambientRays.classList.add('rays-on');
-      setTimeout(() => { const gf = document.getElementById('wedGoldFrame'); if (gf) gf.style.opacity = '1'; }, 900);   // 金縁はふわっと浮かび上がる
+      setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 900);   // 金縁と金の背景はふわっと浮かび上がる
       crossfadeTo(bg1 ? buildSlideInnerHtml(bg1, { portrait: true, pan: 'zoomIn' }) : `<div class="w-full h-full overlay-wedding"></div>`, { flash: true, strongFlash: true });
       await waitFreeze(1350, token);
 
@@ -2850,7 +2900,7 @@ window.addEventListener('resize', () => {
         <div class="wed-rainbow-shell wed-shell-portrait"><div class="wed-rainbow-inner">
           <img src="${wedBtn}" class="w-full h-full object-cover" alt="ウェディングボタン">${buildPremiaLayerHtml()}
           <button id="weddingTapHotspot" class="wed-btn-tap-zone" aria-label="ウェディングボタンを押す">
-            <div class="wed-btn-visual-anchor">${vi === 4 ? '<img src="btn.png" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45));animation:wedBtnPulse 1.1s ease-in-out infinite;" onerror="this.remove()">' : ''}<span class="wed-btn-wave"></span><span class="wed-btn-wave wed-btn-wave-2"></span><span class="wed-btn-crystal-glow"></span><span class="wed-btn-push-text">PUSH</span></div>
+            <div class="wed-btn-visual-anchor">${vi === 4 ? '<span style="position:absolute;left:-6%;right:-6%;top:0;bottom:-10%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,250,225,.95),rgba(253,224,71,.45) 45%,transparent 72%);filter:blur(10px);"></span><img src="btn_gold.png" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(120,80,10,.45));animation:wedBtnPulse 1.1s ease-in-out infinite;" onerror="this.src=\'btn.png\'">' : ''}<span class="wed-btn-wave"></span><span class="wed-btn-wave wed-btn-wave-2"></span><span class="wed-btn-crystal-glow"></span><span class="wed-btn-push-text">PUSH</span></div>
           </button>
         </div></div>
         <div class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-black/75 border border-yellow-200/90 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap shadow-xl">ボタンをタップ / Spaceで誓いを結べ!!</div>
