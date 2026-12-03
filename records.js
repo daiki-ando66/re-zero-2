@@ -26,7 +26,7 @@ const Records = (() => {
       onlineOn: true, outbox: [], pid: '', prem: {}, won: { days: [], months: [], chk: [] }, life: { since: 0, all: emptyB(), days: {}, months: {}, curve: [] } };
   }
   // ---- 通算データ（回転・投資・収支など）。all=通算 / days=日別(日本時間) / months=月別 ----
-  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, wv0: 0, wv1: 0, wv2: 0, wv3: 0, ptS: 0, used: 0, rs: 0, pk: 0, tr: 0, lk: 0, mc: 0, dpk: 0, dtr: 0, ptStep: 100, pts: [] }; }
+  function emptyB() { return { spins: 0, hits: 0, invest: 0, profit: 0, rushes: 0, disp: 0, n6000: 0, wed: 0, maxDisp: 0, maxHama: 0, wv0: 0, wv1: 0, wv2: 0, wv3: 0, wv4: 0, ptS: 0, used: 0, rs: 0, pk: 0, tr: 0, lk: 0, mc: 0, dpk: 0, dtr: 0, ptStep: 100, pts: [] }; }
   const NEGKEY = { profit: 1, tr: 1, lk: 1, dtr: 1 };
   function cleanB(o) {
     const b = emptyB(); if (!o || typeof o !== 'object') return b;
@@ -328,7 +328,7 @@ const Records = (() => {
   function noteWedding(info) {
     if (blocked()) return false;
     data.wedding.push({ id: uid(), ts: Date.now(), disp: num(info && info.disp), chains: num(info && info.chains) });
-    { const v = Math.floor(num(info && info.v)); if (v >= 0 && v <= 3) { lifeBuckets(jstKeys()).forEach(b => { b['wv' + v] = (b['wv' + v] || 0) + 1; }); lifeVer++; pushSoon = true; } }
+    { const v = Math.floor(num(info && info.v)); if (v >= 0 && v <= 4) { lifeBuckets(jstKeys()).forEach(b => { b['wv' + v] = (b['wv' + v] || 0) + 1; }); lifeVer++; pushSoon = true; } }
     normalize(data); save();
     enqueue('wed', { name: cleanName(data.lastName), ts: Date.now(), disp: Math.max(0, num(info && info.disp)), chains: Math.max(1, num(info && info.chains)) });
     return true;
@@ -408,9 +408,9 @@ const Records = (() => {
   //   [ID, 称号名, 取得条件の文字, 激レア(true)なら取得するまで名前も条件も「？？？」表示]
   const PREM_TITLES = [
     ['rbow', '虹の囁き', '虹バレを見る'], ['whale', '白鯨の目撃者', '白鯨襲来を見る'], ['sp', '鬼がかってますね', '『鬼がかってますねSP』を見る'],
-    ['s_goldRain', '金の雨', 'プレミア予告「金の雨」を見る'], ['s_rainbowSweep', '虹の掃射', 'プレミア予告「虹の掃射」を見る'], ['s_blueEyes', '青い瞳', 'プレミア予告「青い瞳」を見る'],
     ['excellent', 'エクセレント', 'Excellent予告（超プレミア）を見る'],
 ['t77', '七十七の確信', '信頼度「77%」（6000濃厚）を見る'], ['t6000', '六千パーセント', '信頼度「6000%」（6000濃厚）を見る'],
+        ['push', '押された者', '超プレミア「PUSH」（レムとエミリア）を見る', true], ['hikkome', '引っ込められない', '超プレミア「もう引っ込められませんよ？」を見る', true], ['rainrem', '虹の福音', '超プレミア「虹色のレム」を見る', true], ['holdbtn', '長押しの覚悟', '超プレミア「ボタン長押し」を見る', true], ['kaworu', '最後のシ者', '超超プレミア「最後のシ者」（3万発超えからの復活）を見る', true],
         ['o3000', '三千の啓示', '3,000濃厚の演出を見る'], ['o6000', '六千の啓示', '6,000濃厚の演出を見る'], ['ippatsu', '一発の啓示', '一発告知を見る'], ['revive', '死に戻りの証', 'リザルト死に戻り復活を見る']
   ];
   // 称号の一覧（条件つき）。s = 集計値。grp は図鑑の見出し
@@ -424,14 +424,13 @@ const Records = (() => {
     [[10, '十連', 'RUSHで10連'], [20, '二十連', 'RUSHで20連'], [25, '二十五連', 'RUSHで25連'], [30, '連チャンの覇者', 'RUSHで30連']].forEach(([v, n, d]) => add('c' + v, 'etc', 0, n, d, s.mc >= v, '連チャン'));
     [[30000, '三万発', '一撃3万個'], [50000, '五万発', '一撃5万個'], [60000, '六万発', '一撃6万個'], [70000, '七万発', '一撃7万個'], [80000, '八万発', '一撃8万個'], [90000, '九万発', '一撃9万個'], [100000, 'コンプリート達成', '一撃10万個']].forEach(([v, n, d]) => add('d' + v, 'etc', 0, n, d, s.maxDisp >= v, '一撃の出玉'));
     [[1, '祝福を受けし者', 'ウェディング1回'], [10, '花嫁の守護者', 'ウェディング10回'], [30, '永遠の誓い', 'ウェディング30回']].forEach(([v, n, d]) => add('e' + v, 'etc', 0, n, d, s.wed >= v, 'ウェディング'));
-    [['蒼の花嫁', '青ウェディングを獲得'], ['紅の花嫁', '赤ウェディングを獲得'], ['紫紺の花嫁', '紫ウェディングを獲得'], ['脳震えの花嫁', '脳震えウェディングを獲得']].forEach(([n, d], i) => add('ev' + i, 'etc', 0, n, d, ((s.wv || [])[i] || 0) > 0, 'ウェディング'));
-    add('e4', 'etc', 0, '四つの誓い', 'ウェディング全4種（青・赤・紫・脳震え）を獲得', (s.wv || []).length === 4 && s.wv.every(x => x > 0), 'ウェディング');
+    [['蒼の花嫁', '青ウェディングを獲得'], ['紅の花嫁', '赤ウェディングを獲得'], ['紫紺の花嫁', '紫ウェディングを獲得'], ['脳震えの花嫁', '脳震えウェディングを獲得'], ['あなたは死なないわ', '綾波ウェディングを獲得']].forEach(([n, d], i) => add('ev' + i, 'etc', 0, n, d, ((s.wv || [])[i] || 0) > 0, 'ウェディング'));
+    add('e4', 'etc', 0, '五つの誓い', 'ウェディング全5種（青・赤・紫・脳震え・綾波）を獲得', (s.wv || []).length === 5 && s.wv.every(x => x > 0), 'ウェディング');
     [[2000, '耐える者', '2,000回転ハマり'], [2500, '修行僧', '2,500回転ハマり'], [3000, '虚無', '3,000回転ハマり']].forEach(([v, n, d]) => add('h' + v, 'etc', 0, n, d, s.maxHama >= v, 'ハマり'));
     [[100, '6000使い', '6000を100回'], [500, '6000の化身', '6000を500回']].forEach(([v, n, d]) => add('b' + v, 'etc', 0, n, d, s.n6000 >= v, '6000'));
     PREM_TITLES.forEach(([k, n, d, secret]) => { const a = add('p_' + k, 'etc', 0, n, d, (pm[k] || 0) >= 1, 'プレミア演出'); if (secret) A[A.length - 1].secret = true; });
     [['last300', '土壇場の300', 'ST最終回転で300を当てる'], ['last1500', '土壇場の1500', 'ST最終回転で1500を当てる'], ['last6000', '土壇場の6000', 'ST最終回転で6000を当てる'], ['lastRestart', '土壇場の再起', 'ST最終回転でRe:Startを当てる']]
       .forEach(([k, n, d]) => add('p_' + k, 'etc', 0, n, d, (pm[k] || 0) >= 1, '土壇場（残り1回転）'));
-    add('p_combo', 'etc', 0, '予告コンプリート', 'プレミア予告3種を全て見る', (pm.s_goldRain || 0) > 0 && (pm.s_rainbowSweep || 0) > 0 && (pm.s_blueEyes || 0) > 0, 'プレミア演出');
     add('p_mania', 'etc', 0, '演出マニア', 'プレミア演出を合計30回見る', Object.keys(pm).reduce((t, k) => t + pm[k], 0) >= 30, 'プレミア演出');
     add('k1', 'etc', 0, '日間王者', '日間収支で1位になる', s.cw >= 1, '王者');
     add('k5', 'etc', 0, '常勝', '日間収支で通算5回1位になる', s.cw >= 5, '王者');
@@ -443,7 +442,7 @@ const Records = (() => {
   function ownStat() {
     const L = data.life, a = L.all;
     return { lp: a.pk, lt: a.tr, dpk: a.dpk || 0, dtr: a.dtr || 0, spins: a.spins, mc: Math.max(a.mc || 0, data.totals.maxChain), maxDisp: Math.max(a.maxDisp, (data.top[0] || {}).disp || 0), wed: Math.max(a.wed, data.wedding.length),
-      wv: [a.wv0, a.wv1, a.wv2, a.wv3], maxHama: a.maxHama, n6000: a.n6000, prem: data.prem || {}, cw: (data.won.days || []).length, mw: (data.won.months || []).length };
+      wv: [a.wv0, a.wv1, a.wv2, a.wv3, a.wv4 || 0], maxHama: a.maxHama, n6000: a.n6000, prem: data.prem || {}, cw: (data.won.days || []).length, mw: (data.won.months || []).length };
   }
   const titleCount = () => achList(ownStat()).filter(x => x.ok).length;
   const bestOf = (T, v) => { let r = null; T.forEach(([t, n], i) => { if (v >= t) r = { n, tier: i + 1 }; }); return r; };
@@ -523,7 +522,7 @@ const Records = (() => {
     o.cw = Math.min((data.won.days || []).length, 1000); o.mw = Math.min((data.won.months || []).length, 1000);
     if (b.mc) o.mc = Math.min(b.mc, 3000);
     if (b.used > 0) o.lk = Math.max(-1e10, Math.min(1e10, Math.round(b.lk)));
-    if ((b.wv0 || 0) + (b.wv1 || 0) + (b.wv2 || 0) + (b.wv3 || 0) > 0) o.wedv = [b.wv0, b.wv1, b.wv2, b.wv3].map(x => Math.min(x || 0, 9999)).join(',');
+    if ((b.wv0 || 0) + (b.wv1 || 0) + (b.wv2 || 0) + (b.wv3 || 0) + (b.wv4 || 0) > 0) o.wedv = [b.wv0, b.wv1, b.wv2, b.wv3, b.wv4].map(x => Math.min(x || 0, 9999)).join(',');
     return o;
   }
   async function lifePush(force) {
@@ -817,9 +816,9 @@ const Records = (() => {
     return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>${ttl}</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(a.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">${l0}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${l1}</text></svg></div>`;
   }
-  const WV_LAB = ['青', '赤', '紫', '脳震え'];
+  const WV_LAB = ['青', '赤', '紫', '脳震え', '綾波'];
   function wedvStr(v) {
-    const a = String(v || '').split(',').map(Number); if (a.length !== 4 || a.some(x => !Number.isFinite(x))) return '';
+    const a = String(v || '').split(',').map(Number); if ((a.length !== 4 && a.length !== 5) || a.some(x => !Number.isFinite(x))) return '';
     return a.map((n, i) => n > 0 ? `${WV_LAB[i]}${n}` : '').filter(Boolean).join('・');
   }
   // 自分の画面だけ回転率を幅つきで表示（回すほど狭まり、約5,000回転で確定値）。他人の回転率は常に実数
