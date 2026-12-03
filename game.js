@@ -11,8 +11,10 @@ const SPEC = {
 
   ST_TOTAL: 144,
   ST_RESERVE: 4,
-  WEDDING_WINDOW: 4,    // 実機と同じ（残保留4個のみ）。シミュレーター欄だけ WEDDING_WINDOW_SIM(10) で別計算
+  WEDDING_WINDOW: 10,   // ウェディング判定窓：6000獲得直後だけ10保留連分を判定（残保留4個＋先の6回転）
   WEDDING_WINDOW_SIM: 10,
+  KAWORU_LAST: 10,      // 最後のシ者：ST残り10回転以内の6000で発動
+  KAWORU_DISP: 30000,   // 最後のシ者：RUSH累計払出がこの値以上で発動
   ST_DENSA: 140,
   ST_PROB: 1 / 99.9,
   HORYUREN_NOTICE_RATE: 0.48,
@@ -62,12 +64,25 @@ function drawReserve4() {
 //   最初の当選までで打ち切る（当選後はSTが仕切り直されるため）。結果は呼び出し側が通常のST消化キューへそのまま載せる。
 function drawWeddingWindowExt() {
   const out = [];
+  const clean = TestMode.active && DevForce.cleanReserve;      // テスト専用：ハズレ固定
   for (let i = SPEC.ST_RESERVE + 1; i <= SPEC.WEDDING_WINDOW; i++) {
-    const isHit = Math.random() < SPEC.ST_PROB;
+    const isHit = !clean && Math.random() < SPEC.ST_PROB;
     out.push({ hit: isHit, hitIndex: i, bonusType: isHit ? drawRushBonusType() : null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
     if (isHit) break;
   }
   return out;
+}
+
+// ★新しいST頭の先読み（残保留4個＋6000直後だけ判定窓まで）をまとめて抽選する。通常の流れも「最後のシ者」もこれを共通で使う
+function drawNewStHead(prevType) {
+  const slots = drawReserve4Slots();
+  let hitSlot = slots.find(s => s.hit) || null, extSlots = [];
+  if (prevType === 'BONUS_6000' && !hitSlot) {
+    extSlots = drawWeddingWindowExt();
+    const extHit = extSlots.find(s => s.hit);
+    if (extHit && extHit.bonusType === 'BONUS_6000') { hitSlot = extHit; extSlots = []; }
+  }
+  return { slots, hitSlot, extSlots };
 }
 
 // =========================================================================
@@ -107,6 +122,7 @@ const state = {
   pendingReach: null,
   pendingRushHit: null,
   pendingResultRevival: false,
+  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0,
   hasVStock: false,
   hasVStockRed: false,
   vStockBlue6000: false, vPromoNow: false,
@@ -503,8 +519,7 @@ function buildNormalScenario(res) {
   // 『鬼がかってますねSP』＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約2%のまま
   const isPremier = (fx && fx.premier) ? true : !is3000 && hesoType === '1500_RUSH' && Math.random() < (0.0045 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));   // SP＝RUSH確定。6000獲得回数の約1%（初当たりの約0.45%）
   // コードだけの短いプレミア予告＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約1.0%（3種合計）
-  const shortPrem = (fx && fx.short) ? fx.short : (!is3000 && !isPremier && hesoType === '1500_RUSH' && Math.random() < (0.0134 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH)))   // プレミア予告＝RUSH確定。3種それぞれ6000獲得回数の約1%（初当たりの約0.45%ずつ）
-    ? ['goldRain', 'rainbowSweep', 'blueEyes'][Math.floor(Math.random() * 3)] : null;
+  const shortPrem = null;   // 金の雨／虹の掃射／青い瞳は廃止（わかりにくいため）
   const tenpaiNum = is3000 ? 7
     : hesoType === '1500_RUSH' ? [1, 3, 5][Math.floor(Math.random() * 3)]
     : [2, 4, 6, 8][Math.floor(Math.random() * 4)];
@@ -552,7 +567,7 @@ async function startNormalReach(res) {
   reachStepBadge.classList.add('hidden'); reachSpCategory.textContent = ''; setReachActor(null); BgmEngine.cut();
 
   const sc = buildNormalScenario(res);
-  if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0, short: sc.shortPrem || null }); } catch (e) {} }
+  if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   state.pendingReach = sc;
 
   if (sc.bareType === 'rainbow') {
@@ -605,7 +620,6 @@ async function startNormalReach(res) {
       FxCanvas.burstFlames(28);
     }
 
-    if (sc.shortPrem) { pmNote('s_' + sc.shortPrem); await playShortPremium(sc.shortPrem, tok); reachSpCategory.textContent = 'プレミア予告'; }
     setReachActor(sc.actor);
     reachYokokuBadge.textContent = sc.badge;
     reachYokokuBadge.className = (sc.isWhale || sc.isPremier)
@@ -949,11 +963,14 @@ const PlayLog = (() => {
         const pos = geo(p);                                  // ST内で最初に当たる回転（1〜4=残保留）
         const hit = pos <= SPEC.ST_TOTAL;
         const bt = hit ? drawRushBonusType() : null;
-        if (prev === 'BONUS_6000' || pos <= SPEC.ST_RESERVE) push('RS', { prev, idx: pos <= SPEC.ST_RESERVE ? pos : 0, bt: pos <= SPEC.ST_RESERVE ? bt : null });
+        const wedWin = prev === 'BONUS_6000' ? SPEC.WEDDING_WINDOW : SPEC.ST_RESERVE;      // 6000直後だけ判定窓（先読み10保留連）
+        const wedNow = hit && prev === 'BONUS_6000' && bt === 'BONUS_6000' && pos <= wedWin;
+        const rsIdx = (pos <= SPEC.ST_RESERVE || wedNow) ? pos : 0;
+        if (prev === 'BONUS_6000' || pos <= SPEC.ST_RESERVE) push('RS', { prev, idx: rsIdx, bt: rsIdx ? bt : null });
         if (!hit) break;
         ch++;
         if (bt === 'BONUS_6000') { n6++; disp += 6000; } else if (bt === 'BONUS_1500') disp += 1500; else if (bt === 'BONUS_300') disp += 300;
-        if (pos <= SPEC.ST_RESERVE && prev === 'BONUS_6000' && bt === 'BONUS_6000') { wed++; push('W', {}); }
+        if (wedNow) { wed++; push('W', {}); }
         else if (pos <= SPEC.ST_RESERVE && bt !== 'RESTART' && Math.random() < SPEC.HORYUREN_NOTICE_RATE) push('I', { bt, idx: pos });
         else push('R', { bt, st: pos, ch });
         prev = bt;
@@ -972,7 +989,7 @@ const PlayLog = (() => {
     const bt = split(hits, e => e.bt || 'RESTART');
     const rs6 = RS.filter(e => e.prev === 'BONUS_6000');
     const stPos = R.filter(e => typeof e.st === 'number' && e.st > SPEC.ST_RESERVE);
-    const pPer = 1 - Math.pow(1 - SPEC.ST_PROB, SPEC.ST_RESERVE);
+    const pPer = 1 - Math.pow(1 - SPEC.ST_PROB, SPEC.WEDDING_WINDOW);
     const sum = (a, f) => a.reduce((x, e) => x + (f(e) || 0), 0);
     return {
       初当たり: { 件数: N.length, 総回転: spans, 平均ハマり: N.length ? +(spans / N.length).toFixed(1) : null, 理論ハマり: +(1 / SPEC.NORMAL_PROB).toFixed(1),
@@ -1030,6 +1047,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.rush1500Count = is3000 ? 0 : 1; state.rush300Count = 0;
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false;
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0;
 
   if (rushMetaHud) rushMetaHud.classList.remove('hidden');
   if (rushModeBar) rushModeBar.classList.remove('hidden');
@@ -1040,18 +1058,18 @@ function enterOnigakariRush(hitSpin, is3000) {
 
 async function afterBonusReserveCheck(prevType) {
   const tok = ++seqToken;
-  const slots = drawReserve4Slots();
-  let hitSlot = slots.find(s => s.hit) || null;
+  // 「最後のシ者」で先に抽選済みの頭があれば使う（skip＝潜伏中に消化済みの回転数。内部確率は変わらない）
+  let head = null, skip = 0;
+  if (prevType === 'BONUS_6000' && state.preHead) { head = state.preHead; skip = state.preSkip || 0; }
+  state.preHead = null; state.preSkip = 0;
+  if (!head) head = drawNewStHead(prevType);
+  const slots = head.slots;
+  let hitSlot = head.hitSlot;
 
   // ★ウェディング判定窓：6000獲得直後だけ、残保留4個の先（5〜WEDDING_WINDOW回転目）も前倒しで抽選して判定する。
   //   ・6000が当たっていればウェディング（払出は通常の6000と同じ1回分）
   //   ・6000以外の当選は、そのまま通常のST消化キュー(extSlots)に載せて5回転目以降に消化＝内部確率・出玉は不変
-  let extSlots = [];
-  if (prevType === 'BONUS_6000' && !hitSlot) {
-    extSlots = drawWeddingWindowExt();
-    const extHit = extSlots.find(s => s.hit);
-    if (extHit && extHit.bonusType === 'BONUS_6000') { hitSlot = extHit; extSlots = []; }
-  }
+  let extSlots = head.extSlots;
   if (TestMode.active && DevForce.wedding && prevType === 'BONUS_6000') {   // テスト専用：ウェディング強制
     DevForce.wedding = false; extSlots = [];
     hitSlot = { hit: true, hitIndex: 1, bonusType: 'BONUS_6000', isReserve: true, remSakibare: false, remPat: 'NORMAL' };
@@ -1125,9 +1143,9 @@ async function afterBonusReserveCheck(prevType) {
       }
     }
 
-    state.reserveQueue = slots; updateRes4Dots(SPEC.ST_RESERVE);
-    state.stLookaheadQueue = extSlots;      // 判定窓で前倒し抽選した5回転目以降（6000以外の当選を含む）をそのまま消化
-    state.stRemaining = SPEC.ST_TOTAL; state.phase = 'RUSH';
+    state.reserveQueue = skip > 0 ? slots.slice(skip) : slots; updateRes4Dots(state.reserveQueue.length);
+    state.stLookaheadQueue = skip > slots.length ? extSlots.slice(skip - slots.length) : extSlots;      // 判定窓で前倒し抽選した5回転目以降（6000以外の当選を含む）をそのまま消化
+    state.stRemaining = SPEC.ST_TOTAL - skip; state.phase = 'RUSH';
     clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); setControlMode('RUSH'); updateStatsUI();
   } catch (e) {}
 }
@@ -1167,6 +1185,11 @@ function spinRushOnce() {
   else if (state.rushMode === 'rem') randomRemMissReels(state.autoMode !== null || handleActive);
   else if (state.rushMode === 'brain') randomBrainMissReels(state.autoMode !== null || handleActive);
 
+  // ★最後のシ者：当たりを潜伏中。ここで消化している回転は、実は「次のSTの最初の数回転」（ハズレ）。見た目はST残りの消化
+  if (state.kaworuHidden) {
+    if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END', kaworu: true, revival: 'BONUS_6000' };
+    return { type: 'MISS', teaser: null };
+  }
   let slot = null;
   if (state.reserveQueue.length > 0) {
     slot = state.reserveQueue.shift();
@@ -1182,6 +1205,23 @@ function spinRushOnce() {
     slot = { hit: true, bonusType: DevForce.nextRushHit, isReserve: false, remSakibare: false, remPat: 'NORMAL' };
     DevForce.nextRushHit = null; state.reserveQueue = []; state.stLookaheadQueue = [];
     if (state.hasVStock) { state.hasVStock = false; state.hasVStockRed = false; setVStockBadge(false); }
+  }
+
+  // ★最後のシ者（超超プレミア）：RUSH累計払出3万発以上で、ST残り10回転以内に6000が当たったら当たりを潜伏し、結果画面→「通常時へ戻る」で復活
+  //   内部確率は不変：潜伏中の回転は「新しいSTの最初のk回転(ハズレ確定分)」として消化し、復活後の残りは144−k。先頭にk回転以内の当選／6000があれば潜伏せず通常どおり
+  if (slot && slot.hit && slot.bonusType === 'BONUS_6000' && !infiniteRushMode && state.stRemaining < SPEC.KAWORU_LAST
+      && (state.rushDisp >= SPEC.KAWORU_DISP || (TestMode.active && DevForce.kaworu))) {
+    DevForce.kaworu = false;
+    const head = drawNewStHead('BONUS_6000'), k = state.stRemaining;
+    const eh = head.extSlots.find(x => x.hit);
+    if (!head.hitSlot && !(eh && eh.hitIndex <= k)) {
+      state.kaworuHidden = { head, k };
+      state.stLookaheadQueue = []; state.reserveQueue = []; state.remSakibareActive = false;
+      if (state.hasVStock) { state.hasVStock = false; state.hasVStockRed = false; setVStockBadge(false); }
+      if (k <= 0) return { type: 'ST_END', kaworu: true, revival: 'BONUS_6000' };
+      return { type: 'MISS', teaser: null };
+    }
+    state.preHead = head; state.preSkip = 0;     // 潜伏しない場合も、抽選済みの頭をそのまま使う（引き直さない）
   }
 
   if (state.rushMode === 'rem' && state.remSakibareActive && !slot.hit) {
@@ -1307,6 +1347,21 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
+    // ★超プレミア（RUSH中の6000獲得時だけ）：虹レム1.0%／ボタン長押し1.0%／PUSH0.4%／引っ込められません0.3%（6000当選ごと。Excellent0.4%と合わせて1日回して2個見られるくらい）
+    if (is6000 && !fromRemSakibare && !infiniteRushMode) {
+      let prem = null;
+      if (TestMode.active && DevForce.prem) { prem = DevForce.prem; DevForce.prem = null; }
+      else { const r = Math.random(); prem = r < 0.010 ? 'rainrem' : r < 0.014 ? 'push' : r < 0.017 ? 'hikkome' : r < 0.027 ? 'holdbtn' : null; }
+      if (prem) {
+        clearIwakanEffects(); state.pendingRushHit = null;
+        pmNote(prem); state.rushIwakanNotes.push({ rainrem: '虹レム', push: 'PUSH', hikkome: 'もう引っ込められませんよ', holdbtn: 'ボタン長押し' }[prem]);
+        if (prem === 'rainrem') await playRainbowRemPremium(tok);
+        else if (prem === 'push') await playPushPremium(tok);
+        else if (prem === 'hikkome') await playHikkomePremium(tok);
+        else await playButtonHoldPremium(tok);
+        award6000AndContinue(); return;
+      }
+    }
     if (is6000 && !fromRemSakibare) {
       const surpriseRoll = Math.random();
       const surpriseCap = state.rushMode === 'brain' ? 0.10 : state.rushMode === 'rem' ? 0.17 : 0.55;
@@ -1436,8 +1491,8 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
     return;
   }
   stopAuto(); stopHandleHold(true);
-  try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
-  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null); return; }
+  try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null, kw: ev.kaworu ? 1 : 0 }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
+  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null, !!ev.kaworu); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null });
 }
 
@@ -1549,13 +1604,17 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
   } catch (e) { setBonusSceneBackdrop(null); }
 }
 
-function finishRush(revivalType = null) {
+function finishRush(revivalType = null, kaworu = false) {
   BgmEngine.cut(); StudioAudio.playFail();
   state.phase = 'ANIMATING'; setControlMode('BUSY');
   setAmbientBg(''); setCabinetGlow('idle'); setSunburst(false); setVStockBadge(false); setPremiaFrame(false); FxCanvas.setAmbient('ember');
   // 死に戻り復活：最後(ST最終回転)に実際に当たっていた当選(6000/1500/300)を「終了→復活」に見せるだけ。独自の抽選は一切しない（内部確率は不変）
   state.pendingResultRevival = revivalType || false;
-  try { PlayLog.add('F', { ch: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, disp: state.rushDisp, net: state.rushNet, mode: state.rushMode, rev: revivalType || null, notes: state.rushIwakanNotes.slice(0, 12) }); } catch (e) {}
+  state.pendingKaworu = null;
+  if (kaworu && state.kaworuHidden) { state.pendingKaworu = state.kaworuHidden; }
+  state.kaworuHidden = null;
+  try { const cb = document.getElementById('btnCloseResult'); if (cb) cb.classList.toggle('kaworu-rainbow', !!state.pendingKaworu); } catch (e) {}   // 最後のシ者：ボタンの輪郭だけが虹色に
+  try { PlayLog.add('F', { kw: state.pendingKaworu ? 1 : 0, ch: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, disp: state.rushDisp, net: state.rushNet, mode: state.rushMode, rev: revivalType || null, notes: state.rushIwakanNotes.slice(0, 12) }); } catch (e) {}
 
   const logoHolder = document.getElementById('resModalLogoHolder');
   if (logoHolder) {
@@ -1701,12 +1760,12 @@ window.addEventListener('blur', endHandlePress);
 // =========================================================================
 const promoTestMenu = document.getElementById('promoTestMenu');
 
-const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null, fx: null };
-function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; DevForce.fx = null; }
+const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null, fx: null, prem: null, kaworu: false };
+function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; DevForce.fx = null; DevForce.prem = null; DevForce.kaworu = false; }
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
-  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'hasVStock', 'hasVStockRed',
+  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingKaworu', 'preHead', 'preSkip', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
   'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
   'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history'
@@ -1730,6 +1789,7 @@ function devReturnToNormal() {
   seqToken++; stopAuto(); stopHandleHold(false); resetDevForce();
   hideFullscreenOverlay(); resultModal.classList.add('hidden');
   state.phase = 'NORMAL'; state.pendingReach = null; state.pendingRushHit = null; state.pendingResultRevival = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0;
   state.reserveQueue = []; state.stLookaheadQueue = []; state.remSakibareActive = false; state.hasVStock = false; state.hasVStockRed = false; state.stRemaining = 0;
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL');
   if (rushMetaHud) rushMetaHud.classList.add('hidden');
@@ -1879,6 +1939,29 @@ async function runRealFlowTest() {
   handleLocked = false; handleActive = false;
 }
 
+// ★テストツール用：RUSH突入→6000当選を強制→（超プレミア／最後のシ者）の本番どおりの流れ。記録・ランキングには一切残らない
+//   最後のシ者は「ST残り10回転・累計払出3万発超え」の状態から開始（最初の1回転が潜伏する6000。あと9回転回すとリザルト→虹ボタン）
+async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
+  if (!TestMode.active) { if (!(await askTestPass())) return; if (!TestMode.enter()) return; }
+  settingsModal.classList.add('hidden'); promoTestMenu.classList.add('hidden');
+  devReturnToNormal();
+  DevForce.cleanReserve = true; DevForce.nextRushHit = 'BONUS_6000';
+  if (prem) DevForce.prem = prem;
+  if (kaworu) DevForce.kaworu = true;
+  showToast('🧪 TEST', 1400);
+  enterOnigakariRush(1, false);
+  const t0 = Date.now();
+  while (state.phase !== 'RUSH' && Date.now() - t0 < 4000) await new Promise(r => setTimeout(r, 60));
+  if (state.phase !== 'RUSH') return;
+  if (kaworu) {
+    state.stRemaining = SPEC.KAWORU_LAST; state.rushDisp = 36000; state.rushNet = 33600; state.rushChains = 7; state.rush6000Count = 5;
+    updateStatsUI(); showToast('🧪 ラスト10回転・累計3万発超えから開始。最初の1回転で6000が潜伏します（あと9回転回してください）', 4200);
+  }
+  await new Promise(r => setTimeout(r, 900));
+  if (state.phase !== 'RUSH') return;
+  handleRushEvent(spinRushOnce(), { fromAuto: false });
+  handleLocked = false; handleActive = false;
+}
 
 // ★全演出チェック（テストモードのテストツール）
 document.querySelectorAll('[data-fx]').forEach(btn => {
@@ -1886,13 +1969,14 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
     if (!devGuard()) return;
     if (state.phase === 'ANIMATING' || state.phase === 'REACH') { showToast('演出中です。終わってから押してください'); return; }
     const k = btn.dataset.fx;
-    if (k === 'sp' || k === 'gold' || k === 'rain' || k === 'blue') {
-      DevForce.fx = k === 'sp' ? { premier: true } : { short: { gold: 'goldRain', rain: 'rainbowSweep', blue: 'blueEyes' }[k] };
-      devForceInitialHit('1500R'); return;
+    if (k === 'sp') { DevForce.fx = { premier: true }; devForceInitialHit('1500R'); return; }
+    if (k === 'push' || k === 'hikkome' || k === 'rainrem' || k === 'hold') {     // 超プレミア：RUSH突入→6000当選→演出→6000獲得→RUSH継続（本番どおりの流れ）
+      promoTestMenu.classList.add('hidden'); runRushFlowTest({ prem: k === 'hold' ? 'holdbtn' : k }); return;
     }
+    if (k === 'kaworu') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ kaworu: true }); return; }
     if (k === 'rbow') { DevForce.fx = { rainbow: true }; devForceInitialHit('3000'); return; }
     if (k === 'whale') { devForceInitialHit('3000'); return; }
-    if (/^w[0-3]$/.test(k)) { promoTestMenu.classList.add('hidden'); window.forceWedVariant = Number(k[1]); runRealFlowTest(); return; }
+    if (/^w[0-4]$/.test(k)) { promoTestMenu.classList.add('hidden'); window.forceWedVariant = Number(k[1]); runRealFlowTest(); return; }
     promoTestMenu.classList.add('hidden'); stopAuto();
     const prev = state.phase, tok = ++seqToken;
     state.phase = 'ANIMATING'; setControlMode('BUSY');
@@ -2004,11 +2088,20 @@ document.querySelectorAll('.promo-test-item').forEach(btn => {
 // =========================================================================
 document.getElementById('btnCloseResult').addEventListener('click', async () => {
     resultModal.classList.add('hidden');
+  const kwBtn = document.getElementById('btnCloseResult'); if (kwBtn) kwBtn.classList.remove('kaworu-rainbow');
   if (state.pendingResultRevival) {
     const rvType = typeof state.pendingResultRevival === 'string' ? state.pendingResultRevival : 'BONUS_6000';
-    state.pendingResultRevival = false; pmNote('revive');
+    const kw = state.pendingKaworu; state.pendingKaworu = null;
+    state.pendingResultRevival = false; if (!kw) pmNote('revive');
     const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY');
     try {
+      if (kw) {      // ★最後のシ者：暗転→無音フリーズ→カヲル君。6000獲得してRUSH継続（残りST＝144−潜伏消化分）
+        pmNote('kaworu'); state.rushIwakanNotes.push('最後のシ者');
+        await playKaworuSequence(tok);
+        state.preHead = kw.head; state.preSkip = kw.k;
+        award6000AndContinue();
+        return;
+      }
       await runResultRevivalSequence(tok, rvType);
       state.rushIwakanNotes.push('リザルト死に戻り復活');
       if (rvType === 'BONUS_6000') award6000AndContinue();
@@ -2102,7 +2195,7 @@ function resetPlayData() {
   setVStockBadge(false);
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false,
+    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
@@ -2539,9 +2632,10 @@ window.addEventListener('resize', () => {
       .wed-gensitu-in  { animation: wedGensituIn  2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       .wed-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0; transition: opacity 0.65s cubic-bezier(0.37, 0, 0.63, 1); }
       .wed-layer.wed-active { opacity: 1; }
-      .wed-rainbow-shell { position: relative; z-index: 10; padding: 4px; border-radius: 18px; background: linear-gradient(125deg, #fffbeb, #fef08a, #f472b6, #c084fc, #7dd3fc, #6ee7b7, #facc15, #fffbeb); background-size: 300% 300%; animation: wedRainbowBorderFlow 2.2s linear infinite; box-shadow: 0 0 28px rgba(254,240,138,0.85), 0 0 60px rgba(244,114,182,0.55), 0 0 90px rgba(125,211,252,0.45); display: flex; align-items: center; justify-content: center; }
-      .wed-rainbow-inner { position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #140804; }
-      .wed-rainbow-inner::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; z-index: 15; box-shadow: inset 0 0 22px 4px rgba(254, 249, 195, 0.52); }
+      .wed-rainbow-shell { position: relative; z-index: 10; padding: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; }   /* 縁は画面固定の金縁(#wedGoldFrame)が担当。画像の縦横が切り替わっても縁は動かない */
+      .wed-rainbow-inner { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; background: #140804; }
+      #wedGoldFrame { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 100vw; height: 100dvh; z-index: 30; pointer-events: none; object-fit: fill; filter: drop-shadow(0 0 10px rgba(253,224,71,.55)); }
+      @media (min-width: 640px) { #wedGoldFrame { width: auto; height: 94vh; aspect-ratio: 9 / 16; } }
       .wed-shell-portrait { width: calc(100vw - 12px); height: calc(100dvh - 12px); max-width: 100vw; max-height: 100dvh; }
       @media (min-width: 640px) { .wed-shell-portrait { width: auto; height: 94vh; aspect-ratio: 9 / 16; max-width: 92vw; } }
       .wed-shell-landscape { max-width: calc(100vw - 14px); max-height: 86dvh; }
@@ -2569,10 +2663,8 @@ window.addEventListener('resize', () => {
     }
     return html;
   }
-  function buildPremiaLayerHtml() {
-    const premiaUrl = Assets.getPremiaFrame();
-    return premiaUrl ? `<img src="${premiaUrl}" class="pointer-events-none absolute inset-0 w-full h-full object-fill z-[16]" style="mix-blend-mode:screen;" alt="">` : '';
-  }
+  function buildPremiaLayerHtml() { return ''; }   // 金縁は画面固定の #wedGoldFrame に一本化
+
   function buildSlideInnerHtml(src, { portrait = true, pan = 'zoomIn' } = {}) {
     const shellCls = portrait ? 'wed-rainbow-shell wed-shell-portrait' : 'wed-rainbow-shell wed-shell-landscape';
     const imgCls = portrait ? 'w-full h-full object-cover' : 'block max-w-full max-h-[84dvh] w-auto h-auto object-contain';
@@ -2634,12 +2726,13 @@ window.addEventListener('resize', () => {
     }
   };
 
-  // ウェディングの種類（見た目と演出だけ。12,000の当たり自体は共通）。配分は甘め：青45／赤28／紫18／脳震え9
+  // ウェディングの種類（見た目と演出だけ。12,000の当たり自体は共通）。配分：青50／赤20／紫15／脳震え10／綾波5
   const WED_VARIANTS = [
-    { k: 'blue',   name: '青ウェディング',   w: 45, tint: 'rgba(56,130,255,.30)',  col: '#7dd3fc', sub: 'BLUE WEDDING' },
-    { k: 'red',    name: '赤ウェディング',   w: 28, tint: 'rgba(239,68,68,.32)',   col: '#fca5a5', sub: 'RED WEDDING' },
-    { k: 'purple', name: '紫ウェディング',   w: 18, tint: 'rgba(168,85,247,.32)',  col: '#d8b4fe', sub: 'PURPLE WEDDING' },
-    { k: 'pete',   name: '脳震えウェディング', w: 9,  tint: 'rgba(250,204,21,.28)',  col: '#fde68a', sub: 'BRAIN WEDDING' }
+    { k: 'blue',   name: '青ウェディング',   w: 50, tint: 'rgba(56,130,255,.30)',  col: '#7dd3fc', sub: 'BLUE WEDDING' },
+    { k: 'red',    name: '赤ウェディング',   w: 20, tint: 'rgba(239,68,68,.32)',   col: '#fca5a5', sub: 'RED WEDDING' },
+    { k: 'purple', name: '紫ウェディング',   w: 15, tint: 'rgba(168,85,247,.32)',  col: '#d8b4fe', sub: 'PURPLE WEDDING' },
+    { k: 'pete',   name: '脳震えウェディング', w: 10, tint: 'rgba(250,204,21,.28)',  col: '#fde68a', sub: 'BRAIN WEDDING' },
+    { k: 'ayanami', name: '綾波ウェディング', w: 5,  tint: 'rgba(186,215,255,.22)', col: '#bfdbfe', sub: 'AYANAMI WEDDING' }
   ];
   const tryImg = (url) => new Promise(res => { const im = new Image(); const t = setTimeout(() => res(null), 700); im.onload = () => { clearTimeout(t); res(url); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = url; });
   window.pickWedVariant = function () {
@@ -2660,6 +2753,7 @@ window.addEventListener('resize', () => {
       <div id="wedSlot0" class="wed-layer" style="z-index: 10;"></div>
       <div id="wedSlot1" class="wed-layer" style="z-index: 10;"></div>
       <div id="wedFeatherHost" class="pointer-events-none absolute inset-0 overflow-hidden z-[22] opacity-0 transition-opacity duration-1000"></div>
+      <img id="wedGoldFrame" src="frame_gold_p.png" alt="" onerror="this.remove()">
       <div id="wedTopUiHost" class="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center"></div>
       <div id="wedFlashHost" class="pointer-events-none absolute inset-0 z-[35]"></div>
       <div id="wedTintHost" class="pointer-events-none absolute inset-0 z-[34]" style="background:${V.tint};mix-blend-mode:soft-light;opacity:0;transition:opacity 1.2s"></div>
@@ -2686,6 +2780,23 @@ window.addEventListener('resize', () => {
 
     try {
       BgmEngine.cut(); StudioAudio.playPuchun(); setLed('off'); setAmbientBg(''); setSunburst(false);
+      if (vi === 4) {
+        // ★綾波ウェディング：暗転(共通)→おめでとう(共通)→月の綾波5秒→「あなたは死なないわ」→「私が守るもの」→綾波ウェディング画像＋ボタン
+        const moon = await tryImg('ayanami_moon.jpg');
+        topUiHost.innerHTML = '';
+        crossfadeTo(moon ? buildSlideInnerHtml(moon, { portrait: true, pan: null }) : `<div class="w-full h-full" style="background:radial-gradient(circle at 50% 30%,#1e3a8a,#000 70%)"></div>`, { flash: false });
+        try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
+        await waitFreeze(5000, token);
+        const typeLine = async (txt, big) => {
+          topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:16%;"></div>`;
+          const ln = document.getElementById('ayaLine'); let cur = '';
+          for (const ch of txt) { cur += ch; if (ln) ln.textContent = cur; await waitFreeze(190, token); }
+        };
+        await typeLine('あなたは死なないわ', true); await waitFreeze(1400, token);
+        await typeLine('私が守るもの', false); await waitFreeze(1500, token);
+        topUiHost.innerHTML = '';
+        { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1'; }
+      } else {
       await waitFreeze(700, token);
       SoftSparkle.start(); WeddingAudio.startHolyPad(); await waitFreeze(950, token);
 
@@ -2726,8 +2837,10 @@ window.addEventListener('resize', () => {
       const arch = Assets.getWedding('arch');
       if (arch) { WeddingAudio.playHarpStep(6); crossfadeTo(buildSlideInnerHtml(arch, { portrait: false, pan: 'zoomIn' }), { flash: true, strongFlash: true }); await waitFreeze(2300, token); }
 
+      }   // ← 綾波以外のウェディングの共通演出ここまで
+      if (vi === 4) { try { SoftSparkle.start(); } catch (e) {} }
       WeddingAudio.stopPad(1.2); StudioAudio.playSoftHeartbeat();
-      const wedBtn = botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const wedBtn = (vi === 4 && brideImg) ? brideImg : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
       crossfadeTo(`
         <img src="${wedBtn}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
