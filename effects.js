@@ -2103,28 +2103,48 @@ function fireRainbowBurst(lampLabel = '大当り!!', { withBackNiziiro = true } 
 // ★v8.3 追加：Excellent予告（コード描画のメタル文字）／短いプレミア予告（コードのみ）
 // -------------------------------------------------------------------------
 // 「当選確定の先読み」を知らせる。RUSH中に1回だけ。文字は銀メタル＋光の走査、画像は使わない。
+// ★v9.19：超プレミア化。暗転 → フリーズ（無音の静止）→ 画像をド派手に叩きつける。
+//   excellent.jpg（ラム＆レム）が無い時は金のEXCELLENT文字で代用。演出だけで内部確率には関与しない
+const ExcellentImg = (() => { const im = new Image(); let ok = false; im.onload = () => { ok = true; }; im.src = 'excellent.jpg'; return { el: im, ready: () => ok && im.naturalWidth > 0 }; })();
 async function playExcellentYokoku(token) {
   const host = lcdFrame; if (!host) return;
-  const W = host.offsetWidth || 320, fs = Math.round(W * 0.150);
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:absolute;inset:0;z-index:57;pointer-events:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);';
-  const txt = document.createElement('div');
-  txt.textContent = 'EXCELLENT';
-  txt.style.cssText = `font-family:'Inter','Noto Sans JP',sans-serif;font-weight:900;font-style:italic;letter-spacing:.04em;font-size:${fs}px;line-height:1;white-space:nowrap;`
-    + 'background:linear-gradient(100deg,#6b7c8c 0%,#f4f8fb 18%,#9fb4c7 34%,#ffffff 48%,#7d93a6 62%,#e9f1f7 80%,#5f7384 100%);background-size:260% 100%;'
-    + '-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(20,30,40,.85);'
-    + 'filter:drop-shadow(0 3px 2px rgba(0,0,0,.9)) drop-shadow(0 0 14px rgba(180,220,255,.75));transform-origin:50% 50%;';
-  const line = (top) => { const l = document.createElement('div'); l.style.cssText = `position:absolute;left:6%;right:6%;top:${top};height:2px;background:linear-gradient(90deg,transparent,#e6f1fa,transparent);opacity:0;`; return l; };
-  const l1 = line('calc(50% - ' + Math.round(fs * 0.78) + 'px)'), l2 = line('calc(50% + ' + Math.round(fs * 0.72) + 'px)');
-  wrap.appendChild(l1); wrap.appendChild(l2); wrap.appendChild(txt); host.appendChild(wrap);
+  wrap.style.cssText = 'position:absolute;inset:0;z-index:58;pointer-events:none;overflow:hidden;background:#000;opacity:0;';
+  const flash = document.createElement('div');
+  flash.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;z-index:3;';
+  const stage = document.createElement('div');
+  stage.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;z-index:2;';
+  if (ExcellentImg.ready()) {
+    stage.innerHTML = `<img src="${ExcellentImg.el.src}" alt="Excellent" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+  } else {
+    const fs = Math.round((host.offsetWidth || 320) * 0.16);
+    stage.innerHTML = `<div style="font-weight:900;font-style:italic;font-size:${fs}px;color:#facc15;text-shadow:0 0 18px #f59e0b,0 3px 0 #92400e;letter-spacing:.04em;">Excellent</div>`;
+  }
+  const beam = document.createElement('div');   // フリーズ中に走る細い金の線（予感）
+  beam.style.cssText = 'position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#fde68a,transparent);opacity:0;z-index:1;';
+  wrap.appendChild(beam); wrap.appendChild(stage); wrap.appendChild(flash); host.appendChild(wrap);
   try {
+    try { BgmEngine.cut(); } catch (e) {}
+    // ① 暗転
+    wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, fill: 'forwards', easing: 'ease-in' });
+    await wait(400, token);
+    // ② フリーズ（無音・真っ黒。最後に金の線だけ走る）
+    beam.animate([{ opacity: 0, transform: 'scaleX(.05)' }, { opacity: .95, transform: 'scaleX(1)', offset: .7 }, { opacity: 0, transform: 'scaleX(1)' }], { duration: 1150, fill: 'forwards', easing: 'ease-in' });
+    await wait(1200, token);
+    // ③ ドン！画像を叩きつけ（白フラッシュ＋ズーム＋画面揺れ＋金の粒）
+    try { StudioAudio.playOchiburu(true); } catch (e) {}
     try { StudioAudio.playPokyun(true); } catch (e) {}
-    wrap.animate([{ background: 'rgba(0,0,0,0)' }, { background: 'rgba(0,0,0,.55)', offset: .12 }, { background: 'rgba(0,0,0,.55)', offset: .8 }, { background: 'rgba(0,0,0,0)' }], { duration: 1750, fill: 'forwards' });
-    txt.animate([{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1.04)', offset: .26 }, { transform: 'scale(1)', opacity: 1, offset: .8 }, { transform: 'scale(1.12)', opacity: 0 }], { duration: 1750, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
-    txt.animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], { duration: 1500, delay: 200, easing: 'ease-in-out', fill: 'forwards' });
-    [l1, l2].forEach(l => l.animate([{ opacity: 0, transform: 'scaleX(.1)' }, { opacity: .9, transform: 'scaleX(1)', offset: .2 }, { opacity: .9, offset: .8 }, { opacity: 0 }], { duration: 1750, fill: 'forwards' }));
-    FxCanvas.spawnRing('#cfe6ff', 300, 8); setTimeout(() => { try { FxCanvas.burstGold(30); } catch (e) {} }, 220);
-    await wait(1800, token);
+    stage.style.opacity = '1';
+    stage.animate([{ transform: 'scale(1.55)', filter: 'brightness(2.4) saturate(1.6)' }, { transform: 'scale(.97)', filter: 'brightness(1.5) saturate(1.3)', offset: .22 }, { transform: 'scale(1.02)', filter: 'brightness(1.15)', offset: .4 }, { transform: 'scale(1.0)', filter: 'brightness(1)' }], { duration: 2400, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+    flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
+    try { host.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,5px)' }, { transform: 'translate(6px,-6px)' }, { transform: 'translate(-5px,-4px)' }, { transform: 'translate(4px,3px)' }, { transform: 'translate(0,0)' }], { duration: 520 }); } catch (e) {}
+    try { FxCanvas.spawnRing('#fde68a', 380, 10); FxCanvas.burstGold(90); FxCanvas.burstRainbow(40); } catch (e) {}
+    setTimeout(() => { try { FxCanvas.burstGold(60); FxCanvas.spawnRing('#ffffff', 300, 8); } catch (e) {} }, 520);
+    setTimeout(() => { try { FxCanvas.burstGold(50); } catch (e) {} }, 1100);
+    await wait(2500, token);
+    // ④ 暗転して戻る
+    wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' });
+    await wait(460, token);
   } finally { wrap.remove(); }
 }
 
@@ -2152,6 +2172,8 @@ async function playShortPremium(kind, token) {
       el.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.1)', offset: .3 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 860, easing: 'ease-out' });
       FxCanvas.spawnRing('#7dd3fc', 260, 7);
     }
+    try { host.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(4px,-3px)' }, { transform: 'translate(0,0)' }], { duration: 360 }); } catch (e2) {}
+    try { FxCanvas.spawnRing('#fde68a', 340, 9); FxCanvas.burstGold(40); } catch (e2) {}
     await wait(880, token);
   } finally { el.remove(); }
 }
