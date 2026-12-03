@@ -609,6 +609,37 @@
         <button data-test="revivalResult" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 to-purple-900 border border-fuchsia-400/70 text-fuchsia-100 active:scale-95 transition">⏪ リザルト死に戻り強制復活</button>
         <button data-test="randomCrash" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-900 to-rose-950 border border-amber-400/70 text-amber-200 active:scale-95 transition">⚔️ 一刀両断 / 粉砕 / ボタン昇格</button>
       </div>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎬 全演出チェック（タップで開く）</summary>
+        <div class="mt-2 space-y-1.5">
+          <div class="text-[10px] font-black text-amber-200">通常時（初当たり演出を強制）</div>
+          <div class="grid grid-cols-3 gap-1 text-[10px]">
+            <button data-fx="sp" class="py-1.5 rounded-lg font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
+            <button data-fx="gold" class="py-1.5 rounded-lg font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">金の雨</button>
+            <button data-fx="rain" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-fuchsia-300/60 text-fuchsia-100 active:scale-95">虹の掃射</button>
+            <button data-fx="blue" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青い瞳</button>
+            <button data-fx="rbow" class="py-1.5 rounded-lg font-black bg-slate-800 border border-pink-300/60 text-pink-100 active:scale-95">虹バレ</button>
+            <button data-fx="whale" class="py-1.5 rounded-lg font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">白鯨(3000)</button>
+          </div>
+          <div class="text-[10px] font-black text-amber-200">RUSH中の演出</div>
+          <div class="grid grid-cols-3 gap-1 text-[10px]">
+            <button data-fx="exc" class="py-1.5 rounded-lg font-black bg-yellow-700/70 border border-yellow-200/70 text-white active:scale-95">Excellent</button>
+            <button data-fx="t50" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
+            <button data-fx="t80" class="py-1.5 rounded-lg font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
+            <button data-fx="t99" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
+            <button data-fx="t77" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
+            <button data-fx="t6000" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
+          </div>
+          <div class="text-[10px] font-black text-amber-200">ウェディング（6000獲得→暗転）</div>
+          <div class="grid grid-cols-4 gap-1 text-[10px]">
+            <button data-fx="w0" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青</button>
+            <button data-fx="w1" class="py-1.5 rounded-lg font-black bg-rose-900/70 border border-rose-300/60 text-rose-100 active:scale-95">赤</button>
+            <button data-fx="w2" class="py-1.5 rounded-lg font-black bg-purple-900/70 border border-purple-300/60 text-purple-100 active:scale-95">紫</button>
+            <button data-fx="w3" class="py-1.5 rounded-lg font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">脳震え</button>
+          </div>
+          <p class="text-[9px] text-emerald-100/60">※上の既存ボタン（ロゴ落下・V-STOCK・フリーズ・脳・レム等）と合わせて全演出を確認できます。</p>
+        </div>
+      </details>
       <button id="btnDevExitTest" class="w-full py-2.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-200/80 text-white shadow active:scale-95 transition">🧪 テストを終了して元の状態に戻す</button>
     </div>
   </div>
@@ -1121,7 +1152,7 @@
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
   <script src="effects.js?v=102"></script>
-  <script src="records.js?v=103"></script>
-  <script src="game.js?v=110"></script>
+  <script src="records.js?v=104"></script>
+  <script src="game.js?v=111"></script>
 </body>
 </html>
