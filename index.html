@@ -562,7 +562,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.17</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.19</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -621,24 +621,6 @@
       <div class="flex items-center justify-between border-b border-amber-800/60 pb-2">
         <h3 class="text-sm font-black text-amber-300">⚙️ ゲームカスタム＆台設定</h3>
         <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-black text-amber-200">通常時カスタム</div>
-        <div id="normalCustomPanel" class="grid grid-cols-3 gap-1.5">
-          <button id="toggleSakibare" class="py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-rose-700/85 border-rose-400 text-white shadow active:scale-95">🔥 先バレ40%: ON</button>
-          <button id="toggleOchiburu" class="py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-amber-600/70 border-amber-300 text-amber-50 active:scale-95">💥 落ちブルUP: ON</button>
-          <button id="togglePremier" class="py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95">🌈 プレミアUP: OFF</button>
-        </div>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-black text-fuchsia-300">RUSH中カスタム</div>
-        <div id="rushExtraCustomRow" class="grid grid-cols-3 gap-1.5">
-          <button id="toggleRushTrust" class="py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95">🎯 信頼度先バレ: OFF</button>
-          <button id="toggleRushIwakan" class="py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-purple-700/80 border-fuchsia-300 text-white shadow active:scale-95">👁️ 違和感UP: ON</button>
-          <button id="toggleRushNoNotice" class="py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95">🤫 予告無し: OFF</button>
-        </div>
       </div>
 
       <div id="ratePanelNote" class="rounded-xl bg-black/50 border border-amber-800/50 p-2.5 text-[10px] leading-relaxed text-amber-100/80">
@@ -728,6 +710,22 @@
           <p class="text-[10px] leading-relaxed text-emerald-100/80">演出確認用の別枠です。テスト中の出玉・履歴・差玉グラフ・ランキングには<strong>一切記録されず</strong>、終了すると開始前の状態にそのまま戻ります（開始できるのは通常時の待機中のみ）。</p>
           <div id="testModeState" class="text-[10px] font-black text-emerald-200">⚪ 通常：実戦データを記録しています</div>
           <button id="btnToggleTestMode" class="w-full py-2.5 rounded-xl text-[11px] font-black bg-slate-900 border border-emerald-500/70 text-emerald-300 active:scale-95 transition">🧪 テストモードに入る</button>
+          <div class="rounded-xl bg-black/50 border border-sky-800/60 p-2 space-y-1.5">
+            <div class="text-[11px] font-black text-sky-300">📤 分析用データの書き出し（AIに送って分析）</div>
+            <p class="text-[10px] leading-relaxed text-sky-100/75">初当たり・RUSH中の当選・残保留・ウェディング・プレミア演出などを1件ずつ記録したJSONファイルを書き出します。理論値との比較つき。ファイルをそのままAIに渡してください。</p>
+            <div id="alogCounts" class="text-[10px] font-black text-sky-200">実戦ログ 0件</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btnAlogReal" class="py-2 rounded-lg text-[10px] font-black bg-sky-800/80 text-white border border-sky-300/60 active:scale-95">📄 実戦ログを書き出す</button>
+              <button id="btnAlogRealShare" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-sky-200 border border-sky-600/70 active:scale-95">📲 共有で送る</button>
+              <button id="btnAlogTest" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-emerald-200 border border-emerald-600/70 active:scale-95">🧪 テスト中の記録</button>
+              <button id="btnAlogPrompt" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-amber-200 border border-amber-600/70 active:scale-95">📋 AIへの依頼文をコピー</button>
+            </div>
+            <div class="flex gap-1.5 items-center">
+              <select id="alogSimN" class="flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-100 border border-slate-600"><option value="1000">高速シミュ 1,000初当たり</option><option value="10000" selected>高速シミュ 10,000初当たり</option><option value="50000">高速シミュ 50,000初当たり</option></select>
+              <button id="btnAlogSim" class="px-2 py-1.5 rounded-lg text-[10px] font-black bg-slate-900 text-violet-200 border border-violet-500/70 active:scale-95">計算して書き出し</button>
+              <button id="btnAlogClearTest" class="px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 border border-slate-700 active:scale-95">テスト記録消去</button>
+            </div>
+          </div>
           <button id="btnOpenTestTools" class="hidden w-full py-2 rounded-xl text-[11px] font-black bg-emerald-950 border border-emerald-400/70 text-emerald-200 active:scale-95 transition">🛠️ テストツールを開く</button>
         </div>
       </details>
@@ -1122,8 +1120,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=100"></script>
-  <script src="records.js?v=99"></script>
-  <script src="game.js?v=104"></script>
+  <script src="effects.js?v=102"></script>
+  <script src="records.js?v=103"></script>
+  <script src="game.js?v=110"></script>
 </body>
 </html>
