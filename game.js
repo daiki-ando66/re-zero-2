@@ -87,7 +87,7 @@ const state = {
   custPremier: false,
   rushMode: 'onigakari',
 
-  rushCustTrust: false,
+  rushCustTrust: true,       // 信頼度表示は常時ON（違和感演出としてたまに出る）
   rushCustIwakan: true,
   rushCustNoNotice: false,
 
@@ -481,7 +481,7 @@ function drawNormalSpin() {
   if (state.custSakibare) {
     if (isHit) {
       if (Math.random() < occ) {
-        const rainbowChance = state.custPremier ? 0.32 : 0.28;      // プレミアUPは +4% 程度の控えめな上乗せ
+        const rainbowChance = 0.20;      // 虹バレの出現率（絞り済み：0.28→0.20）。演出の振り分けだけで内部確率には関与しない
         bareType = (hesoType === '3000_RUSH' && Math.random() < rainbowChance) ? 'rainbow' : 'red';
       }
     } else {
@@ -495,13 +495,13 @@ function drawNormalSpin() {
 function buildNormalScenario(res) {
   const { isHit, hesoType, bareType } = res;
   const is3000 = hesoType === '3000_RUSH';
-  const ochiburu = is3000 && Math.random() < (state.custOchiburu ? 0.88 : 0.24);
+  const ochiburu = is3000 && Math.random() < (state.custOchiburu ? 0.88 : 0.18);   // 通常の出現率を絞り済み（0.24→0.18）
   // 『鬼がかってますねSP』＝高信頼（当選の約98%）。当選時の約2%、ハズレ時はごく稀（プレミアUPは +0.6% 程度の上乗せ）
   //   ※復活演出としての特別感を保つため、通常時は控えめ（当選の約10%）。初当たり前のテンポを守るため通常時はごく稀（復活演出が主役）。演出の振り分けだけで、当落や出玉の内部確率には一切関与しない
   // 『鬼がかってますねSP』＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約2%のまま
-  const isPremier = !is3000 && hesoType === '1500_RUSH' && Math.random() < ((0.02 + (state.custPremier ? 0.006 : 0)) / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));
-  // コードだけの短いプレミア予告（信頼度は約88%）
-  const shortPrem = (!is3000 && !isPremier && Math.random() < (isHit ? 0.07 + (state.custPremier ? 0.03 : 0) : 0.007))
+  const isPremier = !is3000 && hesoType === '1500_RUSH' && Math.random() < (0.0045 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));   // SP＝RUSH確定。6000獲得回数の約1%（初当たりの約0.45%）
+  // コードだけの短いプレミア予告＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約1.0%（3種合計）
+  const shortPrem = (!is3000 && !isPremier && hesoType === '1500_RUSH' && Math.random() < (0.0134 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH)))   // プレミア予告＝RUSH確定。3種それぞれ6000獲得回数の約1%（初当たりの約0.45%ずつ）
     ? ['goldRain', 'rainbowSweep', 'blueEyes'][Math.floor(Math.random() * 3)] : null;
   const tenpaiNum = is3000 ? 7
     : hesoType === '1500_RUSH' ? [1, 3, 5][Math.floor(Math.random() * 3)]
@@ -550,10 +550,11 @@ async function startNormalReach(res) {
   reachStepBadge.classList.add('hidden'); reachSpCategory.textContent = ''; setReachActor(null); BgmEngine.cut();
 
   const sc = buildNormalScenario(res);
+  if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0, short: sc.shortPrem || null }); } catch (e) {} }
   state.pendingReach = sc;
 
   if (sc.bareType === 'rainbow') {
-    state.sakibareTotal++; StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
+    pmNote('rbow'); state.sakibareTotal++; StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
     setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '虹バレ!!');
     updateReserveSlots('NORMAL', 'RAINBOW', 0); lcdFrame.classList.add('fx-rainbow', 'shake-burst'); FxCanvas.burstRainbow(68);
     reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden';
@@ -586,11 +587,11 @@ async function startNormalReach(res) {
     }
 
     if (sc.isWhale) {
-      StudioAudio.playWhaleSiren(); setAmbientBg('rainbow'); setPremiaFrame(true);
+      pmNote('whale'); StudioAudio.playWhaleSiren(); setAmbientBg('rainbow'); setPremiaFrame(true);
       await dropSafe({ color: 'rainbow', holdMs: 680, withNiziiroBack: false, token: tok });
       lcdFrame.classList.add('fx-rainbow', 'shake-burst'); triggerLamp('rainbow', '白鯨襲来!!'); FxCanvas.spawnLightning('#7dd3fc', 6);
     } else if (sc.isPremier) {
-      await playOnigakariImageCutin({ caption: '鬼がかってますね', dur: 3200, withPokyun: false, fromBlackout: false, token: tok });
+      pmNote('sp'); await playOnigakariImageCutin({ caption: '鬼がかってますね', dur: 3200, withPokyun: false, fromBlackout: false, token: tok });
       setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow'); triggerLamp('rainbow', 'プレミア!!'); FxCanvas.burstRainbow(56);
     } else if (sc.titleColor === 'gold') {
       await dropSafe({ color: 'gold', holdMs: 560, withNiziiroBack: false, token: tok });
@@ -602,7 +603,7 @@ async function startNormalReach(res) {
       FxCanvas.burstFlames(28);
     }
 
-    if (sc.shortPrem) { await playShortPremium(sc.shortPrem, tok); reachSpCategory.textContent = 'プレミア予告'; }
+    if (sc.shortPrem) { pmNote('s_' + sc.shortPrem); await playShortPremium(sc.shortPrem, tok); reachSpCategory.textContent = 'プレミア予告'; }
     setReachActor(sc.actor);
     reachYokokuBadge.textContent = sc.badge;
     reachYokokuBadge.className = (sc.isWhale || sc.isPremier)
@@ -642,7 +643,7 @@ async function startNormalReach(res) {
     setReachBotanState({ vibe: btnCol === 'gold' || btnCol === 'rainbow' ? 'weak' : 'idle', color: btnCol });
 
     if (sc.ochiburu) {
-      await wait(340, tok); BgmEngine.cut(); StudioAudio.playOchiburu(true);
+      pmNote('o3000'); await wait(340, tok); BgmEngine.cut(); StudioAudio.playOchiburu(true);
       setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
       lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true }); setLed('rainbow');
       FxCanvas.spawnRing('#fef08a', 300, 9); FxCanvas.spawnLightning('#fef08a', 5);
@@ -670,7 +671,7 @@ btnSecretOk.addEventListener('click', () => {
     if (!sc || sc.secretRevealed || sc.ochiburu || !sc.isHit) return;
     sc.secretRevealed = true; BgmEngine.cut();
     if (sc.is3000) {
-      sc.ochiburu = true; StudioAudio.playOchiburu(true); setLcdNiziiroBack(true);
+      pmNote('o3000'); sc.ochiburu = true; StudioAudio.playOchiburu(true); setLcdNiziiroBack(true);
       setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
       lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true });
       triggerLamp('rainbow', '3,000!!'); setLed('rainbow');
@@ -678,7 +679,7 @@ btnSecretOk.addEventListener('click', () => {
       reachYokokuBadge.textContent = '鬼がかり3,000濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/95 border border-yellow-200 text-yellow-200 shadow pop-in';
       pushHintText.textContent = 'タップ / Spaceで3,000BONUSへ!!';
     } else {
-      StudioAudio.playKyuin(); setLcdNiziiroBack(true); setAmbientBg('rainbow'); setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow', 'shake-burst');
+      pmNote('ippatsu'); StudioAudio.playKyuin(); setLcdNiziiroBack(true); setAmbientBg('rainbow'); setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow', 'shake-burst');
       setReachBotanState({ vibe: 'mid', color: 'rainbow' }); triggerLamp('rainbow', '一発告知!!');
       FxCanvas.spawnLightning('#fef08a', 5); FxCanvas.burstRainbow(58);
       reachYokokuBadge.textContent = '大当り濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-black/95 border border-amber-300 rainbow-grad-text shadow pop-in';
@@ -687,7 +688,7 @@ btnSecretOk.addEventListener('click', () => {
     return;
   }
   if (state.pendingRushHit && state.pendingRushHit.type === 'BONUS_6000' && !state.pendingRushHit.okRevealed) {
-    state.pendingRushHit.okRevealed = true; BgmEngine.cut(); StudioAudio.playOchiburu(true);
+    state.pendingRushHit.okRevealed = true; pmNote('o6000'); BgmEngine.cut(); StudioAudio.playOchiburu(true);
     setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.spawnLightning('#fef08a', 5);
     rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = '鬼がかり6,000濃厚!!';
     rushTopBadge.className = 'pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border border-yellow-200 rainbow-grad-text shadow-lg pop-in whitespace-nowrap';
@@ -905,9 +906,118 @@ const RushHud = (() => {
   return { update, stamp };
 })();
 
+
+// =========================================================================
+// ★分析用ログ（v9.19）：あらゆる結果を1件ずつ記録し、ファイルに書き出してAIに分析してもらうための仕組み
+//   ・実戦ログは端末に自動保存（最新6,000件まで）。テスト中／無限STの記録は別枠（保存されず、書き出し時だけ使う）
+//   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
+//   ・記録するだけで、抽選や演出には一切関与しない
+// =========================================================================
+const PlayLog = (() => {
+  const KEY = 'rezero-oni2:playlog', CAP = 6000;
+  let real = { since: Date.now(), ev: [] }, test = [], timer = null;
+  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && Array.isArray(j.ev)) real = j; } catch (e) {}
+  const save = () => {
+    timer = null;
+    try { localStorage.setItem(KEY, JSON.stringify(real)); }
+    catch (e) { try { real.ev = real.ev.slice(-Math.floor(CAP / 2)); localStorage.setItem(KEY, JSON.stringify(real)); } catch (e2) {} }
+  };
+  const isTest = () => (typeof TestMode !== 'undefined' && TestMode.active) || infiniteRushMode;
+  function add(k, o) {
+    const e = Object.assign({ k, t: Date.now() }, o || {});
+    if (isTest()) { test.push(e); if (test.length > 20000) test.splice(0, 2000); return; }
+    real.ev.push(e); if (real.ev.length > CAP) real.ev.splice(0, real.ev.length - CAP);
+    if (!timer) timer = setTimeout(save, 3000);
+  }
+  window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); save(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); save(); } });
+
+  // 高速シミュレーション（演出なし）。実機どおり：残保留4個→ST計144回転・判定窓はSPEC.WEDDING_WINDOW。出力は実戦ログと同じ形式
+  function simulate(n) {
+    const ev = [], p = SPEC.ST_PROB, geo = (q) => Math.floor(Math.log(1 - Math.random()) / Math.log(1 - q)) + 1;
+    let t = 0;
+    const push = (k, o) => ev.push(Object.assign({ k, t: t++ }, o));
+    for (let i = 0; i < n; i++) {
+      const gap = geo(SPEC.NORMAL_PROB), r = Math.random();
+      const h = r < SPEC.H_3000_RUSH ? '3000_RUSH' : r < SPEC.RUSH_ENTRY ? '1500_RUSH' : '1500_NORM';
+      push('N', { gap, h });
+      if (h === '1500_NORM') continue;
+      let prev = h === '3000_RUSH' ? 'INIT_3000' : 'INIT_1500', ch = 1, n6 = 0, wed = 0, disp = h === '3000_RUSH' ? 3000 : 1500;
+      for (;;) {
+        const pos = geo(p);                                  // ST内で最初に当たる回転（1〜4=残保留）
+        const hit = pos <= SPEC.ST_TOTAL;
+        const bt = hit ? drawRushBonusType() : null;
+        if (prev === 'BONUS_6000' || pos <= SPEC.ST_RESERVE) push('RS', { prev, idx: pos <= SPEC.ST_RESERVE ? pos : 0, bt: pos <= SPEC.ST_RESERVE ? bt : null });
+        if (!hit) break;
+        ch++;
+        if (bt === 'BONUS_6000') { n6++; disp += 6000; } else if (bt === 'BONUS_1500') disp += 1500; else if (bt === 'BONUS_300') disp += 300;
+        if (pos <= SPEC.ST_RESERVE && prev === 'BONUS_6000' && bt === 'BONUS_6000') { wed++; push('W', {}); }
+        else if (pos <= SPEC.ST_RESERVE && bt !== 'RESTART' && Math.random() < SPEC.HORYUREN_NOTICE_RATE) push('I', { bt, idx: pos });
+        else push('R', { bt, st: pos, ch });
+        prev = bt;
+      }
+      push('F', { ch, n6000: n6, wed, disp });
+    }
+    return ev;
+  }
+
+  function analyze(ev) {
+    const c = (k) => ev.filter(e => e.k === k);
+    const N = c('N'), RS = c('RS'), R = c('R'), I = c('I'), W = c('W'), F = c('F'), P = c('P');
+    const spans = N.reduce((a, e) => a + (e.gap || 0), 0);
+    const split = (arr, f) => arr.reduce((m, e) => { const k = f(e); m[k] = (m[k] || 0) + 1; return m; }, {});
+    const hits = R.concat(I).concat(W.map(() => ({ bt: 'BONUS_6000' })));
+    const bt = split(hits, e => e.bt || 'RESTART');
+    const rs6 = RS.filter(e => e.prev === 'BONUS_6000');
+    const stPos = R.filter(e => typeof e.st === 'number' && e.st > SPEC.ST_RESERVE);
+    const pPer = 1 - Math.pow(1 - SPEC.ST_PROB, SPEC.ST_RESERVE);
+    const sum = (a, f) => a.reduce((x, e) => x + (f(e) || 0), 0);
+    return {
+      初当たり: { 件数: N.length, 総回転: spans, 平均ハマり: N.length ? +(spans / N.length).toFixed(1) : null, 理論ハマり: +(1 / SPEC.NORMAL_PROB).toFixed(1),
+        種別: split(N, e => e.h), 理論割合: { '3000_RUSH': SPEC.H_3000_RUSH, '1500_RUSH': SPEC.H_1500_RUSH, '1500_NORM': SPEC.H_1500_NORM } },
+      RUSH中の当選: { 件数: hits.length, 種別: bt, 理論割合: { BONUS_6000: SPEC.R_6000, BONUS_1500: SPEC.R_1500, BONUS_300: SPEC.R_300, RESTART: SPEC.R_RESTART },
+        'ST内5〜144回転目での当選件数': stPos.length },
+      ウェディング: { '6000直後の判定回数': rs6.length, 成立: W.length, 実測確率: rs6.length ? +(W.length / rs6.length).toFixed(4) : null,
+        理論確率: +(pPer * SPEC.R_6000).toFixed(4), 判定窓: SPEC.WEDDING_WINDOW },
+      RUSH終了: { 件数: F.length, 平均連チャン: F.length ? +(sum(F, e => e.ch) / F.length).toFixed(2) : null, '6000合計': sum(F, e => e.n6000), '総出玉': sum(F, e => e.disp),
+        ウェディング合計: sum(F, e => e.wed) },
+      プレミア演出: split(P, e => e.id)
+    };
+  }
+
+  const guide = '【読み方】events は時系列。k=N:初当たり(gap=ハマり回転,h=種別,rot=回転率,bare=先バレ,ochi/whale/sp/short=演出フラグ) / RS:6000直後または残保留内の当選判定(prev=直前の当選,idx=何個目で当たったか0=なし,bt=当選種) / '
+    + 'R:ST中の当選(bt,st=STの何回転目,ch=連チャン目,sak=レム先バレ) / I:残保留で即連荘 / W:ウェディング成立 / E:STが尽きた(rev=復活の当選) / F:RUSH終了(ch,n6000,wed,disp,net) / P:プレミア演出を見た(id) / T:信頼度表示。'
+    + ' analysis に「理論値との比較」の集計あり。ST内当選確率=1/99.9、6000=25%・1500=55%・300=6%・RESTART=14%。';
+  function pack(source) {
+    const ev = source === 'sim' ? simulate(PlayLog._simN) : source === 'test' ? test : real.ev;
+    return {
+      format: 'rezero-oni2-playlog', appVersion: 'v9.19', source,
+      exportedAt: new Date().toISOString(), timezone: 'Asia/Tokyo', since: source === 'real' ? real.since : null,
+      spec: { NORMAL_PROB: SPEC.NORMAL_PROB, ST_PROB: SPEC.ST_PROB, ST_TOTAL: SPEC.ST_TOTAL, ST_RESERVE: SPEC.ST_RESERVE, WEDDING_WINDOW: SPEC.WEDDING_WINDOW, R_6000: SPEC.R_6000, R_1500: SPEC.R_1500, R_300: SPEC.R_300, R_RESTART: SPEC.R_RESTART,
+        H_3000_RUSH: SPEC.H_3000_RUSH, H_1500_RUSH: SPEC.H_1500_RUSH, H_1500_NORM: SPEC.H_1500_NORM },
+      note: source === 'test' ? 'テストモード中の記録（強制当選等を含む。統計には使わないこと）' : source === 'sim' ? 'エンジンのみの高速シミュレーション（演出なし）' : '実戦の記録',
+      howToRead: guide, analysis: analyze(ev), events: ev
+    };
+  }
+  async function exportFile(source, { share = false } = {}) {
+    const obj = pack(source), name = `rezero-oni2-${source}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.json`;
+    const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+    if (share && navigator.canShare) {
+      try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'リゼロ鬼がかり2 分析用データ' }); return { name, n: obj.events.length, shared: true }; } } catch (e) { if (e && e.name === 'AbortError') return { name, n: obj.events.length, shared: true }; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    return { name, n: obj.events.length, shared: false };
+  }
+  const counts = () => ({ real: real.ev.length, test: test.length });
+  const clear = (which) => { if (which === 'test') test = []; else { real = { since: Date.now(), ev: [] }; save(); } };
+  return { add, simulate, analyze, pack, exportFile, counts, clear, _simN: 10000 };
+})();
+
 function notifyHamari(spins) {
   try { const r = Records.noteHamari(spins); if (r > 0) showToast(`🕳️ ハマり ${Number(spins).toLocaleString()}回転 → 歴代${r}位に記録`, 3200); } catch (e) {}
 }
+const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} };   // プレミア演出を見た記録（称号用）
 function enterOnigakariRush(hitSpin, is3000) {
   notifyHamari(hitSpin);
   state.rushHits++; state.rushChains = 1; state.rushOpen = true;
@@ -944,6 +1054,7 @@ async function afterBonusReserveCheck(prevType) {
     DevForce.wedding = false; extSlots = [];
     hitSlot = { hit: true, hitIndex: 1, bonusType: 'BONUS_6000', isReserve: true, remSakibare: false, remPat: 'NORMAL' };
   }
+  try { if (prevType === 'BONUS_6000' || (hitSlot && hitSlot.isReserve)) PlayLog.add('RS', { prev: prevType, idx: hitSlot ? hitSlot.hitIndex : 0, bt: hitSlot ? hitSlot.bonusType : null }); } catch (e) {}
   updateRes4Dots(SPEC.ST_RESERVE);
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = [];
   setVStockBadge(false);
@@ -966,6 +1077,7 @@ async function afterBonusReserveCheck(prevType) {
         state.rushChains++; state.rush6000Count++; state.rushWeddingCount++;
         state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000;
         try { Records.noteWedding({ disp: state.rushDisp, chains: state.rushChains, v: window.lastWedVariant }); } catch (e) {}
+        try { PlayLog.add('W', { v: window.lastWedVariant == null ? null : window.lastWedVariant, ch: state.rushChains }); } catch (e) {}
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
         afterBonusReserveCheck('BONUS_6000');
         return;
@@ -992,6 +1104,7 @@ async function afterBonusReserveCheck(prevType) {
           });
           await wait(1750, tok); hideFullscreenOverlay();
 
+          try { PlayLog.add('I', { bt: hitSlot.bonusType, idx: hitSlot.hitIndex }); } catch (e) {}
           if (isB6) { state.rushChains++; state.rush6000Count++; state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000; }
           else if (!isB300) { state.rushChains++; state.rush1500Count++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500; }
           else { state.rushChains++; state.rush300Count++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300; }
@@ -1091,38 +1204,46 @@ function spinRushOnce() {
   }
 
   if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END' };
-  // ★Excellent予告：RUSH残り50回以下で、すでに先読みで確定している当選(死に戻り以外)が4回転以内にある時だけ、RUSH中1回
-  if (!state.excellentFired && state.rushMode === 'onigakari' && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1
-      && !state.rushCustNoNotice && state.stLookaheadQueue.some((s, i) => s.hit && s.bonusType !== 'RESTART' && i < state.stRemaining - 1) && Math.random() < 0.5) {
-    state.excellentFired = true;
-    return { type: 'MISS', teaser: 'EXCELLENT' };
+  // ★Excellent予告（超プレミア）：RUSH残り50回以下で、先読みで確定している「6000」当選(死に戻り以外)が4回転以内にある時、その6000ごとに2%だけ（全6000の約0.4%＝約1/300ラッシュ。一番出やすいウェディングより少し珍しい）（1つの6000につき抽選は1回）
+  if (!state.excellentFired && state.rushMode === 'onigakari' && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1) {
+    const i6 = state.stLookaheadQueue.findIndex((s, i) => s.hit && s.bonusType === 'BONUS_6000' && i < state.stRemaining - 1);
+    if (i6 >= 0 && !state.stLookaheadQueue[i6].exRolled) {
+      state.stLookaheadQueue[i6].exRolled = true;
+      if (Math.random() < 0.02) { state.excellentFired = true; return { type: 'MISS', teaser: 'EXCELLENT' }; }
+    }
   }
   if (state.rushCustNoNotice || state.rushMode === 'rem') return { type: 'MISS', teaser: null };
 
   let teaser = null;
   if (state.rushMode === 'brain') {
     const r = Math.random();
-    if (r < 0.015) teaser = 'BRAIN_HANDS_GAZE'; else if (r < 0.055) teaser = 'BRAIN_NOGA_GAZE';
+    if (r < 0.010) teaser = 'BRAIN_HANDS_GAZE'; else if (r < 0.038) teaser = 'BRAIN_NOGA_GAZE';
   } else if (state.rushMode === 'onigakari') {
     const r = Math.random();
-    if (r < 0.008) teaser = 'ONI_CD_GAZE'; else if (r < 0.018) teaser = 'ONI_TENPAI_GAZE'; else if (r < 0.030) teaser = 'ONI_BLINK_GAZE';
+    if (r < 0.006) teaser = 'ONI_CD_GAZE'; else if (r < 0.013) teaser = 'ONI_TENPAI_GAZE'; else if (r < 0.021) teaser = 'ONI_BLINK_GAZE';
   }
-  if (!teaser && state.rushCustTrust && Math.random() < 0.022) teaser = 'TRUST_GAZE';
+  if (!teaser && Math.random() < 0.015) teaser = 'TRUST_GAZE';
   return { type: 'MISS', teaser };
 }
 
-function pickTrustPercent({ isHit, is6000 }) {
-  if (!isHit) {
+function pickTrustPercent({ isHit }) {
+  if (!isHit) {   // ハズレ時に出る信頼度（違和感演出）
     const r = Math.random();
     if (r < 0.55) return { txt: '1%', cls: 'border-slate-500 text-slate-300' };
     if (r < 0.85) return { txt: '25%', cls: 'border-sky-400 text-sky-300' };
     return { txt: '50%', cls: 'border-amber-400 text-amber-300' };
   }
-  if (is6000 && Math.random() < 0.35) return { txt: '6000%!!', cls: 'border-yellow-200 rainbow-grad-text' };
   const r = Math.random();
   if (r < 0.45) return { txt: '99%!!', cls: 'border-amber-300 text-amber-200' };
   if (r < 0.78) return { txt: '80%!', cls: 'border-rose-400 text-rose-200' };
   return { txt: '50%', cls: 'border-amber-400 text-amber-300' };
+}
+// ★プレミア信頼度（6000濃厚）：6000当選ごとに 77% が約1%、6000% が約0.5%。出た時点で6000確定なので必ず6000
+function pickPremiumTrust() {
+  const r = Math.random();
+  if (r < 0.005) return { txt: '6000%!!', id: 't6000' };
+  if (r < 0.015) return { txt: '77%!!', id: 't77' };
+  return null;
 }
 
 async function playRushTeaserAndResume(teaser, resumeAuto = false) {
@@ -1130,7 +1251,7 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
   state.phase = 'ANIMATING'; setControlMode('BUSY');
   try {
     if (state.rushCustTrust && teaser === 'TRUST_GAZE') {
-      const tr = pickTrustPercent({ isHit: false });
+      const tr = pickTrustPercent({ isHit: false }); try { PlayLog.add('T', { v: tr.txt, hit: 0 }); } catch (e) {}
       rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${tr.txt}`;
       rushTopBadge.className = `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/90 border shadow-lg whitespace-nowrap ${tr.cls}`;
       await wait(620, tok); rushTopBadge.classList.add('hidden');
@@ -1141,7 +1262,7 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
     } else if (teaser === 'ONI_TENPAI_GAZE') {
       await playOniTenpaiAori({ isHit: false, is6000: false, token: tok });
     } else if (teaser === 'EXCELLENT') {
-      state.rushIwakanNotes.push('Excellent予告'); await playExcellentYokoku(tok);
+      state.rushIwakanNotes.push('Excellent予告'); pmNote('excellent'); await playExcellentYokoku(tok);
     } else if (teaser === 'ONI_BLINK_GAZE') {
       updateReserveSlots('NORMAL', 'BLINK', 0); await wait(480, tok); updateReserveSlots('NORMAL', null);
     }
@@ -1179,10 +1300,10 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     state.vPromoNow = false;
     if (is6000 && !fromRemSakibare) {
       const surpriseRoll = Math.random();
-      const surpriseCap = state.rushMode === 'brain' ? 0.12 : state.rushMode === 'rem' ? 0.20 : 0.62;
+      const surpriseCap = state.rushMode === 'brain' ? 0.10 : state.rushMode === 'rem' ? 0.17 : 0.55;
       if (surpriseRoll < surpriseCap) {
         // 先に何も出さずに6000へ向かう「突発」系。昇格は300／1500／Re:Startの3種（どの昇格も、最初に出る音は昇格元の音）
-        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.12 : 0], ['ochi', 0.14], ['restart', 0.18], ['c300', 0.20], ['c1500', 0.18], ['freeze', 0.10], ['countup', 0.08]];
+        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.09 : 0], ['ochi', 0.10], ['restart', 0.18], ['c300', 0.20], ['c1500', 0.18], ['freeze', 0.10], ['countup', 0.08]];
         let q = Math.random() * W.reduce((t, w) => t + w[1], 0), kind = 'countup';
         for (const w of W) { if (q < w[1]) { kind = w[0]; break; } q -= w[1]; }
         if (kind === 'oniRem') {
@@ -1208,8 +1329,15 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       }
     }
 
-    if (state.rushCustTrust) {
-      const tr = pickTrustPercent({ isHit: true, is6000 });
+    const pTrust = is6000 ? pickPremiumTrust() : null;
+    if (pTrust) {   // プレミア信頼度：暗転→金の花火。出た時点で6000濃厚
+      pmNote(pTrust.id); try { PlayLog.add('T', { v: pTrust.txt, hit: 1, prem: 1 }); } catch (e) {}
+      rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${pTrust.txt}`;
+      rushTopBadge.className = 'pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-4 py-1 rounded-full text-base font-black bg-black/95 border-2 border-yellow-200 shadow-lg pop-in whitespace-nowrap rainbow-grad-text';
+      try { StudioAudio.playPokyun(true); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
+      await wait(1300, tok); rushTopBadge.classList.add('hidden');
+    } else if (Math.random() < 0.10) {   // 通常の信頼度：当選時にたまに（違和感演出）
+      const tr = pickTrustPercent({ isHit: true }); try { PlayLog.add('T', { v: tr.txt, hit: 1 }); } catch (e) {}
       rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${tr.txt}`;
       rushTopBadge.className = `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border shadow-lg pop-in whitespace-nowrap ${tr.cls}`;
       await wait(500, tok);
@@ -1304,6 +1432,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
     return;
   }
   stopAuto(); stopHandleHold(true);
+  try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
   if (ev.type === 'ST_END') { finishRush(ev.revival || null); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null });
 }
@@ -1422,6 +1551,7 @@ function finishRush(revivalType = null) {
   setAmbientBg(''); setCabinetGlow('idle'); setSunburst(false); setVStockBadge(false); setPremiaFrame(false); FxCanvas.setAmbient('ember');
   // 死に戻り復活：最後(ST最終回転)に実際に当たっていた当選(6000/1500/300)を「終了→復活」に見せるだけ。独自の抽選は一切しない（内部確率は不変）
   state.pendingResultRevival = revivalType || false;
+  try { PlayLog.add('F', { ch: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, disp: state.rushDisp, net: state.rushNet, mode: state.rushMode, rev: revivalType || null, notes: state.rushIwakanNotes.slice(0, 12) }); } catch (e) {}
 
   const logoHolder = document.getElementById('resModalLogoHolder');
   if (logoHolder) {
@@ -1815,7 +1945,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
     resultModal.classList.add('hidden');
   if (state.pendingResultRevival) {
     const rvType = typeof state.pendingResultRevival === 'string' ? state.pendingResultRevival : 'BONUS_6000';
-    state.pendingResultRevival = false;
+    state.pendingResultRevival = false; pmNote('revive');
     const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY');
     try {
       await runResultRevivalSequence(tok, rvType);
@@ -1946,22 +2076,7 @@ document.getElementById('btnRushSkip').addEventListener('click', () => {
   }
 });
 
-// カスタム切替
-document.getElementById('toggleSakibare').addEventListener('click', e => {
-  state.custSakibare = !state.custSakibare;
-  e.target.textContent = `🔥 先バレ40%: ${state.custSakibare ? 'ON' : 'OFF'}`;
-  e.target.className = state.custSakibare ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-rose-700/85 border-rose-400 text-white shadow active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-});
-document.getElementById('toggleOchiburu').addEventListener('click', e => {
-  state.custOchiburu = !state.custOchiburu;
-  e.target.textContent = `💥 落ちブルUP: ${state.custOchiburu ? 'ON' : 'OFF'}`;
-  e.target.className = state.custOchiburu ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-amber-600/70 border-amber-300 text-amber-50 active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-});
-document.getElementById('togglePremier').addEventListener('click', e => {
-  state.custPremier = !state.custPremier;
-  e.target.textContent = `🌈 プレミアUP: ${state.custPremier ? 'ON' : 'OFF'}`;
-  e.target.className = state.custPremier ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-fuchsia-700/75 border-fuchsia-300 text-white shadow active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-});
+// （通常時／RUSH中カスタムのON/OFFボタンは廃止。既定値＝先バレ40%・落ちブルUP・違和感UP＝ON、他＝OFF で固定）
 document.querySelectorAll('.rmode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     state.rushMode = btn.dataset.rmode;
@@ -1970,22 +2085,30 @@ document.querySelectorAll('.rmode-btn').forEach(btn => {
     applyRushModeVisuals();
   });
 });
-document.getElementById('toggleRushTrust').addEventListener('click', e => {
-  state.rushCustTrust = !state.rushCustTrust;
-  e.target.textContent = `🎯 信頼度先バレ: ${state.rushCustTrust ? 'ON' : 'OFF'}`;
-  e.target.className = state.rushCustTrust ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-cyan-700/80 border-cyan-300 text-white shadow active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-});
-document.getElementById('toggleRushIwakan').addEventListener('click', e => {
-  state.rushCustIwakan = !state.rushCustIwakan;
-  e.target.textContent = `👁️ 違和感UP: ${state.rushCustIwakan ? 'ON' : 'OFF'}`;
-  e.target.className = state.rushCustIwakan ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-purple-700/80 border-fuchsia-300 text-white shadow active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-});
-document.getElementById('toggleRushNoNotice').addEventListener('click', e => {
-  state.rushCustNoNotice = !state.rushCustNoNotice;
-  e.target.textContent = `🤫 予告無し: ${state.rushCustNoNotice ? 'ON' : 'OFF'}`;
-  e.target.className = state.rushCustNoNotice ? 'py-2.5 px-1 rounded-xl text-[10px] font-black border transition bg-amber-700/80 border-amber-300 text-white shadow active:scale-95' : 'py-2.5 px-1 rounded-xl text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-400 active:scale-95';
-  applyRushModeVisuals();
-});
+
+
+// ---- 分析用データの書き出し（設定→テストモード欄）
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const refresh = () => { const c = PlayLog.counts(); const el = $('alogCounts'); if (el) el.textContent = `実戦ログ ${c.real.toLocaleString()}件 ／ テスト中の記録 ${c.test.toLocaleString()}件`; };
+  const run = async (src, share) => {
+    try { const r = await PlayLog.exportFile(src, { share }); showToast(r.shared ? '共有メニューを開きました' : `書き出しました：${r.name}（${r.n.toLocaleString()}件）`, 3600); }
+    catch (e) { showToast('書き出しに失敗しました'); }
+    refresh();
+  };
+  const bind = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', fn); };
+  bind('btnAlogReal', () => run('real', false));
+  bind('btnAlogRealShare', () => run('real', true));
+  bind('btnAlogTest', () => run('test', false));
+  bind('btnAlogSim', () => { const n = Number(($('alogSimN') || {}).value) || 10000; PlayLog._simN = n; showToast(`${n.toLocaleString()}回分を計算中…`); setTimeout(() => run('sim', false), 60); });
+  bind('btnAlogClearTest', () => { PlayLog.clear('test'); refresh(); showToast('テスト中の記録を消しました'); });
+  bind('btnAlogPrompt', async () => {
+    const txt = 'このJSONはパチンコシミュレーターの記録です。howToRead と analysis を読み、理論値（spec）と実測のズレが偶然の範囲か、偏りがないかを統計的に（信頼区間・二項検定など）検証してください。気になる出来事（ウェディング・6000の連続など）があれば、起こる確率も計算してください。';
+    try { await navigator.clipboard.writeText(txt); showToast('AIへの依頼文をコピーしました'); } catch (e) { showToast('コピーできませんでした'); }
+  });
+  const d = document.querySelector('#btnToggleTestMode'); if (d) d.addEventListener('click', () => setTimeout(refresh, 300));
+  setInterval(refresh, 4000); refresh();
+})();
 
 // =========================================================================
 // タブ2：初当たり100回高速シミュレーター
