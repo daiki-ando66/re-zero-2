@@ -11,7 +11,8 @@ const SPEC = {
 
   ST_TOTAL: 144,
   ST_RESERVE: 4,
-  WEDDING_WINDOW: 10,   // ウェディング判定窓：6000獲得直後に限り5〜10回転目も前倒し抽選して判定（各回転の確率・振分・出玉は不変）
+  WEDDING_WINDOW: 4,    // 実機と同じ（残保留4個のみ）。シミュレーター欄だけ WEDDING_WINDOW_SIM(10) で別計算
+  WEDDING_WINDOW_SIM: 10,
   ST_DENSA: 140,
   ST_PROB: 1 / 99.9,
   HORYUREN_NOTICE_RATE: 0.48,
@@ -101,6 +102,7 @@ const state = {
   balls: 0,
   unspentFrac: 0,
   spentBalls: 0,
+  rushOpen: false,   // RUSH中（記録が確定するまで）。収支への反映はRUSH記録と同時にする
 
   pendingReach: null,
   pendingRushHit: null,
@@ -391,8 +393,18 @@ function updateStatsUI() {
   requestAnimationFrame(flushStatsUI);
 }
 function lifeSync() {
-  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, used: state.spentBalls, bal: Math.round(state.balls * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
+  // RUSH中の払出は、RUSH記録が確定するまで収支に入れない（「RUSH0回なのにプラス」を防ぎ、収支とRUSH記録を同じタイミングで反映する）
+  const held = state.rushOpen ? state.rushNet : 0;
+  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, used: state.spentBalls, bal: Math.round((state.balls - held) * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
 }
+setInterval(() => { try { lifeSync(); } catch (e) {} }, 1000);
+window.addEventListener('pagehide', (ev) => {   // RUSH途中で閉じた／再読み込みした場合も、そこまでの結果をRUSH記録として残す
+  try {
+    if (ev.persisted || !state.rushOpen || TestMode.active || infiniteRushMode || !(state.rushDisp > 0)) return;
+    Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin });
+    state.rushOpen = false; lifeSync(); if (Records.flushNow) Records.flushNow();
+  } catch (e) {}
+});   // 画面が裏に回っても日付をまたぐ記録がずれないよう、描画に頼らず定期的に確定
 function flushStatsUI() {
   statsQueued = false;
   lifeSync();
@@ -798,6 +810,7 @@ async function resolveNormalReach() {
       await wait(1280, tok);
 
       state.balls += SPEC.NET_1500; LiveSlump.record(true);
+      try { Records.noteBonus(SPEC.DISP_1500); } catch (e) {}   // 総獲得出玉・最高出玉に反映（RUSH回数には入れない）
       const hitSpin = state.currentSpin; state.currentSpin = 0; state.phase = 'NORMAL'; notifyHamari(hitSpin);
       clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
       normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
@@ -897,7 +910,7 @@ function notifyHamari(spins) {
 }
 function enterOnigakariRush(hitSpin, is3000) {
   notifyHamari(hitSpin);
-  state.rushHits++; state.rushChains = 1;
+  state.rushHits++; state.rushChains = 1; state.rushOpen = true;
   state.rushDisp = is3000 ? SPEC.DISP_3000 : SPEC.DISP_1500;
   state.rushNet = is3000 ? SPEC.NET_3000 : SPEC.NET_1500;
   state.balls += state.rushNet; updateSessionBest(); LiveSlump.record(true);
@@ -952,7 +965,7 @@ async function afterBonusReserveCheck(prevType) {
         hideFullscreenOverlay();
         state.rushChains++; state.rush6000Count++; state.rushWeddingCount++;
         state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000;
-        try { Records.noteWedding({ disp: state.rushDisp, chains: state.rushChains }); } catch (e) {}
+        try { Records.noteWedding({ disp: state.rushDisp, chains: state.rushChains, v: window.lastWedVariant }); } catch (e) {}
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
         afterBonusReserveCheck('BONUS_6000');
         return;
@@ -1431,6 +1444,7 @@ function finishRush(revivalType = null) {
   if (!state.pendingResultRevival) {
     let rk = null;
     try { rk = Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin }); } catch (e) {}
+    state.rushOpen = false; lifeSync();   // RUSH記録の確定と同時に、この払出を収支へ反映
     if (rk && rkEl) {
       // 自己ベスト（端末内）は即表示、オンライン順位（本日／歴代）は取得でき次第そっと差し込む（リザルトのテンポは落とさない）
       const myTok = ++rankTok;
@@ -1558,7 +1572,7 @@ function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
-  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'hasVStock', 'hasVStockRed',
+  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
   'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
   'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history'
@@ -1897,7 +1911,7 @@ function resetPlayData() {
   setVStockBadge(false);
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, pendingReach: null, pendingRushHit: null, pendingResultRevival: false,
+    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
@@ -2008,9 +2022,9 @@ function runSim100() {
         } else if (prevType === 'BONUS_6000') {
           // 6000の直後だけ、5〜10回転目（判定窓）を前倒し抽選。窓で6000なら「シミュレーター上のウェディング」（実機では通常の6000連チャン）
           let got = null;
-          for (let w = SPEC.ST_RESERVE + 1; w <= SPEC.WEDDING_WINDOW; w++) { if (Math.random() < SPEC.ST_PROB) { got = drawRushBonusType(); break; } }
+          for (let w = SPEC.ST_RESERVE + 1; w <= SPEC.WEDDING_WINDOW_SIM; w++) { if (Math.random() < SPEC.ST_PROB) { got = drawRushBonusType(); break; } }
           if (got) { hitBonus = got; if (got === 'BONUS_6000') { weddingSim++; horyurenCount++; } }
-          else if (Math.random() < 1 - Math.pow(1 - SPEC.ST_PROB, SPEC.ST_DENSA - (SPEC.WEDDING_WINDOW - SPEC.ST_RESERVE))) hitBonus = drawRushBonusType();
+          else if (Math.random() < 1 - Math.pow(1 - SPEC.ST_PROB, SPEC.ST_DENSA - (SPEC.WEDDING_WINDOW_SIM - SPEC.ST_RESERVE))) hitBonus = drawRushBonusType();
           else { active = false; break; }
         } else if (Math.random() < densa140Prob) hitBonus = drawRushBonusType();
         else { active = false; break; }
@@ -2168,7 +2182,11 @@ const DataPanel = (() => {
     set('dtMaxChain', `${s.sessionMaxChains}連`);
     set('dtMaxShot', `${num(s.sessionMaxOneShot)}個`);
     set('dtInvest', `${num(s.totalInvestYen)}円`);
-    set('dtRot', s.spentBalls > 0 ? `${(s.totalNormalSpins / (s.spentBalls / 250)).toFixed(1)} 回/1k` : '-');
+    { // 回転率は幅つき表示（今日の回転数が増えるほど絞れ、約5,000回転で確定値）。テスト中は実数
+      const R = s.spentBalls > 0 ? s.totalNormalSpins / (s.spentBalls / 250) : 0;
+      if (TestMode.active || infiniteRushMode) set('dtRot', R > 0 ? `${R.toFixed(1)} 回/1k` : '-');
+      else { let bd = null; try { bd = Records.rotBand(R, Records.daySpins()); } catch (e) {} set('dtRot', bd ? `${bd.text} 回/1k${bd.exact ? '' : '（推定）'}` : (R > 0 ? `${R.toFixed(1)} 回/1k` : '-')); }
+    }
     set('dtDiff', `${signed(diff)}発`, `text-sm font-black num-fixed ${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-white'}`);
     set('dtBalance', `${signed(bal)}円`, `text-sm font-black num-fixed ${bal > 0 ? 'text-emerald-400' : bal < 0 ? 'text-rose-400' : 'text-white'}`);
   }
@@ -2432,9 +2450,26 @@ window.addEventListener('resize', () => {
     }
   };
 
+  // ウェディングの種類（見た目と演出だけ。12,000の当たり自体は共通）。配分は甘め：青45／赤28／紫18／脳震え9
+  const WED_VARIANTS = [
+    { k: 'blue',   name: '青ウェディング',   w: 45, tint: 'rgba(56,130,255,.30)',  col: '#7dd3fc', sub: 'BLUE WEDDING' },
+    { k: 'red',    name: '赤ウェディング',   w: 28, tint: 'rgba(239,68,68,.32)',   col: '#fca5a5', sub: 'RED WEDDING' },
+    { k: 'purple', name: '紫ウェディング',   w: 18, tint: 'rgba(168,85,247,.32)',  col: '#d8b4fe', sub: 'PURPLE WEDDING' },
+    { k: 'pete',   name: '脳震えウェディング', w: 9,  tint: 'rgba(250,204,21,.28)',  col: '#fde68a', sub: 'BRAIN WEDDING' }
+  ];
+  const tryImg = (url) => new Promise(res => { const im = new Image(); const t = setTimeout(() => res(null), 700); im.onload = () => { clearTimeout(t); res(url); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = url; });
+  window.pickWedVariant = function () {
+    let r = Math.random() * WED_VARIANTS.reduce((a, v) => a + v.w, 0);
+    for (let i = 0; i < WED_VARIANTS.length; i++) { r -= WED_VARIANTS[i].w; if (r < 0) return i; }
+    return 0;
+  };
   window.playWedding12000Cinema = async function (token) {
     const el = weddingCinemaOverlay;
     if (!el) return;
+    const vi = (window.forceWedVariant != null) ? window.forceWedVariant : window.pickWedVariant(); window.lastWedVariant = vi; window.forceWedVariant = null;
+    const V = WED_VARIANTS[vi];
+    const brideImg = vi === 0 ? await tryImg('wed_bride_blue.jpg') : await tryImg(`wed_bride_${V.k}.jpg`);
+    const botanImg = await tryImg(`wed_botan_${V.k}.jpg`);
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
       <div id="wedAmbientRays" class="mystic-prism-rays"></div>
@@ -2443,6 +2478,7 @@ window.addEventListener('resize', () => {
       <div id="wedFeatherHost" class="pointer-events-none absolute inset-0 overflow-hidden z-[22] opacity-0 transition-opacity duration-1000"></div>
       <div id="wedTopUiHost" class="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center"></div>
       <div id="wedFlashHost" class="pointer-events-none absolute inset-0 z-[35]"></div>
+      <div id="wedTintHost" class="pointer-events-none absolute inset-0 z-[34]" style="background:${V.tint};mix-blend-mode:soft-light;opacity:0;transition:opacity 1.2s"></div>
     `;
     el.classList.remove('hidden');
 
@@ -2491,13 +2527,23 @@ window.addEventListener('resize', () => {
         await waitFreeze(cfg.dur, token);
       }
 
+      // ★ウェディングの種類を明かす（ボタンの直前）：専用の花嫁絵があればそれを、無ければ文字カードで
+      { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1';
+        if (brideImg || vi !== 0) {
+          WeddingAudio.playBell(1.35); WeddingAudio.playHarpStep(6);
+          const banner = `<div class="pointer-events-none absolute inset-x-0 bottom-[10%] z-30 text-center"><div class="font-mincho text-3xl sm:text-5xl font-black" style="color:${V.col};text-shadow:0 0 14px rgba(0,0,0,.9),0 0 26px ${V.col}">${V.name}</div><div class="mt-1 text-[11px] sm:text-xs font-black tracking-[0.3em] text-white/90" style="text-shadow:0 0 8px #000">${V.sub}</div></div>`;
+          crossfadeTo(brideImg
+            ? `<div class="relative w-full h-full">${buildSlideInnerHtml(brideImg, { portrait: true, pan: 'zoomIn' })}${banner}</div>`
+            : `<div class="relative w-full h-full overlay-wedding flex items-center justify-center">${banner.replace('bottom-[10%]', 'top-1/2 -translate-y-1/2')}</div>`, { flash: true, strongFlash: true });
+          await waitFreeze(2600, token);
+        } }
       const stairs = Assets.getWedding('stairs');
       if (stairs) { WeddingAudio.playBell(1.12); crossfadeTo(buildSlideInnerHtml(stairs, { portrait: false, pan: 'panUp' }), { flash: true, strongFlash: true }); await waitFreeze(2100, token); }
       const arch = Assets.getWedding('arch');
       if (arch) { WeddingAudio.playHarpStep(6); crossfadeTo(buildSlideInnerHtml(arch, { portrait: false, pan: 'zoomIn' }), { flash: true, strongFlash: true }); await waitFreeze(2300, token); }
 
       WeddingAudio.stopPad(1.2); StudioAudio.playSoftHeartbeat();
-      const wedBtn = directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const wedBtn = botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
       crossfadeTo(`
         <img src="${wedBtn}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
@@ -2531,7 +2577,7 @@ window.addEventListener('resize', () => {
       crossfadeTo(`
         <div class="relative w-full h-full overlay-wedding flex flex-col items-center justify-center text-center p-4 overflow-hidden">
           <div class="mystic-prism-rays rays-on"></div>${buildPremiaLayerHtml()}
-          <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] text-rose-600 mb-2">PREMIUM WEDDING BONUS</div>
+          <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] text-rose-600 mb-2">PREMIUM WEDDING BONUS${vi !== 0 || brideImg ? ` ・ ${V.name}` : ''}</div>
           ${wedLogo ? `<div class="relative z-10 logo-alive-wrap"><div class="logo-alive-halo"></div><img src="${wedLogo}" class="logo-alive-img max-w-[94vw] sm:max-w-[580px] max-h-[48vh]" alt="WEDDING 12000"></div>` : `<div class="relative z-10 font-mincho text-4xl sm:text-6xl font-black text-rose-700 pop-in">WEDDING 12,000 BONUS!!</div>`}
           <div class="relative z-10 mt-4 text-sm sm:text-base font-black text-rose-900 bg-white/80 px-5 py-2 rounded-full border-2 border-amber-300 shadow-lg">鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!</div>
         </div>
