@@ -2148,34 +2148,219 @@ async function playExcellentYokoku(token) {
   } finally { wrap.remove(); }
 }
 
-// 短いプレミア予告（0.8秒前後・音と光だけ）。内部抽選には一切関与しない演出専用
-async function playShortPremium(kind, token) {
+// =========================================================================
+// 超プレミア演出（RUSH中の6000獲得時だけ）：虹レム／PUSH／引っ込められません／ボタン長押し／最後のシ者(カヲル)
+//   どれも演出専用。内部抽選・出玉には一切関与しない（6000はもう当たっている）
+// =========================================================================
+const SpImg = (() => {
+  const cache = {};
+  const load = (f) => { if (cache[f]) return cache[f]; const im = new Image(); const o = { el: im, ok: false }; im.onload = () => { o.ok = true; }; im.src = f; cache[f] = o; return o; };
+  ['sp_rainrem.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'kaworu.jpg', 'btn.png', 'frame_gold.png'].forEach(load);
+  return { get: (f) => { const o = load(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
+})();
+
+function spShake(host, px = 7) {
+  try { host.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-px}px,${px - 2}px)` }, { transform: `translate(${px - 1}px,${-px}px)` }, { transform: `translate(${-px + 2}px,${-px + 2}px)` }, { transform: `translate(${px - 3}px,3px)` }, { transform: 'translate(0,0)' }], { duration: 520 }); } catch (e) {}
+}
+function spLayer(host, z = 58) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;background:#000;opacity:0;`;
+  host.appendChild(wrap); return wrap;
+}
+// 画像をドンと叩きつける（白フラッシュ＋ズーム＋揺れ）。imgFile が読めなければ代替の文字を出す
+function spSlamImage(wrap, host, file, fallbackText, { fit = 'cover', glow = '#fde68a', hue = false } = {}) {
+  const src = SpImg.get(file);
+  const stage = document.createElement('div');
+  stage.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;opacity:1;';
+  stage.innerHTML = src
+    ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:${fit};display:block;">`
+    : `<div style="font-weight:900;font-size:${Math.round((host.offsetWidth || 320) * 0.11)}px;color:#fde68a;text-shadow:0 0 16px ${glow};text-align:center;padding:0 10px;">${fallbackText}</div>`;
+  const flash = document.createElement('div');
+  flash.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none;';
+  wrap.appendChild(stage); wrap.appendChild(flash);
+  try { StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); } catch (e) {}
+  stage.animate([{ transform: 'scale(1.5)', filter: 'brightness(2.4) saturate(1.6)' }, { transform: 'scale(.97)', filter: 'brightness(1.5)', offset: .22 }, { transform: 'scale(1.02)', filter: 'brightness(1.15)', offset: .4 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 2200, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+  flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
+  spShake(host);
+  try { FxCanvas.spawnRing(glow, 380, 10); FxCanvas.burstGold(80); FxCanvas.burstRainbow(hue ? 70 : 36); } catch (e) {}
+  setTimeout(() => { try { FxCanvas.burstGold(50); FxCanvas.spawnRing('#ffffff', 300, 8); } catch (e) {} }, 520);
+  return stage;
+}
+async function spDarkFreeze(wrap, token, { dark = 380, freeze = 1100, beam = true } = {}) {
+  try { BgmEngine.cut(); } catch (e) {}
+  wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dark, fill: 'forwards', easing: 'ease-in' });
+  await wait(dark + 20, token);
+  if (beam) {
+    const b = document.createElement('div');
+    b.style.cssText = 'position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#fde68a,transparent);opacity:0;z-index:1;';
+    wrap.appendChild(b);
+    b.animate([{ opacity: 0, transform: 'scaleX(.05)' }, { opacity: .95, transform: 'scaleX(1)', offset: .7 }, { opacity: 0, transform: 'scaleX(1)' }], { duration: freeze - 50, fill: 'forwards', easing: 'ease-in' });
+  }
+  await wait(freeze, token);
+}
+async function spFadeOut(wrap, token, ms = 450) { wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); await wait(ms + 10, token); }
+
+// 虹レム：暗転→フリーズ→虹色の背景のレムがドン
+async function playRainbowRemPremium(token) {
   const host = lcdFrame; if (!host) return;
-  const el = document.createElement('div');
-  el.style.cssText = 'position:absolute;inset:0;z-index:55;pointer-events:none;opacity:0;';
-  host.appendChild(el);
+  const wrap = spLayer(host);
   try {
-    if (kind === 'goldRain') {
-      el.style.background = 'linear-gradient(180deg,rgba(254,240,138,.55),rgba(250,204,21,.0) 70%)';
-      try { StudioAudio.playKyuin(); } catch (e) {}
-      FxCanvas.burstGold(46); setTimeout(() => FxCanvas.burstGold(30), 160);
-      el.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 820 });
-    } else if (kind === 'rainbowSweep') {
-      el.style.background = 'linear-gradient(105deg,transparent 30%,rgba(244,114,182,.55) 40%,rgba(254,240,138,.7) 48%,rgba(125,211,252,.6) 56%,transparent 66%)';
-      el.style.opacity = '1';
-      try { StudioAudio.playPokyun(false); } catch (e) {}
-      el.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 760, easing: 'ease-in-out' });
-      FxCanvas.burstRainbow(36);
-    } else {   // 'blueEyes'：青い光が中央から広がる（レムの瞳）
-      el.style.background = 'radial-gradient(circle at 50% 46%,rgba(186,230,253,.85) 0%,rgba(56,189,248,.45) 30%,transparent 62%)';
-      try { StudioAudio.playPuchun(); } catch (e) {}
-      el.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.1)', offset: .3 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 860, easing: 'ease-out' });
-      FxCanvas.spawnRing('#7dd3fc', 260, 7);
-    }
-    try { host.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(4px,-3px)' }, { transform: 'translate(0,0)' }], { duration: 360 }); } catch (e2) {}
-    try { FxCanvas.spawnRing('#fde68a', 340, 9); FxCanvas.burstGold(40); } catch (e2) {}
-    await wait(880, token);
-  } finally { el.remove(); }
+    await spDarkFreeze(wrap, token, { freeze: 1000 });
+    const st = spSlamImage(wrap, host, 'sp_rainrem.jpg', '虹色のレム', { fit: 'contain', glow: '#f0abfc', hue: true });
+    const rb = document.createElement('div');
+    rb.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none;mix-blend-mode:screen;opacity:.35;background:linear-gradient(115deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6);background-size:300% 300%;';
+    rb.animate([{ backgroundPosition: '0% 50%' }, { backgroundPosition: '100% 50%' }], { duration: 2200, iterations: 2, easing: 'linear' });
+    wrap.appendChild(rb);
+    await wait(2900, token);
+    await spFadeOut(wrap, token);
+  } finally { wrap.remove(); }
+}
+
+// 「もう引っ込められませんよ？」のレム
+async function playHikkomePremium(token) {
+  const host = lcdFrame; if (!host) return;
+  const wrap = spLayer(host);
+  try {
+    await spDarkFreeze(wrap, token, { freeze: 1000 });
+    spSlamImage(wrap, host, 'sp_hikkome.jpg', 'もう引っ込められませんよ？', { fit: 'contain', glow: '#7dd3fc' });
+    await wait(3000, token);
+    await spFadeOut(wrap, token);
+  } finally { wrap.remove(); }
+}
+
+// 共通：画面に出すボタン（押すと沈んで光る）。onPress が呼ばれるまで待つ。放置されたら idleMs 後に自動で押される
+function spMakeButton(wrap, host, { label = 'PUSH', size = 0.46 } = {}) {
+  const src = SpImg.get('btn.png');
+  const w = Math.round((host.offsetWidth || 320) * size);
+  const box = document.createElement('div');
+  box.style.cssText = `position:absolute;left:50%;bottom:7%;width:${w}px;transform:translateX(-50%);z-index:6;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;`;
+  box.innerHTML = (src ? `<img class="sp-btn-img" src="${src}" alt="" draggable="false" style="width:100%;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7));pointer-events:none;">`
+    : `<div class="sp-btn-img" style="width:100%;aspect-ratio:1.2;border-radius:50%;background:radial-gradient(circle,#fff,#94a3b8);pointer-events:none;"></div>`)
+    + `<div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-weight:900;font-size:${Math.round(w * 0.2)}px;color:#fff;text-shadow:0 0 10px #38bdf8,0 2px 0 #0c4a6e;pointer-events:none;letter-spacing:.06em;">${label}</div>`;
+  wrap.appendChild(box);
+  const img = box.querySelector('.sp-btn-img');
+  const pulse = img.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.25)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' });
+  const sink = () => { try { pulse.cancel(); } catch (e) {} img.style.transform = 'translateY(7%) scale(.94)'; img.style.filter = 'brightness(1.5) drop-shadow(0 0 22px #bae6fd)'; };
+  const release = () => { img.style.transform = ''; img.style.filter = ''; };
+  return { box, img, sink, release };
+}
+
+// PUSH：レムとエミリアのボタン。ボタンを押すと6000獲得（放置は7秒後に自動で押される）
+async function playPushPremium(token) {
+  const host = lcdFrame; if (!host) return;
+  const wrap = spLayer(host);
+  try {
+    await spDarkFreeze(wrap, token, { freeze: 1000 });
+    spSlamImage(wrap, host, 'sp_push.jpg', 'PUSH!!', { fit: 'contain', glow: '#7dd3fc' });
+    await wait(1500, token);
+    const b = spMakeButton(wrap, host, { label: 'PUSH', size: 0.42 });
+    b.box.animate([{ opacity: 0, transform: 'translateX(-50%) scale(.4)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,1.4,.3,1)', fill: 'forwards' });
+    try { StudioAudio.playPuchun(); } catch (e) {}
+    await new Promise((resolve, reject) => {
+      let done = false, tm = null;
+      const go = () => { if (done) return; done = true; clearTimeout(tm); if (token !== seqToken) reject('CANCELLED'); else resolve(); };
+      b.box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); go(); });
+      tm = setTimeout(go, 7000);
+    });
+    b.sink();
+    try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(false); FxCanvas.spawnRing('#7dd3fc', 420, 11); FxCanvas.burstRainbow(80); FxCanvas.burstGold(80); } catch (e) {}
+    const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;z-index:9;pointer-events:none;'; wrap.appendChild(fl);
+    fl.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });
+    spShake(host, 9);
+    await wait(1100, token);
+    await spFadeOut(wrap, token);
+  } finally { wrap.remove(); }
+}
+
+// ボタン長押し：1,500かと思わせて「長押し」→ボタンを長押しすると6000へ昇格（離しても負けではない／放置は自動で完了）
+async function playButtonHoldPremium(token) {
+  const host = lcdFrame; if (!host) return;
+  const wrap = spLayer(host, 58); wrap.style.background = 'radial-gradient(circle at 50% 40%,#3b2a0a,#0a0603 70%)';
+  try {
+    try { BgmEngine.cut(); } catch (e) {}
+    wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' });
+    // ①1500当選に見せる
+    const t = document.createElement('div');
+    t.style.cssText = `position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:900;font-size:${Math.round((host.offsetWidth || 320) * 0.085)}px;color:#fde68a;text-shadow:0 0 14px #f59e0b,0 2px 0 #78350f;z-index:3;line-height:1.35;`;
+    t.innerHTML = '鬼がかり 1,500 BONUS!!<div style="font-size:.5em;color:#fff;opacity:.9">払出 1,500個</div>';
+    wrap.appendChild(t);
+    try { StudioAudio.play1500Jackpot(true); } catch (e) {}
+    await wait(1300, token);
+    // ②「長押し」
+    try { StudioAudio.playPuchun(); } catch (e) {}
+    t.innerHTML = '<span style="font-size:1.25em;color:#fff;text-shadow:0 0 16px #38bdf8,0 0 30px #38bdf8">長 押 し !!</span><div style="font-size:.45em;color:#bae6fd">ボタンを押し続けろ</div>';
+    t.animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    spShake(host, 5);
+    const b = spMakeButton(wrap, host, { label: '', size: 0.5 });
+    b.box.style.bottom = '12%';
+    // ゲージ
+    const gw = Math.round((host.offsetWidth || 320) * 0.62);
+    const gauge = document.createElement('div');
+    gauge.style.cssText = `position:absolute;left:50%;bottom:5%;width:${gw}px;height:12px;transform:translateX(-50%);border:2px solid #fde68a;border-radius:8px;background:rgba(0,0,0,.6);z-index:6;overflow:hidden;`;
+    const bar = document.createElement('div'); bar.style.cssText = 'height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#fde68a,#f472b6);'; gauge.appendChild(bar); wrap.appendChild(gauge);
+    const NEED = 1300, IDLE = 5500;
+    await new Promise((resolve, reject) => {
+      let prog = 0, down = false, last = performance.now(), t0 = last, raf = 0, ended = false;
+      const tick = (now) => {
+        if (ended) return;
+        const dt = now - last; last = now;
+        if (token !== seqToken) { ended = true; reject('CANCELLED'); return; }
+        if (down) prog += dt; else prog = Math.max(0, prog - dt * 0.6);
+        if (now - t0 > IDLE && !down) prog = NEED;          // 放置は自動で完了
+        bar.style.width = Math.min(100, prog / NEED * 100) + '%';
+        if (down && Math.random() < 0.18) { try { host.style.transform = `translate(${(Math.random() - .5) * 4}px,${(Math.random() - .5) * 4}px)`; } catch (e) {} }
+        if (prog >= NEED) { ended = true; try { host.style.transform = ''; } catch (e) {} resolve(); return; }
+        raf = requestAnimationFrame(tick);
+      };
+      const dn = (ev) => { ev.preventDefault(); down = true; b.sink(); try { StudioAudio.playSoftHeartbeat(); } catch (e) {} };
+      const up = () => { down = false; b.release(); try { host.style.transform = ''; } catch (e) {} };
+      b.box.addEventListener('pointerdown', dn);
+      window.addEventListener('pointerup', up, { once: false }); window.addEventListener('pointercancel', up);
+      raf = requestAnimationFrame(tick);
+    });
+    // ③ 6000へ昇格
+    try { StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); FxCanvas.spawnRing('#fde68a', 420, 11); FxCanvas.burstRainbow(90); FxCanvas.burstGold(90); } catch (e) {}
+    const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;z-index:9;pointer-events:none;'; wrap.appendChild(fl);
+    fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: 'ease-out' });
+    t.innerHTML = '<span style="font-size:1.1em;background:linear-gradient(90deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;">超・鬼がかり<br>6,000 BONUS!!</span>';
+    t.animate([{ transform: 'scale(1.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+    b.box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); gauge.remove();
+    spShake(host, 9);
+    await wait(2300, token);
+    await spFadeOut(wrap, token);
+  } finally { try { host.style.transform = ''; } catch (e) {} wrap.remove(); }
+}
+
+// 最後のシ者（カヲル）：結果画面の「通常時へ戻る」→ 暗転 → 無音フリーズ → カヲル君出現（セリフは画像内）
+async function playKaworuSequence(token) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:2100;overflow:hidden;background:#000;opacity:0;';
+  document.body.appendChild(wrap);
+  try {
+    try { BgmEngine.cut(); } catch (e) {}
+    wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1800, fill: 'forwards', easing: 'ease-in' });
+    await wait(1900, token);                        // ゆっくり暗転
+    await wait(4200, token);                        // 無音のフリーズ（何も起きない）
+    try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
+    await wait(1400, token);                        // 心音ひとつ→間
+    const src = SpImg.get('kaworu.jpg');
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;';
+    stage.innerHTML = src ? `<div style="position:relative;width:min(100vw,calc(100dvh * 1200 / 896));aspect-ratio:1200/896;"><img src="${src}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;"><img class="kw-frame" src="frame_gold.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;filter:drop-shadow(0 0 10px rgba(253,224,71,.55));" onerror="this.remove()"></div>`
+      : `<div style="color:#e9d5ff;font-weight:900;font-size:7vw;text-align:center;text-shadow:0 0 20px #a78bfa;">助けが必要みたいだね</div>`;
+    const flash = document.createElement('div'); flash.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none;';
+    wrap.appendChild(stage); wrap.appendChild(flash);
+    try { StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); } catch (e) {}
+    // ゆっくり浮かび上がる（暗闇から少しずつ明るく）
+    stage.animate([{ opacity: 0, transform: 'scale(1.12)', filter: 'brightness(.3)' }, { opacity: 1, transform: 'scale(1.0)', filter: 'brightness(1)' }], { duration: 3600, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
+    flash.animate([{ opacity: .55 }, { opacity: 0 }], { duration: 1400, easing: 'ease-out' });
+    try { FxCanvas.spawnRing('#fde68a', 420, 12); FxCanvas.burstGold(80); } catch (e) {}
+    setTimeout(() => { try { StudioAudio.play6000Fanfare(true); FxCanvas.burstGold(90); FxCanvas.spawnRing('#fff7d1', 340, 9); } catch (e) {} }, 2600);
+    setTimeout(() => { try { FxCanvas.burstGold(70); } catch (e) {} }, 4200);
+    await wait(9000, token);                        // 余韻（じっくり見せる）
+    wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: 'forwards' });
+    await wait(1250, token);
+  } finally { wrap.remove(); }
 }
 
 // -------------------------------------------------------------------------
