@@ -445,6 +445,18 @@ const Records = (() => {
       wv: [a.wv0, a.wv1, a.wv2, a.wv3, a.wv4 || 0], maxHama: a.maxHama, n6000: a.n6000, prem: data.prem || {}, cw: (data.won.days || []).length, mw: (data.won.months || []).length };
   }
   const titleCount = () => achList(ownStat()).filter(x => x.ok).length;
+  // ★称号獲得の通知用：まだ通知していない「取得済み称号」を返す（通知済みは別キーで保存）。初回は今ある称号を通知済み扱いにして一気に出さない
+  const TSEEN = 'rezero-oni2:tseen';
+  function checkNewTitles() {
+    if (blocked()) return [];
+    let A; try { A = achList(ownStat()).filter(x => x.ok && x.g !== 'secret'); } catch (e) { return []; }
+    let seen = null; try { seen = JSON.parse(localStorage.getItem(TSEEN) || 'null'); } catch (e) { seen = null; }
+    if (!Array.isArray(seen)) { try { localStorage.setItem(TSEEN, JSON.stringify(A.map(x => x.id))); } catch (e) {} return []; }
+    const set = new Set(seen), nw = A.filter(x => !set.has(x.id));
+    if (!nw.length) return [];
+    nw.forEach(x => set.add(x.id)); try { localStorage.setItem(TSEEN, JSON.stringify([...set])); } catch (e) {}
+    return nw.map(x => ({ id: x.id, n: x.n, d: x.d, secret: !!x.secret, grp: x.grp }));
+  }
   const bestOf = (T, v) => { let r = null; T.forEach(([t, n], i) => { if (v >= t) r = { n, tier: i + 1 }; }); return r; };
   const plate = (g, tier, n) => `<span class="rec-ttl ${g === 'win' ? 'w' : g === 'lose' ? 'n' : g === 'secret' ? 'lock' : 'e'}${g === 'win' || g === 'lose' ? tier : ''}">${escapeHtml(n)}</span>`;
   const winPlate = (lp) => { const b = bestOf(WIN_T, num(lp)); return b ? plate('win', b.tier, b.n) : ''; };
@@ -1003,7 +1015,7 @@ const Records = (() => {
   }
   function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
-  return { setGuard: (fn) => { guard = fn; }, claimWins, notePremium, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
+  return { setGuard: (fn) => { guard = fn; }, claimWins, checkNewTitles, notePremium, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender,
     _data: () => data, _import: importText, _export: exportText };
 })();
