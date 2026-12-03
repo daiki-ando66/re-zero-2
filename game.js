@@ -489,19 +489,21 @@ function drawNormalSpin() {
       if (Math.random() < q) bareType = 'red';
     }
   }
+  if (TestMode.active && DevForce.fx && DevForce.fx.rainbow && hesoType === '3000_RUSH') bareType = 'rainbow';   // テスト専用
   return { isHit, hesoType, bareType };
 }
 
 function buildNormalScenario(res) {
   const { isHit, hesoType, bareType } = res;
   const is3000 = hesoType === '3000_RUSH';
+  const fx = (typeof TestMode !== 'undefined' && TestMode.active && DevForce.fx) || null; if (fx) DevForce.fx = null;   // テスト専用の演出強制（1回だけ）
   const ochiburu = is3000 && Math.random() < (state.custOchiburu ? 0.88 : 0.18);   // 通常の出現率を絞り済み（0.24→0.18）
   // 『鬼がかってますねSP』＝高信頼（当選の約98%）。当選時の約2%、ハズレ時はごく稀（プレミアUPは +0.6% 程度の上乗せ）
   //   ※復活演出としての特別感を保つため、通常時は控えめ（当選の約10%）。初当たり前のテンポを守るため通常時はごく稀（復活演出が主役）。演出の振り分けだけで、当落や出玉の内部確率には一切関与しない
   // 『鬼がかってますねSP』＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約2%のまま
-  const isPremier = !is3000 && hesoType === '1500_RUSH' && Math.random() < (0.0045 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));   // SP＝RUSH確定。6000獲得回数の約1%（初当たりの約0.45%）
+  const isPremier = (fx && fx.premier) ? true : !is3000 && hesoType === '1500_RUSH' && Math.random() < (0.0045 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));   // SP＝RUSH確定。6000獲得回数の約1%（初当たりの約0.45%）
   // コードだけの短いプレミア予告＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約1.0%（3種合計）
-  const shortPrem = (!is3000 && !isPremier && hesoType === '1500_RUSH' && Math.random() < (0.0134 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH)))   // プレミア予告＝RUSH確定。3種それぞれ6000獲得回数の約1%（初当たりの約0.45%ずつ）
+  const shortPrem = (fx && fx.short) ? fx.short : (!is3000 && !isPremier && hesoType === '1500_RUSH' && Math.random() < (0.0134 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH)))   // プレミア予告＝RUSH確定。3種それぞれ6000獲得回数の約1%（初当たりの約0.45%ずつ）
     ? ['goldRain', 'rainbowSweep', 'blueEyes'][Math.floor(Math.random() * 3)] : null;
   const tenpaiNum = is3000 ? 7
     : hesoType === '1500_RUSH' ? [1, 3, 5][Math.floor(Math.random() * 3)]
@@ -1222,20 +1224,17 @@ function spinRushOnce() {
     const r = Math.random();
     if (r < 0.006) teaser = 'ONI_CD_GAZE'; else if (r < 0.013) teaser = 'ONI_TENPAI_GAZE'; else if (r < 0.021) teaser = 'ONI_BLINK_GAZE';
   }
-  if (!teaser && Math.random() < 0.015) teaser = 'TRUST_GAZE';
+  if (!teaser && Math.random() < 0.001) teaser = 'TRUST_GAZE';
   return { type: 'MISS', teaser };
 }
 
+// 信頼度は「50%以上」だけ（1%・25%は廃止）。出したら一拍おいてから結果へ（当たりもハズレも同じ間）
+const TRUST_PAUSE = 1100;
 function pickTrustPercent({ isHit }) {
-  if (!isHit) {   // ハズレ時に出る信頼度（違和感演出）
-    const r = Math.random();
-    if (r < 0.55) return { txt: '1%', cls: 'border-slate-500 text-slate-300' };
-    if (r < 0.85) return { txt: '25%', cls: 'border-sky-400 text-sky-300' };
-    return { txt: '50%', cls: 'border-amber-400 text-amber-300' };
-  }
   const r = Math.random();
-  if (r < 0.45) return { txt: '99%!!', cls: 'border-amber-300 text-amber-200' };
-  if (r < 0.78) return { txt: '80%!', cls: 'border-rose-400 text-rose-200' };
+  if (!isHit) return r < 0.7 ? { txt: '50%', cls: 'border-amber-400 text-amber-300' } : { txt: '80%!', cls: 'border-rose-400 text-rose-200' };   // ハズレ時
+  if (r < 0.40) return { txt: '99%!!', cls: 'border-amber-300 text-amber-200' };
+  if (r < 0.75) return { txt: '80%!', cls: 'border-rose-400 text-rose-200' };
   return { txt: '50%', cls: 'border-amber-400 text-amber-300' };
 }
 // ★プレミア信頼度（6000濃厚）：6000当選ごとに 77% が約1%、6000% が約0.5%。出た時点で6000確定なので必ず6000
@@ -1245,6 +1244,18 @@ function pickPremiumTrust() {
   if (r < 0.015) return { txt: '77%!!', id: 't77' };
   return null;
 }
+async function showTrustBadge(txt, { prem = false, cls = '', tok } = {}) {
+  rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${txt}`;
+  rushTopBadge.className = prem
+    ? 'pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-4 py-1 rounded-full text-base font-black bg-black/95 border-2 border-yellow-200 shadow-lg pop-in whitespace-nowrap rainbow-grad-text'
+    : `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border shadow-lg pop-in whitespace-nowrap ${cls}`;
+  await wait(prem ? 900 : TRUST_PAUSE, tok);                       // 一拍の間
+  if (prem) {
+    try { StudioAudio.playPokyun(true); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
+    await wait(700, tok);
+  }
+  rushTopBadge.classList.add('hidden');
+}
 
 async function playRushTeaserAndResume(teaser, resumeAuto = false) {
   const tok = ++seqToken;
@@ -1252,9 +1263,7 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
   try {
     if (state.rushCustTrust && teaser === 'TRUST_GAZE') {
       const tr = pickTrustPercent({ isHit: false }); try { PlayLog.add('T', { v: tr.txt, hit: 0 }); } catch (e) {}
-      rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${tr.txt}`;
-      rushTopBadge.className = `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/90 border shadow-lg whitespace-nowrap ${tr.cls}`;
-      await wait(620, tok); rushTopBadge.classList.add('hidden');
+      await showTrustBadge(tr.txt, { cls: tr.cls, tok });
     } else if (teaser === 'BRAIN_HANDS_GAZE' || teaser === 'BRAIN_NOGA_GAZE') {
       await playBrainModeSequence({ isHit: false, is6000: false, bonusType: null, isHands: teaser === 'BRAIN_HANDS_GAZE', token: tok });
     } else if (teaser === 'ONI_CD_GAZE') {
@@ -1330,17 +1339,12 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     }
 
     const pTrust = is6000 ? pickPremiumTrust() : null;
-    if (pTrust) {   // プレミア信頼度：暗転→金の花火。出た時点で6000濃厚
+    if (pTrust) {   // プレミア信頼度：一拍おいて金の花火。出た時点で6000濃厚
       pmNote(pTrust.id); try { PlayLog.add('T', { v: pTrust.txt, hit: 1, prem: 1 }); } catch (e) {}
-      rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${pTrust.txt}`;
-      rushTopBadge.className = 'pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-4 py-1 rounded-full text-base font-black bg-black/95 border-2 border-yellow-200 shadow-lg pop-in whitespace-nowrap rainbow-grad-text';
-      try { StudioAudio.playPokyun(true); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
-      await wait(1300, tok); rushTopBadge.classList.add('hidden');
-    } else if (Math.random() < 0.10) {   // 通常の信頼度：当選時にたまに（違和感演出）
+      await showTrustBadge(pTrust.txt, { prem: true, tok });
+    } else if (Math.random() < 0.03) {   // 通常の信頼度（50%以上）：当選時にごくたまに
       const tr = pickTrustPercent({ isHit: true }); try { PlayLog.add('T', { v: tr.txt, hit: 1 }); } catch (e) {}
-      rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = `信頼度 ${tr.txt}`;
-      rushTopBadge.className = `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border shadow-lg pop-in whitespace-nowrap ${tr.cls}`;
-      await wait(500, tok);
+      await showTrustBadge(tr.txt, { cls: tr.cls, tok });
     }
 
     const iwakanChance = state.rushCustIwakan ? 0.68 : 0.24;
@@ -1433,7 +1437,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
   }
   stopAuto(); stopHandleHold(true);
   try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
-  if (ev.type === 'ST_END') { finishRush(ev.revival || null); return; }
+  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null });
 }
 
@@ -1697,8 +1701,8 @@ window.addEventListener('blur', endHandlePress);
 // =========================================================================
 const promoTestMenu = document.getElementById('promoTestMenu');
 
-const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null };
-function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; }
+const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null, fx: null };
+function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; DevForce.fx = null; }
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
@@ -1799,8 +1803,32 @@ settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal)
 document.getElementById('btnClosePromoMenu').addEventListener('click', () => promoTestMenu.classList.add('hidden'));
 document.getElementById('testPill').addEventListener('click', () => promoTestMenu.classList.toggle('hidden'));
 document.getElementById('btnOpenTestTools').addEventListener('click', () => { settingsModal.classList.add('hidden'); promoTestMenu.classList.remove('hidden'); });
-document.getElementById('btnToggleTestMode').addEventListener('click', () => {
+// ★テストモードのパスワード（0218）。一度解除したら、このページを開いている間は聞かない
+let testUnlocked = false;
+function askTestPass() {
+  return new Promise((resolve) => {
+    if (testUnlocked) return resolve(true);
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = '<div style="width:100%;max-width:300px;background:#12070a;border:2px solid #f59e0b;border-radius:16px;padding:16px;text-align:center;color:#fde68a;font-weight:900;">'
+      + '<div style="font-size:13px;margin-bottom:10px;">🧪 テストモード パスワード</div>'
+      + '<input id="tpIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="width:100%;padding:10px;border-radius:10px;background:#000;border:1px solid #92400e;color:#fff;text-align:center;font-size:20px;letter-spacing:.4em;">'
+      + '<div id="tpMsg" style="min-height:16px;font-size:10px;color:#fca5a5;margin-top:6px;"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;"><button id="tpNo" style="flex:1;padding:9px;border-radius:10px;background:#1f2937;color:#e5e7eb;border:1px solid #4b5563;font-size:12px;font-weight:900;">キャンセル</button>'
+      + '<button id="tpOk" style="flex:1;padding:9px;border-radius:10px;background:#b45309;color:#fff;border:1px solid #fcd34d;font-size:12px;font-weight:900;">OK</button></div></div>';
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('#tpIn'), msg = ov.querySelector('#tpMsg');
+    const done = (ok) => { ov.remove(); resolve(ok); };
+    const go = () => { if (inp.value === '0218') { testUnlocked = true; done(true); } else { msg.textContent = 'パスワードが違います'; inp.value = ''; inp.focus(); } };
+    ov.querySelector('#tpOk').addEventListener('click', go);
+    ov.querySelector('#tpNo').addEventListener('click', () => done(false));
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+  });
+}
+document.getElementById('btnToggleTestMode').addEventListener('click', async () => {
   if (TestMode.active) { TestMode.exit(); showToast('テストモードを終了しました（元の状態に戻りました）'); return; }
+  if (!(await askTestPass())) return;
   if (TestMode.enter()) { settingsModal.classList.add('hidden'); promoTestMenu.classList.remove('hidden'); showToast('🧪 テストモード開始：記録されません'); }
 });
 document.getElementById('btnDevExitTest').addEventListener('click', () => { TestMode.exit(); showToast('テストモードを終了しました（元の状態に戻りました）'); });
@@ -1836,7 +1864,7 @@ document.getElementById('btnDevInfRush').addEventListener('click', () => {
 // ★隠しコマンド用：RUSH突入→実際に6,000を獲得→（その直後に）ウェディング演出へ入るまでの本番どおりの流れを自動再生
 //   テストモードへ自動で入り（記録されない）、終了は画面上部の「TEST」から。メニューには一切表示しない。
 async function runRealFlowTest() {
-  if (!TestMode.active && !TestMode.enter()) return;
+  if (!TestMode.active) { if (!(await askTestPass())) return; if (!TestMode.enter()) return; }
   settingsModal.classList.add('hidden'); promoTestMenu.classList.add('hidden');
   devReturnToNormal();
   DevForce.cleanReserve = true; DevForce.nextRushHit = 'BONUS_6000'; DevForce.wedding = true;
@@ -1850,6 +1878,39 @@ async function runRealFlowTest() {
   handleRushEvent(spinRushOnce(), { fromAuto: false });    // 以降は本番と同じ：6,000獲得演出 → 加算 → ST開始 → 0.85秒後に暗転ウェディング
   handleLocked = false; handleActive = false;
 }
+
+
+// ★全演出チェック（テストモードのテストツール）
+document.querySelectorAll('[data-fx]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!devGuard()) return;
+    if (state.phase === 'ANIMATING' || state.phase === 'REACH') { showToast('演出中です。終わってから押してください'); return; }
+    const k = btn.dataset.fx;
+    if (k === 'sp' || k === 'gold' || k === 'rain' || k === 'blue') {
+      DevForce.fx = k === 'sp' ? { premier: true } : { short: { gold: 'goldRain', rain: 'rainbowSweep', blue: 'blueEyes' }[k] };
+      devForceInitialHit('1500R'); return;
+    }
+    if (k === 'rbow') { DevForce.fx = { rainbow: true }; devForceInitialHit('3000'); return; }
+    if (k === 'whale') { devForceInitialHit('3000'); return; }
+    if (/^w[0-3]$/.test(k)) { promoTestMenu.classList.add('hidden'); window.forceWedVariant = Number(k[1]); runRealFlowTest(); return; }
+    promoTestMenu.classList.add('hidden'); stopAuto();
+    const prev = state.phase, tok = ++seqToken;
+    state.phase = 'ANIMATING'; setControlMode('BUSY');
+    try {
+      if (k === 'exc') await playExcellentYokoku(tok);
+      else if (k === 't50') await showTrustBadge('50%', { cls: 'border-amber-400 text-amber-300', tok });
+      else if (k === 't80') await showTrustBadge('80%!', { cls: 'border-rose-400 text-rose-200', tok });
+      else if (k === 't99') await showTrustBadge('99%!!', { cls: 'border-amber-300 text-amber-200', tok });
+      else if (k === 't77') await showTrustBadge('77%!!', { prem: true, tok });
+      else if (k === 't6000') await showTrustBadge('6000%!!', { prem: true, tok });
+    } catch (e) {
+    } finally {
+      rushTopBadge.classList.add('hidden');
+      state.phase = prev; setControlMode(prev === 'RUSH' ? 'RUSH' : 'NORMAL');
+      if (prev === 'RUSH') { applyRushModeVisuals(); } else { BgmEngine.resume('normal'); }
+    }
+  });
+});
 
 let randomCrashIdx = 0, brainTestLvIdx = 0, vTestCycleIdx = 0, yakumonoTestIdx = 0;
 
