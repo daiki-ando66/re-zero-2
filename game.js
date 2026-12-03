@@ -2665,9 +2665,16 @@ window.addEventListener('resize', () => {
       #wedHole .wed-shell-portrait { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; aspect-ratio: auto !important; }
       #wedHole .wed-shell-landscape { max-width: 100% !important; max-height: 100% !important; }
       #wedHole .wed-shell-landscape img { max-height: 100% !important; }
+      /* 最後の12,000画面だけは元の虹枠（金縁と金背景は消え、画面いっぱいに広がる） */
+      #wedHole { transition: left .9s ease, top .9s ease, right .9s ease, bottom .9s ease, border-radius .9s ease; }
+      #wedStage.final #wedGoldFrame, #wedStage.final #wedGoldBg { opacity: 0 !important; transition: opacity .7s ease; }
+      #wedStage.final #wedHole { left: 4px; top: 4px; right: 4px; bottom: 4px; border-radius: 14px; }
+      .wed-final-rb { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .9s ease; padding: 4px; border-radius: 18px; background: linear-gradient(125deg, #fffbeb, #fef08a, #f472b6, #c084fc, #7dd3fc, #6ee7b7, #facc15, #fffbeb); background-size: 300% 300%; animation: wedRainbowBorderFlow 2.2s linear infinite; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+      .wed-final-glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .9s ease; border-radius: 18px; box-shadow: 0 0 28px rgba(254,240,138,0.85), 0 0 60px rgba(244,114,182,0.55), 0 0 90px rgba(125,211,252,0.45); }
+      #wedStage.final .wed-final-rb, #wedStage.final .wed-final-glow { opacity: 1; }
       .wed-sweep { position: absolute; inset: 0; z-index: 12; pointer-events: none; background: linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%); background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: screen; animation: wedSweep 1.6s ease-in-out .5s 1 forwards; }
       @keyframes wedSweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
-      .aya-main { position: absolute; left: 50%; top: 40%; width: 118%; transform: translate(-50%,-50%); animation: ayaPull 9s cubic-bezier(.2,.6,.2,1) forwards; }
+      .aya-main { position: absolute; left: 50%; top: 40%; width: 118%; max-width: none !important; transform: translate(-50%,-50%); animation: ayaPull 9s cubic-bezier(.2,.6,.2,1) forwards; }
       @keyframes ayaPull { from { transform: translate(-50%,-50%) scale(1.18); filter: brightness(1.4); } to { transform: translate(-50%,-50%) scale(1); filter: brightness(1); } }
       .aya-glow { position: absolute; left: -10%; right: -10%; top: 15%; height: 55%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(186,230,253,.55), transparent 70%); filter: blur(12px); animation: spHalo 2.6s ease-in-out infinite alternate; }
       .wed-shell-portrait { width: calc(100vw - 12px); height: calc(100dvh - 12px); max-width: 100vw; max-height: 100dvh; }
@@ -2796,6 +2803,7 @@ window.addEventListener('resize', () => {
           <div class="pointer-events-none absolute inset-0 z-[23]" style="box-shadow:inset 0 0 26px 6px rgba(80,50,5,.55)"></div>
         </div>
         <img id="wedGoldFrame" src="frame_gold_p.png" alt="" onerror="this.remove()">
+        <div class="wed-final-glow"></div><div class="wed-final-rb"></div>
       </div>
       <div id="wedTopUiHost" class="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center"></div>
       <div id="wedFlashHost" class="pointer-events-none absolute inset-0 z-[35]"></div>
@@ -2829,7 +2837,7 @@ window.addEventListener('resize', () => {
         topUiHost.innerHTML = '';
         // 月：同じ画像を大きくぼかして敷き、その上に縁を溶かした月の綾波。月光の後光・星の粒・ゆっくり引いていく
         crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
-            ${moon ? `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">` : ''}
+            ${moon ? `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;max-width:none;max-height:none;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">` : ''}
             <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.65),transparent 30%,transparent 62%,rgba(2,6,23,.85))"></div>
             <div class="aya-glow"></div>
             <div class="sp-sparkle" style="z-index:2"></div><div class="sp-sparkle b" style="z-index:2"></div>
@@ -2924,9 +2932,12 @@ window.addEventListener('resize', () => {
       StudioAudio.play6000Fanfare(true); WeddingAudio.playBell(1.0);
       setTimeout(() => WeddingAudio.playBell(1.25), 420); setTimeout(() => WeddingAudio.playBell(1.50), 860);
       const wedLogo = Assets.getLogo('wedding');
+      { const st = document.getElementById('wedStage'); if (st) st.classList.add('final'); }   // 最後の画面は元の虹枠に
+      const rbFrame = Assets.getPremiaFrame ? Assets.getPremiaFrame() : null;
+      const rbFrameHtml = rbFrame ? `<img src="${rbFrame}" class="pointer-events-none absolute inset-0 w-full h-full object-fill z-[16]" style="mix-blend-mode:screen;max-width:none;" alt="">` : '';
       crossfadeTo(`
         <div class="relative w-full h-full overlay-wedding flex flex-col items-center justify-center text-center p-4 overflow-hidden">
-          <div class="mystic-prism-rays rays-on"></div>${buildPremiaLayerHtml()}
+          <div class="mystic-prism-rays rays-on"></div>${rbFrameHtml}
           <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] text-rose-600 mb-2">PREMIUM WEDDING BONUS${vi !== 0 || brideImg ? ` ・ ${V.name}` : ''}</div>
           ${wedLogo ? `<div class="relative z-10 logo-alive-wrap"><div class="logo-alive-halo"></div><img src="${wedLogo}" class="logo-alive-img max-w-[94vw] sm:max-w-[580px] max-h-[48vh]" alt="WEDDING 12000"></div>` : `<div class="relative z-10 font-mincho text-4xl sm:text-6xl font-black text-rose-700 pop-in">WEDDING 12,000 BONUS!!</div>`}
           <div class="relative z-10 mt-4 text-sm sm:text-base font-black text-rose-900 bg-white/80 px-5 py-2 rounded-full border-2 border-amber-300 shadow-lg">鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!</div>
