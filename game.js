@@ -930,7 +930,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v9.27';
+const APP_VERSION = 'v9.29';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2742,6 +2742,9 @@ window.addEventListener('resize', () => {
       @media (min-width: 640px) { #wedStage { width: auto; height: 96vh; aspect-ratio: 9 / 17; } }
       #wedGoldBg, #wedGoldFrame { opacity: 0; transition: opacity .9s ease; }
       #wedStage.gf-on #wedGoldBg, #wedStage.gf-on #wedGoldFrame { opacity: 1; }
+      #wedStage .gfx { transition: opacity .9s ease; }
+      #wedStage.gf-on .gfx { opacity: 1 !important; }
+      #wedStage.final .gfx { opacity: 0 !important; }
       #wedGoldBg { z-index: 0; }
       #wedHole { position: absolute; left: 11.8%; top: 7.4%; right: 14.8%; bottom: 7.4%; z-index: 2; overflow: hidden; background: #0b0603; }
       #wedHole .wed-layer { position: absolute; inset: 0; }
@@ -2907,6 +2910,7 @@ window.addEventListener('resize', () => {
       <div id="wedTintHost" class="pointer-events-none absolute inset-0 z-[34]" style="background:${V.tint};mix-blend-mode:soft-light;opacity:0;transition:opacity 1.2s"></div>
     `;
     el.classList.remove('hidden');
+    try { spFrameFx(document.getElementById('wedStage'), 'frame_gold_p.png', 6, 16, { l: 12, t: 7.4, r: 15, b: 7.4 }); } catch (e) {}   // ★金縁に光が走る・星がきらめく
 
     const slots = [document.getElementById('wedSlot0'), document.getElementById('wedSlot1')];
     const ambientRays = document.getElementById('wedAmbientRays'), featherHost = document.getElementById('wedFeatherHost');

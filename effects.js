@@ -2364,7 +2364,20 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
   const sb = burst ? spSunburst(root, { speed: 12000, alpha: .2, z: 2 }) : null;
   const halo = spDiv(root, `position:absolute;left:10%;right:10%;top:15%;bottom:15%;z-index:3;border-radius:50%;background:radial-gradient(ellipse at center,${glow},transparent 70%);filter:blur(10px);animation:spHalo 1.4s ease-in-out infinite alternate;pointer-events:none;`);
   const main = spDiv(root, `position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:${pad};`);
-  if (src) main.innerHTML = `<img class="sp-feather" src="${src}" alt="" style="max-width:100%;max-height:100%;display:block;filter:drop-shadow(0 0 18px rgba(255,255,255,.35));">`;
+  if (src) {
+    // ★画像にもエフェクト：画像の上を光の筋が走り、画像のふちで星がきらめく（貼り付け感を消す）
+    const cs = getComputedStyle(main), mh = Math.max(80, main.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0));
+    main.innerHTML = `<div style="display:grid;place-items:center;max-width:100%;">
+        <img class="sp-feather" src="${src}" alt="" style="grid-area:1/1;max-width:100%;max-height:${Math.round(mh)}px;display:block;filter:drop-shadow(0 0 18px rgba(255,255,255,.35));">
+        <div class="gfx-sweep sp-feather" style="grid-area:1/1;position:relative;width:100%;height:100%;opacity:.5;"><i></i><i class="b"></i></div>
+        <div class="sp-imgstars" style="grid-area:1/1;position:relative;width:100%;height:100%;pointer-events:none;"></div></div>`;
+    const sh = main.querySelector('.sp-imgstars');
+    if (sh) for (let i = 0; i < 12; i++) {
+      const side = i % 4, r = Math.random() * 100, d = Math.random() * 9;
+      const x = side === 0 ? r : side === 1 ? r : side === 2 ? d : 100 - d, y = side === 0 ? d : side === 1 ? 100 - d : r;
+      spDiv(sh, `left:${x}%;top:${y}%;animation-delay:${(Math.random() * 2.2).toFixed(2)}s;animation-duration:${(1.7 + Math.random() * 1.5).toFixed(2)}s;`, 'gfx-star');
+    }
+  }
   else main.innerHTML = `<div style="font-weight:900;font-size:9vw;color:#fde68a;text-shadow:0 0 16px #f59e0b;text-align:center;">${fallbackText}</div>`;
   spDiv(root, 'z-index:5;', 'sp-sparkle'); spDiv(root, 'z-index:5;', 'sp-sparkle b');
   if (frame === 'rainbow') spRainbowFrame(root, 8);
@@ -2615,6 +2628,47 @@ async function spHoldChallenge(token) {
 
 // 最後のシ者（カヲル）：暗転→おめでとう（💍なし・無音）→（無音の間）→カヲル「助けが必要みたいだね」→次のカヲル「復活はいいね」(1文字ずつ)→そのまま6000ボーナス画面
 //   額縁型の金縁（画像は縁の内側にぴったり。重ならない）を画面に固定し、画像だけが切り替わる。演出中はずっと無音
+// ★金縁のエフェクト（貼り付け感を消す）：縁の金の部分だけを光が走る＋縁の上で星がきらめく＋外側の光の脈動
+//   動きはすべて「移動・拡大・透明度」だけ（軽い）。縁の画像そのものを型にして、光が金の部分にだけ乗る
+(function injectFrameFxCss() {
+  const st = document.createElement('style');
+  st.textContent = `
+  .gfx { position:absolute; inset:0; pointer-events:none; }
+  .gfx-sweep { position:absolute; inset:0; overflow:hidden; -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+  .gfx-sweep i { position:absolute; top:-20%; bottom:-20%; left:-60%; width:45%; background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,0) 20%,rgba(255,252,235,.95) 50%,rgba(255,255,255,0) 80%,transparent 100%); transform:skewX(-18deg); animation:gfxSweep 3.4s cubic-bezier(.4,0,.2,1) infinite; will-change:transform; }
+  .gfx-sweep i.b { width:22%; animation-delay:1.7s; opacity:.7; }
+  @keyframes gfxSweep { 0% { transform:translateX(0) skewX(-18deg); } 55%,100% { transform:translateX(420%) skewX(-18deg); } }
+  .gfx-star { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; opacity:0; will-change:transform,opacity;
+    background: radial-gradient(circle,#fff 0 10%,rgba(255,244,200,.9) 16%,rgba(253,224,71,.35) 30%,transparent 48%),
+      linear-gradient(0deg,transparent 47%,rgba(255,255,255,.95) 50%,transparent 53%), linear-gradient(90deg,transparent 47%,rgba(255,255,255,.95) 50%,transparent 53%);
+    animation: gfxTwinkle 2.2s ease-in-out infinite; }
+  @keyframes gfxTwinkle { 0%,100% { opacity:0; transform:scale(.2) rotate(0deg); } 45% { opacity:1; transform:scale(1.15) rotate(45deg); } 60% { opacity:.85; transform:scale(.9) rotate(60deg); } }
+  .gfx-glow { position:absolute; inset:-3%; border-radius:6px; box-shadow:0 0 26px 6px rgba(253,224,71,.55), 0 0 60px 12px rgba(245,158,11,.35); animation:gfxGlow 2.4s ease-in-out infinite alternate; }
+  @keyframes gfxGlow { from { opacity:.45; } to { opacity:1; } }
+  /* 金のセリフ（縁と同じ金属っぽい金） */
+  .gold-line { font-family:"Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif; font-weight:800; letter-spacing:.14em; line-height:1.5; white-space:nowrap;
+    background: linear-gradient(180deg,#fffbe6 0%,#ffe9a8 22%,#f6c945 40%,#b07a12 52%,#ffe48a 64%,#e2a93a 82%,#8a5608 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:.6px rgba(70,38,0,.85);
+    filter: drop-shadow(0 2px 0 #2a1500) drop-shadow(0 0 6px rgba(255,214,90,.55)) drop-shadow(0 0 16px rgba(245,158,11,.35)); }
+  `;
+  document.head.appendChild(st);
+})();
+function spFrameFx(parent, frameSrc, z = 6, stars = 12, holeIns = null) {
+  const root = spDiv(parent, `z-index:${z};opacity:0;`, 'gfx');
+  const glow = spDiv(root, 'z-index:-1;', 'gfx-glow');
+  const sw = spDiv(root, `-webkit-mask-image:url(${frameSrc});mask-image:url(${frameSrc});`, 'gfx-sweep');
+  sw.innerHTML = '<i></i><i class="b"></i>';
+  const H = holeIns || { l: 9, t: 16, r: 15, b: 16 };
+  for (let i = 0; i < stars; i++) {   // 縁の帯の上（穴の外）にランダムに星
+    let x, y; const side = i % 4;
+    if (side === 0) { x = Math.random() * 100; y = Math.random() * H.t; }
+    else if (side === 1) { x = Math.random() * 100; y = 100 - Math.random() * H.b; }
+    else if (side === 2) { x = Math.random() * H.l; y = Math.random() * 100; }
+    else { x = 100 - Math.random() * H.r; y = Math.random() * 100; }
+    const s = spDiv(root, `left:${x}%;top:${y}%;animation-delay:${(Math.random() * 2.2).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.4).toFixed(2)}s;transform:scale(${(0.6 + Math.random() * 0.8).toFixed(2)});`, 'gfx-star');
+  }
+  return root;
+}
 const KW_HOLE = { l: 8.6, t: 16.0, r: 14.8, b: 15.6 };   // frame_gold.png の内側（%）
 // 最後のシ者（カヲル）：暗転→おめでとう（💍なし・無音）→（無音の間）
 //   →① プラグスーツのカヲル君（暗闇からとてもゆっくり浮かび上がる）「助けが必要みたいだね」
@@ -2651,16 +2705,21 @@ async function playKaworuSequence(token) {
     frame.src = 'frame_gold.png'; frame.alt = ''; frame.onerror = () => frame.remove();
     frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:5;opacity:0;';
     box.appendChild(frame);
-    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3.5dvh;min-height:11dvh;padding:0 3vw;text-align:center;white-space:nowrap;font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:900;font-size:min(6.6vw,36px);letter-spacing:.14em;line-height:1.5;background:linear-gradient(180deg,#fffbeb 0%,#fde68a 38%,#d97706 58%,#fef3c7 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3b1d02) drop-shadow(0 0 10px rgba(251,191,36,.55));');
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3.5dvh;min-height:11dvh;padding:0 3vw;text-align:center;font-size:min(7.2vw,38px);', 'gold-line');
     const fit = () => { cap.style.fontSize = ''; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
     const say = async (t, ms) => { cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
-    // ① 1枚目：とてもゆっくり（暗闇に輪郭がうっすら→少しずつ明るく）。縁・背景も一緒に浮かび上がる
+    const ffx = spFrameFx(box, 'frame_gold.png', 6, 12, KW_HOLE);
+    // ① 1枚目：カヲル君だけが暗闇からとてもゆっくり浮かび上がる（縁はまだ無い）
     const SLOW = 7600, ease = 'cubic-bezier(.45,0,.25,1)';
     ims[0].style.opacity = '1';
-    ims[0].firstChild && ims[0].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 6000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+    ims[0].firstChild && ims[0].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 8000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
     shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
-    [frame, gold, bgs[0], dim, spk].forEach((el, i) => el && el.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: i === 1 ? .85 : 1 }], { duration: SLOW, easing: ease, fill: 'forwards' }));
-    await wait(SLOW + 900, token);
+    await wait(SLOW + 700, token);
+    // ② 姿がはっきりしてから、金縁・金の背景・周りのぼかしが後からふわっと（縁に光が走り、星がきらめく）
+    const FIN = 1900;
+    [frame, gold, bgs[0], dim, spk, ffx].forEach((el, i) => el && el.animate([{ opacity: 0 }, { opacity: i === 1 ? .85 : 1 }], { duration: FIN, easing: 'ease-out', fill: 'forwards' }));
+    frame.animate([{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: FIN + 600, easing: 'ease-out' });
+    await wait(FIN + 900, token);
     await say('助けが必要みたいだね', 210);
     await wait(3200, token);
     // ②③ 画像の入れ替わり（縁は動かない）。背景のぼかしも一緒に入れ替わる
