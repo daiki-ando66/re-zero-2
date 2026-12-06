@@ -565,7 +565,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.25</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.27</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -592,66 +592,74 @@
         <span class="text-[11px] font-black text-emerald-300">🧪 テストツール（記録されません）</span>
         <button id="btnClosePromoMenu" class="text-[10px] text-emerald-100/80 px-2 py-0.5 rounded bg-black/50 border border-emerald-800/60">閉じる</button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-        <button id="btnDevToNormal" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-700 to-slate-800 border border-slate-300/70 text-white active:scale-95 transition">🏠 即通常へ</button>
-        <button id="btnDevInstantRush" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-emerald-700 to-teal-700 border border-emerald-300/80 text-white active:scale-95 transition">🚀 即RUSH突入</button>
-        <button id="btnDevInfRush" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-emerald-500/60 text-emerald-300 active:scale-95 transition">♾️ 無限ST: OFF</button>
-        <button id="btnDevHit1500R" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-rose-700 border border-amber-300/80 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">RUSH突入</span></button>
-        <button id="btnDevHit1500N" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-800 to-stone-700 border border-amber-300/60 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">通常（RUSHなし）</span></button>
-        <button id="btnDevHit3000" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-indigo-800 border border-sky-200/80 text-white active:scale-95 transition">🐋 即初当たり 3,000<br><span class="text-[9px] font-bold opacity-80">白鯨直行</span></button>
-        <button data-test="yakumonoDrop" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-500 via-rose-600 to-purple-700 border border-yellow-200 text-white active:scale-95 transition">✨ ロゴ役物落下 (赤/金/虹)</button>
-        <button data-test="restartRip" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-800 to-amber-700 border border-yellow-200/80 text-white active:scale-95 transition">⚔️ Re:Start引き裂き</button>
-        <button data-test="vstockCycle" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-rose-700 border border-amber-200/80 text-white active:scale-95 transition">⚡ V-STOCK (青300/赤1500)</button>
-        <button data-test="freeze3s" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-900 to-rose-900 border border-amber-300/70 text-amber-100 active:scale-95 transition">💀 液晶暗転→鬼がかってますね</button>
-        <button data-test="countup6000" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-600 via-rose-600 to-fuchsia-700 border border-yellow-200/80 text-white active:scale-95 transition">📈 出玉カウントアップ6,000</button>
-        <button data-test="brain4" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-800 via-fuchsia-800 to-rose-900 border border-fuchsia-300/80 text-fuchsia-100 active:scale-95 transition">🧠 脳が震える4層＆震えるロゴ</button>
-        <button data-test="remLamp" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-800 via-blue-800 to-fuchsia-900 border border-sky-300/80 text-sky-100 active:scale-95 transition">💙 レム入賞先バレ→当該覚醒</button>
-        <button data-test="oniApproach" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-red-800 border border-amber-300/80 text-amber-100 active:scale-95 transition">🔥 7テンパイ→鬼レム6,000</button>
-        <button data-test="zeroAlign" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-yellow-600 to-amber-800 border border-yellow-200/80 text-white active:scale-95 transition">0️⃣ 0揃い違和感→6,000</button>
-        <button data-test="glassFail" class="promo-test-item py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-500 text-slate-200 active:scale-95 transition">💥 ハズレ画面割れテスト</button>
-        <button data-test="revivalResult" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 to-purple-900 border border-fuchsia-400/70 text-fuchsia-100 active:scale-95 transition">⏪ リザルト死に戻り強制復活</button>
-        <button data-test="randomCrash" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-900 to-rose-950 border border-amber-400/70 text-amber-200 active:scale-95 transition">⚔️ 一刀両断 / 粉砕 / ボタン昇格</button>
-      </div>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2" open>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🧰 基本</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button id="btnDevToNormal" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-700 to-slate-800 border border-slate-300/70 text-white active:scale-95 transition">🏠 即通常へ</button>
+          <button id="btnDevInstantRush" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-emerald-700 to-teal-700 border border-emerald-300/80 text-white active:scale-95 transition">🚀 即RUSH突入</button>
+          <button id="btnDevInfRush" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-emerald-500/60 text-emerald-300 active:scale-95 transition">♾️ 無限ST: OFF</button>
+          <button id="btnDevHit1500R" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-rose-700 border border-amber-300/80 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">RUSH突入</span></button>
+          <button id="btnDevHit1500N" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-800 to-stone-700 border border-amber-300/60 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">通常（RUSHなし）</span></button>
+          <button id="btnDevHit3000" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-indigo-800 border border-sky-200/80 text-white active:scale-95 transition">🐋 即初当たり 3,000<br><span class="text-[9px] font-bold opacity-80">白鯨直行</span></button>
+        </div>
+      </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎬 全演出チェック（タップで開く）</summary>
-        <div class="mt-2 space-y-1.5">
-          <div class="text-[10px] font-black text-amber-200">通常時（初当たり演出を強制）</div>
-          <div class="grid grid-cols-3 gap-1 text-[10px]">
-            <button data-fx="sp" class="py-1.5 rounded-lg font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
-            <button data-fx="rbow" class="py-1.5 rounded-lg font-black bg-slate-800 border border-pink-300/60 text-pink-100 active:scale-95">虹バレ</button>
-            <button data-fx="whale" class="py-1.5 rounded-lg font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">白鯨(3000)</button>
-          </div>
-          <div class="text-[10px] font-black text-amber-200">RUSH中の演出</div>
-          <div class="grid grid-cols-3 gap-1 text-[10px]">
-            <button data-fx="exc" class="py-1.5 rounded-lg font-black bg-yellow-700/70 border border-yellow-200/70 text-white active:scale-95">Excellent</button>
-            <button data-fx="t50" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
-            <button data-fx="t80" class="py-1.5 rounded-lg font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
-            <button data-fx="t99" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
-            <button data-fx="t77" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
-            <button data-fx="t6000" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
-          </div>
-          <div class="text-[10px] font-black text-amber-200">超プレミア（RUSH突入→6000当選→演出→6000獲得）</div>
-          <div class="grid grid-cols-3 gap-1 text-[10px]">
-            <button data-fx="rainrem" class="py-1.5 rounded-lg font-black bg-fuchsia-900/70 border border-pink-200/70 text-white active:scale-95">虹レム</button>
-            <button data-fx="push" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-200/70 text-white active:scale-95">PUSH(ボタン)</button>
-            <button data-fx="hikkome" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-cyan-200/70 text-white active:scale-95">引っ込められません</button>
-            <button data-fx="hold" class="py-1.5 rounded-lg font-black bg-amber-900/70 border border-amber-200/70 text-white active:scale-95">ボタン長押し</button>
-            <button data-fx="kaworu" class="col-span-2 py-1.5 rounded-lg font-black bg-gradient-to-r from-slate-800 via-violet-900 to-slate-800 border border-violet-300/80 text-violet-100 active:scale-95">最後のシ者（ラスト10から）</button>
-          </div>
-          <div class="text-[10px] font-black text-amber-200">称号獲得の表示（見本）</div>
-          <div class="grid grid-cols-2 gap-1 text-[10px]">
-            <button data-fx="ttl1" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">1つずつ（通常＋隠し）</button>
-            <button data-fx="ttl3" class="py-1.5 rounded-lg font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">まとめて（4つ）</button>
-          </div>
-          <div class="text-[10px] font-black text-amber-200">ウェディング（6000獲得→暗転）</div>
-          <div class="grid grid-cols-5 gap-1 text-[10px]">
-            <button data-fx="w0" class="py-1.5 rounded-lg font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青</button>
-            <button data-fx="w1" class="py-1.5 rounded-lg font-black bg-rose-900/70 border border-rose-300/60 text-rose-100 active:scale-95">赤</button>
-            <button data-fx="w2" class="py-1.5 rounded-lg font-black bg-purple-900/70 border border-purple-300/60 text-purple-100 active:scale-95">紫</button>
-            <button data-fx="w3" class="py-1.5 rounded-lg font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">脳震え</button>
-            <button data-fx="w4" class="py-1.5 rounded-lg font-black bg-slate-800 border border-sky-200/70 text-sky-100 active:scale-95">綾波</button>
-          </div>
-          <p class="text-[9px] text-emerald-100/60">※上の既存ボタン（ロゴ落下・V-STOCK・フリーズ・脳・レム等）と合わせて全演出を確認できます。</p>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎰 通常時の演出（タップで開く）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="sp" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
+          <button data-fx="rbow" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-300/60 text-pink-100 active:scale-95">虹バレ</button>
+          <button data-fx="whale" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">白鯨(3000)</button>
+          <button data-test="yakumonoDrop" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-500 via-rose-600 to-purple-700 border border-yellow-200 text-white active:scale-95 transition">✨ ロゴ役物落下 (赤/金/虹)</button>
+          <button data-test="oniApproach" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-red-800 border border-amber-300/80 text-amber-100 active:scale-95 transition">🔥 7テンパイ→鬼レム6,000</button>
+          <button data-test="zeroAlign" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-yellow-600 to-amber-800 border border-yellow-200/80 text-white active:scale-95 transition">0️⃣ 0揃い違和感→6,000</button>
+          <button data-test="freeze3s" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-900 to-rose-900 border border-amber-300/70 text-amber-100 active:scale-95 transition">💀 液晶暗転→鬼がかってますね</button>
+          <button data-test="glassFail" class="promo-test-item py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-500 text-slate-200 active:scale-95 transition">💥 ハズレ画面割れテスト</button>
+          <button data-test="remLamp" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-800 via-blue-800 to-fuchsia-900 border border-sky-300/80 text-sky-100 active:scale-95 transition">💙 レム入賞先バレ→当該覚醒</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">⚔️ RUSH中の演出（タップで開く）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-test="vstockCycle" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-rose-700 border border-amber-200/80 text-white active:scale-95 transition">⚡ V-STOCK (青300/赤1500)</button>
+          <button data-test="countup6000" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-600 via-rose-600 to-fuchsia-700 border border-yellow-200/80 text-white active:scale-95 transition">📈 出玉カウントアップ6,000</button>
+          <button data-test="brain4" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-800 via-fuchsia-800 to-rose-900 border border-fuchsia-300/80 text-fuchsia-100 active:scale-95 transition">🧠 脳が震える4層＆震えるロゴ</button>
+          <button data-test="restartRip" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-800 to-amber-700 border border-yellow-200/80 text-white active:scale-95 transition">⚔️ Re:Start引き裂き</button>
+          <button data-test="randomCrash" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-900 to-rose-950 border border-amber-400/70 text-amber-200 active:scale-95 transition">⚔️ 一刀両断 / 粉砕 / ボタン昇格</button>
+          <button data-test="revivalResult" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 to-purple-900 border border-fuchsia-400/70 text-fuchsia-100 active:scale-95 transition">⏪ リザルト死に戻り強制復活</button>
+          <button data-fx="t50" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
+          <button data-fx="t80" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
+          <button data-fx="t99" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🌈 プレミア・超プレミア（タップで開く）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="exc" class="py-2 px-2 rounded-xl font-black bg-yellow-700/70 border border-yellow-200/70 text-white active:scale-95">Excellent</button>
+          <button data-fx="t77" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
+          <button data-fx="t6000" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
+          <button data-fx="rainrem" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-pink-200/70 text-white active:scale-95">虹レム</button>
+          <button data-fx="push" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-sky-200/70 text-white active:scale-95">PUSH(ボタン)</button>
+          <button data-fx="hikkome" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-cyan-200/70 text-white active:scale-95">引っ込められません</button>
+          <button data-fx="hold" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-200/70 text-white active:scale-95">ボタン長押し</button>
+          <button data-fx="kaworu" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 via-violet-900 to-slate-800 border border-violet-300/80 text-violet-100 active:scale-95">最後のシ者（ラスト10から）</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💍 ウェディング（6000獲得→暗転）</summary>
+        <div class="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[11px]">
+          <button data-fx="w0" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青</button>
+          <button data-fx="w1" class="py-2 px-2 rounded-xl font-black bg-rose-900/70 border border-rose-300/60 text-rose-100 active:scale-95">赤</button>
+          <button data-fx="w2" class="py-2 px-2 rounded-xl font-black bg-purple-900/70 border border-purple-300/60 text-purple-100 active:scale-95">紫</button>
+          <button data-fx="w3" class="py-2 px-2 rounded-xl font-black bg-yellow-900/70 border border-yellow-300/60 text-yellow-100 active:scale-95">脳震え</button>
+          <button data-fx="w4" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-200/70 text-sky-100 active:scale-95">綾波</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎖 称号・表示（タップで開く）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="ttl1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">1つずつ（通常＋隠し）</button>
+          <button data-fx="ttl3" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">まとめて（4つ）</button>
+          <button data-fx="lite" id="btnLiteToggle" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-emerald-300/70 text-emerald-100 active:scale-95">表示：軽量版</button>
         </div>
       </details>
       <button id="btnDevExitTest" class="w-full py-2.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-200/80 text-white shadow active:scale-95 transition">🧪 テストを終了して元の状態に戻す</button>
@@ -759,6 +767,8 @@
             <div class="text-[11px] font-black text-sky-300">📤 分析用データの書き出し（AIに送って分析）</div>
             <p class="text-[10px] leading-relaxed text-sky-100/75">初当たり・RUSH中の当選・残保留・ウェディング・プレミア演出などを1件ずつ記録したJSONファイルを書き出します。理論値との比較つき。ファイルをそのままAIに渡してください。</p>
             <div id="alogCounts" class="text-[10px] font-black text-sky-200">実戦ログ 0件</div>
+            <div class="flex items-center gap-1.5"><span class="text-[10px] font-black text-sky-200">書き出す範囲</span>
+              <select id="alogRange" class="flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-100 border border-slate-600"><option value="1">今日</option><option value="7" selected>7日</option><option value="30">30日</option><option value="0">全部（最大90日）</option></select></div>
             <div class="grid grid-cols-2 gap-1.5">
               <button id="btnAlogReal" class="py-2 rounded-lg text-[10px] font-black bg-sky-800/80 text-white border border-sky-300/60 active:scale-95">📄 実戦ログを書き出す</button>
               <button id="btnAlogRealShare" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-sky-200 border border-sky-600/70 active:scale-95">📲 共有で送る</button>
@@ -789,7 +799,6 @@
       </div>
       <div class="flex gap-1.5">
         <button data-dtab="stats" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow">📈 データ</button>
-        <button data-dtab="history" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">📜 履歴</button>
         <button data-dtab="life" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">💰 通算</button>
         <button data-dtab="records" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏆 記録</button>
         <button data-dtab="sim" class="data-tab hidden flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🚀 100回</button>
@@ -810,9 +819,9 @@
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">収支（換金）</div><div id="dtBalance" class="text-sm font-black text-white mt-0.5 num-fixed">+0円</div></div>
         </div>
         <p class="text-[10px] text-slate-500 leading-relaxed">※差玉グラフは遊技画面の一番下にあります。「リセット」で実戦データは初期化されます。</p>
-      </div>
-
-      <div id="dataPane-history" class="data-pane hidden">
+        <details id="histDetails" class="rounded-xl bg-black/40 border border-amber-900/60 p-2">
+          <summary class="cursor-pointer text-[11px] font-black text-amber-300 list-none">📜 実戦履歴ログ（タップで開く）</summary>
+          <div class="mt-2">
         <div class="flex items-center justify-between mb-1.5"><h2 class="text-xs font-black text-amber-300">📜 実戦履歴ログ</h2><span class="text-[10px] text-amber-200/70">最新が上・直近50件</span></div>
         <div class="overflow-x-auto max-h-[62vh] overflow-y-auto">
           <table class="w-full text-left text-[11px]">
@@ -824,6 +833,8 @@
             </tbody>
           </table>
         </div>
+                </div>
+        </details>
       </div>
 
       <div id="dataPane-life" class="data-pane hidden space-y-2.5"><div id="lifeRoot" class="space-y-2.5"></div></div>
@@ -1165,8 +1176,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=108"></script>
-  <script src="records.js?v=106"></script>
-  <script src="game.js?v=117"></script>
+  <script src="effects.js?v=109"></script>
+  <script src="records.js?v=108"></script>
+  <script src="game.js?v=118"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ const SPEC = {
   WEDDING_WINDOW: 10,   // ウェディング判定窓：6000獲得直後だけ10保留連分を判定（残保留4個＋先の6回転）
   WEDDING_WINDOW_SIM: 10,
   KAWORU_LAST: 10,      // 最後のシ者：ST残り10回転以内の6000で発動
-  KAWORU_DISP: 30000,   // 最後のシ者：RUSH累計払出がこの値以上で発動
+  KAWORU_DISP: 25000,   // 最後のシ者：RUSH累計払出がこの値以上で発動（RUSHあたり約1/530）
   ST_DENSA: 140,
   ST_PROB: 1 / 99.9,
   HORYUREN_NOTICE_RATE: 0.48,
@@ -417,7 +417,7 @@ setInterval(() => { try { lifeSync(); } catch (e) {} }, 1000);
 window.addEventListener('pagehide', (ev) => {   // RUSH途中で閉じた／再読み込みした場合も、そこまでの結果をRUSH記録として残す
   try {
     if (ev.persisted || !state.rushOpen || TestMode.active || infiniteRushMode || !(state.rushDisp > 0)) return;
-    Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin });
+    Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [] });
     state.rushOpen = false; lifeSync(); if (Records.flushNow) Records.flushNow();
   } catch (e) {}
 });   // 画面が裏に回っても日付をまたぐ記録がずれないよう、描画に頼らず定期的に確定
@@ -461,11 +461,12 @@ function renderHistoryTable() {
     </tr>
   `).join('');
 }
+const histOpen = () => { const d = document.getElementById('histDetails'); return !!(d && d.open); };   // 実戦履歴ログは「データ」タブの中で開いている時だけ描画
 function addLog(spinTxt, tag, tagCls, detail, resTxt, resCls) {
   if (TestMode.active) return;                          // テストモード中は履歴にも残さない
   state.history.unshift({ spinTxt, tag, tagCls, detail, resTxt, resCls });
   if (state.history.length > 50) state.history.pop();
-  if (DataPanel.isOpen('history') && !logRenderQueued) {   // 台データ「履歴」を開いている時だけ描画（軽量化）
+  if (DataPanel.isOpen('stats') && histOpen() && !logRenderQueued) {   // 台データ「履歴」を開いている時だけ描画（軽量化）
     logRenderQueued = true;
     requestAnimationFrame(renderHistoryTable);
   }
@@ -929,24 +930,81 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
+const APP_VERSION = 'v9.27';
 const PlayLog = (() => {
-  const KEY = 'rezero-oni2:playlog', CAP = 6000;
-  let real = { since: Date.now(), ev: [] }, test = [], timer = null;
-  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && Array.isArray(j.ev)) real = j; } catch (e) {}
-  const save = () => {
-    timer = null;
-    try { localStorage.setItem(KEY, JSON.stringify(real)); }
-    catch (e) { try { real.ev = real.ev.slice(-Math.floor(CAP / 2)); localStorage.setItem(KEY, JSON.stringify(real)); } catch (e2) {} }
-  };
+  // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
+  const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
+  let test = [], timer = null, pending = [], nReal = 0, idb = null, mem = [], days = {}, daysDirty = false;
+  let since = +(localStorage.getItem(SKEY) || 0) || Date.now(); try { localStorage.setItem(SKEY, String(since)); } catch (e) {}
+  try { days = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { days = {}; }
+  const jk = (t) => { const d = new Date(t + 9 * 3600e3); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); };
+  // 日ごとの集計（列は records.js の PS_COLS と同じ順）
+  function sumAdd(e) {
+    if (!e || !e.t) return;
+    const k = jk(e.t), a = days[k] || (days[k] = new Array(NCOL).fill(0)); while (a.length < NCOL) a.push(0);
+    if (e.k === 'N') { const g = e.gap | 0; a[0]++; a[1] += g; if (e.h === '3000_RUSH') a[2]++; else if (e.h === '1500_RUSH') a[3]++; else a[4]++; if (g > 500) a[14]++; if (g > 1000) a[15]++; if (g > 1500) a[16]++; if (g > 2000) a[17]++; if (g > a[18]) a[18] = g; }
+    else if (e.k === 'R' || e.k === 'I') { const b = e.bt; if (b === 'BONUS_6000') a[5]++; else if (b === 'BONUS_1500') a[6]++; else if (b === 'BONUS_300') a[7]++; else a[8]++; }
+    else if (e.k === 'W') { a[5]++; a[13]++; }
+    else if (e.k === 'E') a[9]++;
+    else if (e.k === 'F') { a[10]++; a[11] += (e.ch | 0); }
+    else if (e.k === 'RS' && e.prev === 'BONUS_6000') a[12]++;
+    daysDirty = true;
+  }
+  function saveDays() { if (!daysDirty) return; daysDirty = false; try { const ks = Object.keys(days).sort(); while (ks.length > 3000) delete days[ks.shift()]; localStorage.setItem(DKEY, JSON.stringify(days)); } catch (e) {} }
+  const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  function openDb() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('rezero-oni2-playlog', 1);
+        r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('ev')) db.createObjectStore('ev', { autoIncrement: true }).createIndex('t', 't'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  function putMany(arr) {
+    return new Promise((res, rej) => {
+      if (!idb || !arr.length) return res();
+      try { const tx = idb.transaction('ev', 'readwrite'), st = tx.objectStore('ev'); arr.forEach(e => st.add(e)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); } catch (e) { rej(e); }
+    });
+  }
+  async function getFrom(t0) {
+    if (!idb) return mem.filter(e => e.t >= t0);
+    try { return await req(idb.transaction('ev').objectStore('ev').index('t').getAll(IDBKeyRange.lowerBound(t0))); } catch (e) { return []; }
+  }
+  function prune() {
+    if (!idb) return;
+    try { const tx = idb.transaction('ev', 'readwrite'); const cur = tx.objectStore('ev').index('t').openCursor(IDBKeyRange.upperBound(Date.now() - KEEP_MS)); cur.onsuccess = () => { const c = cur.result; if (c) { c.delete(); c.continue(); } }; } catch (e) {}
+  }
+  const ready = openDb().then(async db => {
+    idb = db;
+    let old = null; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    const oldEv = (old && Array.isArray(old.ev)) ? old.ev : [];
+    if (old && old.since) { since = Math.min(since, old.since); try { localStorage.setItem(SKEY, String(since)); } catch (e) {} }
+    if (!localStorage.getItem(DKEY + ':mig')) { oldEv.forEach(sumAdd); saveDays(); try { localStorage.setItem(DKEY + ':mig', '1'); } catch (e) {} }   // 今までのログも日ごとの集計に反映
+    if (!idb) { mem = oldEv.slice(-FB_CAP); nReal = mem.length; return; }
+    if (oldEv.length) { try { await putMany(oldEv); localStorage.removeItem(KEY); } catch (e) {} }   // 今までのログを引き継ぐ
+    prune();
+    try { nReal = await req(idb.transaction('ev').objectStore('ev').count()); } catch (e) {}
+  });
   const isTest = () => (typeof TestMode !== 'undefined' && TestMode.active) || infiniteRushMode;
+  function flushPend() {
+    timer = null;
+    const batch = pending.splice(0);
+    if (batch.length) {
+      if (idb) putMany(batch).catch(() => {});
+      else { mem.push(...batch); if (mem.length > FB_CAP) mem.splice(0, mem.length - FB_CAP); try { localStorage.setItem(KEY, JSON.stringify({ since, ev: mem })); } catch (e) {} }
+    }
+    saveDays();
+  }
   function add(k, o) {
     const e = Object.assign({ k, t: Date.now() }, o || {});
     if (isTest()) { test.push(e); if (test.length > 20000) test.splice(0, 2000); return; }
-    real.ev.push(e); if (real.ev.length > CAP) real.ev.splice(0, real.ev.length - CAP);
-    if (!timer) timer = setTimeout(save, 3000);
+    sumAdd(e); pending.push(e); nReal++;
+    if (!timer) timer = setTimeout(() => ready.then(flushPend), 5000);
   }
-  window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); save(); } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); save(); } });
+  window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); flushPend(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); flushPend(); } });
+  const dayStr = (k) => days[k] ? days[k].slice(0, NCOL).map(x => Math.max(0, Math.round(x)) || 0).join(',') : '';
 
   // 高速シミュレーション（演出なし）。実機どおり：残保留4個→ST計144回転・判定窓はSPEC.WEDDING_WINDOW。出力は実戦ログと同じ形式
   function simulate(n) {
@@ -1007,30 +1065,50 @@ const PlayLog = (() => {
   const guide = '【読み方】events は時系列。k=N:初当たり(gap=ハマり回転,h=種別,rot=回転率,bare=先バレ,ochi/whale/sp/short=演出フラグ) / RS:6000直後または残保留内の当選判定(prev=直前の当選,idx=何個目で当たったか0=なし,bt=当選種) / '
     + 'R:ST中の当選(bt,st=STの何回転目,ch=連チャン目,sak=レム先バレ) / I:残保留で即連荘 / W:ウェディング成立 / E:STが尽きた(rev=復活の当選) / F:RUSH終了(ch,n6000,wed,disp,net) / P:プレミア演出を見た(id) / T:信頼度表示。'
     + ' analysis に「理論値との比較」の集計あり。ST内当選確率=1/99.9、6000=25%・1500=55%・300=6%・RESTART=14%。';
-  function pack(source) {
-    const ev = source === 'sim' ? simulate(PlayLog._simN) : source === 'test' ? test : real.ev;
+  // 書き出す範囲：range = 1(今日) / 7 / 30 / 0(全部)
+  const fromOf = (range) => { if (!range) return 0; const d = new Date(Date.now() + 9 * 3600e3); d.setUTCHours(0, 0, 0, 0); return d.getTime() - 9 * 3600e3 - (range - 1) * 864e5; };
+  function extra(ev, from) {
+    const N = ev.filter(e => e.k === 'N'), p = SPEC.NORMAL_PROB;
+    const big = {}; [1000, 1500, 2000].forEach(g => { const n = N.filter(e => (e.gap | 0) > g).length; big[`${g}回転超え`] = { 実測: n, 理論: +(N.length * Math.pow(1 - p, g)).toFixed(1) }; });
+    const cols = ['初当たり', 'ハマり合計', '3000R', '1500R', '1500通常', 'RUSH中6000', 'RUSH中1500', 'RUSH中300', 'RUSH中再始動', 'ST終了', 'RUSH数', '連チャン合計', '6000直後判定', 'ウェディング', '500超', '1000超', '1500超', '2000超', '最大ハマり'];
+    const fromK = from ? jk(from) : '0';
+    const daily = Object.keys(days).filter(k => k >= fromK).sort().map(k => {
+      const a = days[k], o = { 日付: `${k.slice(0, 4)}/${k.slice(4, 6)}/${k.slice(6)}` }; cols.forEach((c, i) => { o[c] = a[i] || 0; });
+      o['初当たり確率'] = a[0] ? `1/${(a[1] / a[0]).toFixed(1)}` : '-';
+      const hits = a[5] + a[6] + a[7] + a[8]; o['ST継続率'] = (hits + a[9]) ? `${(100 * hits / (hits + a[9])).toFixed(1)}%（理論76.5%）` : '-';
+      return o;
+    });
+    return { 大ハマり: big, 日別: daily };
+  }
+  async function pack(source, range = 0) {
+    let ev;
+    if (source === 'sim') ev = simulate(PlayLog._simN);
+    else if (source === 'test') ev = test;
+    else { await ready; flushPend(); await new Promise(r => setTimeout(r, 120)); ev = (await getFrom(fromOf(range))).concat(pending); ev.sort((a, b) => a.t - b.t); }
+    const an = analyze(ev);
+    if (source === 'real') Object.assign(an, extra(ev, fromOf(range)));
     return {
-      format: 'rezero-oni2-playlog', appVersion: 'v9.19', source,
-      exportedAt: new Date().toISOString(), timezone: 'Asia/Tokyo', since: source === 'real' ? real.since : null,
+      format: 'rezero-oni2-playlog', appVersion: APP_VERSION, source, range: source === 'real' ? (range ? `${range}日` : '全部（最大90日）') : null,
+      exportedAt: new Date().toISOString(), timezone: 'Asia/Tokyo', since: source === 'real' ? since : null,
       spec: { NORMAL_PROB: SPEC.NORMAL_PROB, ST_PROB: SPEC.ST_PROB, ST_TOTAL: SPEC.ST_TOTAL, ST_RESERVE: SPEC.ST_RESERVE, WEDDING_WINDOW: SPEC.WEDDING_WINDOW, R_6000: SPEC.R_6000, R_1500: SPEC.R_1500, R_300: SPEC.R_300, R_RESTART: SPEC.R_RESTART,
         H_3000_RUSH: SPEC.H_3000_RUSH, H_1500_RUSH: SPEC.H_1500_RUSH, H_1500_NORM: SPEC.H_1500_NORM },
       note: source === 'test' ? 'テストモード中の記録（強制当選等を含む。統計には使わないこと）' : source === 'sim' ? 'エンジンのみの高速シミュレーション（演出なし）' : '実戦の記録',
-      howToRead: guide, analysis: analyze(ev), events: ev
+      howToRead: guide + ' analysis.日別 は日ごとの集計（細かいログが消えた日も残る）、analysis.大ハマり は理論値つき。', analysis: an, events: ev
     };
   }
-  async function exportFile(source, { share = false } = {}) {
-    const obj = pack(source), name = `rezero-oni2-${source}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.json`;
+  async function exportFile(source, { share = false, range = 0 } = {}) {
+    const obj = await pack(source, range), name = `rezero-oni2-${source}${source === 'real' ? (range ? '-' + range + 'd' : '-all') : ''}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.json`;
     const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
     if (share && navigator.canShare) {
-      try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'リゼロ鬼がかり2 分析用データ' }); return { name, n: obj.events.length, shared: true }; } } catch (e) { if (e && e.name === 'AbortError') return { name, n: obj.events.length, shared: true }; }
+      try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'リゼロ鬼がかり2 分析用データ' }); return { name, n: obj.events.length, shared: true }; } } catch (e) {}
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     return { name, n: obj.events.length, shared: false };
   }
-  const counts = () => ({ real: real.ev.length, test: test.length });
-  const clear = (which) => { if (which === 'test') test = []; else { real = { since: Date.now(), ev: [] }; save(); } };
-  return { add, simulate, analyze, pack, exportFile, counts, clear, _simN: 10000 };
+  const counts = () => ({ real: nReal, test: test.length, days: Object.keys(days).length });
+  const clear = (which) => { if (which === 'test') test = []; };
+  return { add, simulate, analyze, pack, exportFile, counts, clear, dayStr, _simN: 10000 };
 })();
 
 function notifyHamari(spins) {
@@ -1045,7 +1123,7 @@ setInterval(() => {
     const nw = Records.checkNewTitles(); if (nw && nw.length) TitlePop.push(nw);
   } catch (e) {}
 }, 1500);
-const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} };   // プレミア演出を見た記録（称号用）
+const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} try { if (state.rushOpen && Array.isArray(state.rushPrem)) state.rushPrem.push(id); } catch (e) {} };   // プレミア演出を見た記録（称号用）＋そのRUSHで出たプレミア（みんなの履歴用）   // プレミア演出を見た記録（称号用）
 function enterOnigakariRush(hitSpin, is3000) {
   notifyHamari(hitSpin);
   state.rushHits++; state.rushChains = 1; state.rushOpen = true;
@@ -1054,7 +1132,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.balls += state.rushNet; updateSessionBest(); LiveSlump.record(true);
   state.rush6000Count = 0; state.rushWeddingCount = 0; state.rushHoryurenCount = 0; state.rushRestartCount = 0;
   state.rush1500Count = is3000 ? 0 : 1; state.rush300Count = 0;
-  state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false;
+  state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
   state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0;
 
@@ -1106,6 +1184,7 @@ async function afterBonusReserveCheck(prevType) {
         state.rushChains++; state.rush6000Count++; state.rushWeddingCount++;
         state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000;
         try { Records.noteWedding({ disp: state.rushDisp, chains: state.rushChains, v: window.lastWedVariant }); } catch (e) {}
+        try { if (Array.isArray(state.rushPrem) && window.lastWedVariant != null) state.rushPrem.push('wv' + window.lastWedVariant); } catch (e) {}
         try { PlayLog.add('W', { v: window.lastWedVariant == null ? null : window.lastWedVariant, ch: state.rushChains }); } catch (e) {}
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
         afterBonusReserveCheck('BONUS_6000');
@@ -1210,7 +1289,7 @@ function spinRushOnce() {
     if (state.stRemaining > 0) fillStLookaheadQueue();
   }
 
-  if (TestMode.active && DevForce.nextRushHit) {            // テスト専用：次の当選を強制（隠しコマンド用）
+  if (TestMode.active && DevForce.nextRushHit) {            // テスト専用：次の当選を強制
     slot = { hit: true, bonusType: DevForce.nextRushHit, isReserve: false, remSakibare: false, remPat: 'NORMAL' };
     DevForce.nextRushHit = null; state.reserveQueue = []; state.stLookaheadQueue = [];
     if (state.hasVStock) { state.hasVStock = false; state.hasVStockRed = false; setVStockBadge(false); }
@@ -1649,7 +1728,7 @@ function finishRush(revivalType = null, kaworu = false) {
   if (rkEl) rkEl.classList.add('hidden');
   if (!state.pendingResultRevival) {
     let rk = null;
-    try { rk = Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin }); } catch (e) {}
+    try { rk = Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [] }); } catch (e) {}
     state.rushOpen = false; lifeSync();   // RUSH記録の確定と同時に、この払出を収支へ反映
     if (rk && rkEl) {
       // 自己ベスト（端末内）は即表示、オンライン順位（本日／歴代）は取得でき次第そっと差し込む（リザルトのテンポは落とさない）
@@ -1934,7 +2013,7 @@ document.getElementById('btnDevInfRush').addEventListener('click', () => {
   if (infiniteRushMode && state.phase === 'RUSH') { state.stRemaining = SPEC.ST_TOTAL; updateStatsUI(); }
 });
 
-// ★隠しコマンド用：RUSH突入→実際に6,000を獲得→（その直後に）ウェディング演出へ入るまでの本番どおりの流れを自動再生
+// ★テストツール用：RUSH突入→実際に6,000を獲得→（その直後に）ウェディング演出へ入るまでの本番どおりの流れを自動再生
 //   テストモードへ自動で入り（記録されない）、終了は画面上部の「TEST」から。メニューには一切表示しない。
 async function runRealFlowTest() {
   if (!TestMode.active) { if (!(await askTestPass())) return; if (!TestMode.enter()) return; }
@@ -1987,6 +2066,10 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       promoTestMenu.classList.add('hidden'); runRushFlowTest({ prem: k === 'hold' ? 'holdbtn' : k }); return;
     }
     if (k === 'kaworu') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ kaworu: true }); return; }
+    if (k === 'lite') {     // 軽量版／従来版の見比べ（この端末だけ）
+      FxLite.set(!FxLite.on); const b = document.getElementById('btnLiteToggle'); if (b) b.textContent = FxLite.on ? '表示：軽量版' : '表示：従来版';
+      showToast(FxLite.on ? '軽量版の表示にしました' : '従来版の表示にしました（見比べ用）', 2400); return;
+    }
     if (k === 'ttl1' || k === 'ttl3') {     // 称号獲得表示の確認（見本。実際の記録は変わらない）
       promoTestMenu.classList.add('hidden');
       if (k === 'ttl1') TitlePop.push([{ n: '十連', d: 'RUSHで10連' }, { n: '最後のシ者', d: '超超プレミア「最後のシ者」を見る', secret: true }]);
@@ -2263,9 +2346,9 @@ document.querySelectorAll('.rmode-btn').forEach(btn => {
 // ---- 分析用データの書き出し（設定→テストモード欄）
 (() => {
   const $ = (id) => document.getElementById(id);
-  const refresh = () => { const c = PlayLog.counts(); const el = $('alogCounts'); if (el) el.textContent = `実戦ログ ${c.real.toLocaleString()}件 ／ テスト中の記録 ${c.test.toLocaleString()}件`; };
+  const refresh = () => { const c = PlayLog.counts(); const el = $('alogCounts'); if (el) el.textContent = `実戦ログ ${c.real.toLocaleString()}件（90日分）・日ごとの集計 ${c.days}日分 ／ テスト中の記録 ${c.test.toLocaleString()}件`; };
   const run = async (src, share) => {
-    try { const r = await PlayLog.exportFile(src, { share }); showToast(r.shared ? '共有メニューを開きました' : `書き出しました：${r.name}（${r.n.toLocaleString()}件）`, 3600); }
+    try { const range = Number(($('alogRange') || {}).value || 7); const r = await PlayLog.exportFile(src, { share, range }); showToast(r.shared ? '共有メニューを開きました' : `書き出しました：${r.name}（${r.n.toLocaleString()}件）`, 3600); }
     catch (e) { showToast('書き出しに失敗しました'); }
     refresh();
   };
@@ -2489,18 +2572,17 @@ const DataPanel = (() => {
 
   function refresh() {
     if (!opened) return;
-    if (tab === 'stats') renderStats();
-    else if (tab === 'history') renderHistoryTable();
+    if (tab === 'stats') { renderStats(); if (histOpen()) renderHistoryTable(); }
     else if (tab === 'records') Records.render();
     else if (tab === 'life') Records.lifeRender();
   }
 
   function setTab(t) {
     if (t === 'sim' && !TestMode.active) t = 'stats';        // 100回シミュはテストモード専用
+    if (t === 'history') t = 'stats';                        // 実戦履歴ログは「データ」タブに統合
     tab = t; paintTabs();
     clearInterval(timer); timer = null;
-    if (t === 'stats') { renderStats(); timer = setInterval(renderStats, 1000); }
-    else if (t === 'history') renderHistoryTable();
+    if (t === 'stats') { renderStats(); if (histOpen()) renderHistoryTable(); timer = setInterval(renderStats, 1000); }
     else if (t === 'records') { Records.mount(document.getElementById('recordsRoot')); }
     else if (t === 'life') { lifeSync(); Records.mountLife(document.getElementById('lifeRoot')); }
     else if (t === 'sim') { if (lastSimPoints.length === 0) runSim100(); else setTimeout(() => drawSlumpChart(lastSimPoints), 30); }
@@ -2521,6 +2603,8 @@ document.getElementById('btnOpenData').addEventListener('click', () => DataPanel
 document.getElementById('btnCloseData').addEventListener('click', () => DataPanel.close());
 dataModal.addEventListener('click', (e) => { if (e.target === dataModal) DataPanel.close(); });
 document.querySelectorAll('.data-tab').forEach(b => b.addEventListener('click', () => DataPanel.setTab(b.dataset.dtab)));
+{ const lb = document.getElementById('btnLiteToggle'); if (lb) lb.textContent = FxLite.on ? '表示：軽量版' : '表示：従来版'; }
+{ const hd = document.getElementById('histDetails'); if (hd) hd.addEventListener('toggle', () => { if (hd.open) renderHistoryTable(); }); }
 document.getElementById('btnRunSim100').addEventListener('click', runSim100);
 
 function syncRotRate(v) {
@@ -2656,7 +2740,7 @@ window.addEventListener('resize', () => {
       /* 額縁型の金縁：画像は縁の内側(#wedHole)にぴったり収める（縁と画像は重ならない）。背景は金ピカ。縁と背景は最初にふわっと浮かび上がる */
       #wedStage { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 100vw; height: 100dvh; z-index: 10; }
       @media (min-width: 640px) { #wedStage { width: auto; height: 96vh; aspect-ratio: 9 / 17; } }
-      #wedGoldBg, #wedGoldFrame { opacity: 0; transition: opacity 2.2s ease; }
+      #wedGoldBg, #wedGoldFrame { opacity: 0; transition: opacity .9s ease; }
       #wedStage.gf-on #wedGoldBg, #wedStage.gf-on #wedGoldFrame { opacity: 1; }
       #wedGoldBg { z-index: 0; }
       #wedHole { position: absolute; left: 11.8%; top: 7.4%; right: 14.8%; bottom: 7.4%; z-index: 2; overflow: hidden; background: #0b0603; }
@@ -2711,7 +2795,7 @@ window.addEventListener('resize', () => {
     const shellCls = portrait ? 'wed-rainbow-shell wed-shell-portrait' : 'wed-rainbow-shell wed-shell-landscape';
     const imgCls = portrait ? 'w-full h-full object-cover' : 'block max-w-full max-h-[84dvh] w-auto h-auto object-contain';
     return `
-      <img src="${src}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">
+      ${(typeof SpBlur !== 'undefined' && SpBlur.get(src)) ? `<div class="absolute pointer-events-none" style="inset:-6%;opacity:.55;background:#000 url(${SpBlur.get(src)}) center/cover no-repeat"></div>` : `<img src="${src}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">`}
       <div class="absolute inset-0 bg-gradient-to-b from-amber-200/15 via-transparent to-amber-200/20 pointer-events-none"></div>
       <div class="${shellCls}"><div class="wed-rainbow-inner"><img src="${src}" class="${imgCls} ${portrait ? '' : 'sp-feather'} ${pan ? `wed-cam-${pan}` : ''}" alt="">${buildPremiaLayerHtml()}</div></div>
       <div class="wed-sweep"></div>
@@ -2721,6 +2805,7 @@ window.addEventListener('resize', () => {
   // ★ウェディング前の「溜め」：BGM断→下の表示が"祝福"に変わる→ゆっくり暗転→暗闇から大きく「おめでとう」(エヴァ風)★
   window.playWeddingLeadIn = async function (token, opts = {}) {
     const KW = !!opts.kaworu;   // 最後のシ者：💍なし・鐘も心音もなし（無音）
+    if (!KW && window.prepWedding) window.prepWedding();   // ★暗転とおめでとうの間に、使う画像を全部読み込んでおく
     const el = weddingCinemaOverlay;
     if (!el) return;
     const bn = busyNotice, bnHtml = bn ? bn.innerHTML : '';
@@ -2778,7 +2863,18 @@ window.addEventListener('resize', () => {
     { k: 'pete',   name: '脳震えウェディング', w: 10, tint: 'rgba(250,204,21,.28)',  col: '#fde68a', sub: 'BRAIN WEDDING' },
     { k: 'ayanami', name: '綾波ウェディング', w: 5,  tint: 'rgba(186,215,255,.22)', col: '#bfdbfe', sub: 'AYANAMI WEDDING' }
   ];
-  const tryImg = (url) => new Promise(res => { const im = new Image(); const t = setTimeout(() => res(null), 700); im.onload = () => { clearTimeout(t); res(url); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = url; });
+  // 画像の読み込み：読み込み＋展開まで待つ（以前は0.7秒で諦めていたため、初回の通信で画像が出ないことがあった）
+  const tryImg = (url, ms = 9000) => new Promise(res => { const im = new Image(); let done = false; const fin = (v) => { if (!done) { done = true; res(v); } }; setTimeout(() => fin(null), ms); im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => fin(url)); }; im.onerror = () => fin(null); im.src = url; });
+  // ★ウェディングの先読み：種類を先に決めて、その種類で使う画像（花嫁・ボタン・月・金縁・金背景）と、ぼかし背景の作り置きを準備
+  window.prepWedding = function () {
+    if (window.__wedPrep) return window.__wedPrep;
+    const vi = (window.forceWedVariant != null) ? window.forceWedVariant : window.pickWedVariant(); window.forceWedVariant = null;
+    const V = WED_VARIANTS[vi];
+    const bride = vi === 0 ? 'wed_bride_blue.jpg' : `wed_bride_${V.k}.jpg`;
+    const p = Promise.all([tryImg(bride), tryImg(`wed_botan_${V.k}.jpg`, 4000), vi === 4 ? tryImg('ayanami_moon.jpg') : Promise.resolve(null), tryImg('frame_gold_p.png'), tryImg('gold_bg.jpg')])
+      .then(async ([b, bt, mo]) => { try { await Promise.all([b, bt, mo].filter(Boolean).map(x => SpBlur.make(x))); } catch (e) {} return { b, bt, mo }; });
+    return (window.__wedPrep = { vi, p });
+  };
   window.pickWedVariant = function () {
     let r = Math.random() * WED_VARIANTS.reduce((a, v) => a + v.w, 0);
     for (let i = 0; i < WED_VARIANTS.length; i++) { r -= WED_VARIANTS[i].w; if (r < 0) return i; }
@@ -2787,10 +2883,11 @@ window.addEventListener('resize', () => {
   window.playWedding12000Cinema = async function (token) {
     const el = weddingCinemaOverlay;
     if (!el) return;
-    const vi = (window.forceWedVariant != null) ? window.forceWedVariant : window.pickWedVariant(); window.lastWedVariant = vi; window.forceWedVariant = null;
+    const prep = window.prepWedding(); window.__wedPrep = null;
+    const vi = prep.vi; window.lastWedVariant = vi;
     const V = WED_VARIANTS[vi];
-    const brideImg = vi === 0 ? await tryImg('wed_bride_blue.jpg') : await tryImg(`wed_bride_${V.k}.jpg`);
-    const botanImg = await tryImg(`wed_botan_${V.k}.jpg`);
+    const got = await prep.p;
+    const brideImg = got.b, botanImg = got.bt, moonPre = got.mo;
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
       <div id="wedAmbientRays" class="mystic-prism-rays"></div>
@@ -2833,11 +2930,11 @@ window.addEventListener('resize', () => {
       BgmEngine.cut(); StudioAudio.playPuchun(); setLed('off'); setAmbientBg(''); setSunburst(false);
       if (vi === 4) {
         // ★綾波ウェディング：暗転(共通)→おめでとう(共通)→月の綾波5秒→「あなたは死なないわ」→「私が守るもの」→綾波ウェディング画像＋ボタン
-        const moon = await tryImg('ayanami_moon.jpg');
+        const moon = moonPre || await tryImg('ayanami_moon.jpg');
         topUiHost.innerHTML = '';
         // 月：同じ画像を大きくぼかして敷き、その上に縁を溶かした月の綾波。月光の後光・星の粒・ゆっくり引いていく
         crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
-            ${moon ? `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;max-width:none;max-height:none;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">` : ''}
+            ${moon ? (SpBlur.get(moon) ? `<div style="position:absolute;inset:-8%;background:#000 url(${SpBlur.get(moon)}) center/cover no-repeat;opacity:.6"></div>` : `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;max-width:none;max-height:none;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">`) : ''}
             <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.65),transparent 30%,transparent 62%,rgba(2,6,23,.85))"></div>
             <div class="aya-glow"></div>
             <div class="sp-sparkle" style="z-index:2"></div><div class="sp-sparkle b" style="z-index:2"></div>
@@ -2845,11 +2942,17 @@ window.addEventListener('resize', () => {
             <div class="wed-sweep" style="animation-delay:2.4s"></div>
           </div>`, { flash: false });
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
-        setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 1400);   // 金縁と金の背景はふわっと浮かび上がる
+        setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 200);   // 金縁と金の背景はふわっと浮かび上がる
         await waitFreeze(5200, token);
         const typeLine = async (txt, big) => {
           topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:16%;"></div>`;
           const ln = document.getElementById('ayaLine'); let cur = '';
+          if (ln) {   // 1行に収める：画面幅を超えるなら文字を小さくする
+            ln.style.whiteSpace = 'nowrap'; ln.style.display = 'inline-block'; ln.style.left = '50%'; ln.style.right = 'auto'; ln.style.transform = 'translateX(-50%)'; ln.style.padding = '0';
+            ln.textContent = txt; const max = (topUiHost.clientWidth || window.innerWidth) * 0.92;
+            if (ln.scrollWidth > max) ln.style.fontSize = (parseFloat(getComputedStyle(ln).fontSize) * max / ln.scrollWidth) + 'px';
+            ln.textContent = '';
+          }
           for (const ch of txt) { cur += ch; if (ln) ln.textContent = cur; await waitFreeze(190, token); }
         };
         await typeLine('あなたは死なないわ', true); await waitFreeze(1400, token);
@@ -2862,7 +2965,7 @@ window.addEventListener('resize', () => {
 
       const bg1 = Assets.getWedding('bg1'), gensitu = Assets.getWedding('gensitu');
       WeddingAudio.playBell(1.0); ambientRays.classList.add('rays-on');
-      setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 900);   // 金縁と金の背景はふわっと浮かび上がる
+      setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 150);   // 金縁と金の背景はふわっと浮かび上がる
       crossfadeTo(bg1 ? buildSlideInnerHtml(bg1, { portrait: true, pan: 'zoomIn' }) : `<div class="w-full h-full overlay-wedding"></div>`, { flash: true, strongFlash: true });
       await waitFreeze(1350, token);
 
@@ -2901,7 +3004,7 @@ window.addEventListener('resize', () => {
       }   // ← 綾波以外のウェディングの共通演出ここまで
       if (vi === 4) { try { SoftSparkle.start(); } catch (e) {} }
       WeddingAudio.stopPad(1.2); StudioAudio.playSoftHeartbeat();
-      const wedBtn = (vi === 4 && brideImg) ? brideImg : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const wedBtn = vi === 4 ? (brideImg || 'wed_bride_ayanami.jpg') : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
       crossfadeTo(`
         <img src="${wedBtn}" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-115 pointer-events-none" alt="">
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
@@ -2949,41 +3052,6 @@ window.addEventListener('resize', () => {
       el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null;
     }
   };
-})();
-
-// ★開発者用隠しコマンド（メニュー・画面には一切表示しない）★
-//   左上の「鬼2」アイコンを素早く連打：  5回＝ウェディング演出のみ  ／  9回以上＝RUSH→6,000獲得→ウェディングまでの実フロー（テストモード自動）
-(function initSecretCommands() {
-  const icon = document.querySelector('header .w-7.h-7');
-  if (!icon) return;
-  let taps = 0, idleTimer = null, running = false;
-  icon.style.cursor = 'pointer';
-
-  async function weddingCinemaOnly() {
-    if (state.phase === 'ANIMATING' || state.phase === 'REACH') return;
-    stopAuto(); stopHandleHold(false);
-    const prevPhase = state.phase, prevScene = state.activeScene;
-    const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY');
-    try { await playWeddingLeadIn(tok); await playWedding12000Cinema(tok); } catch (e) {}
-    finally {
-      state.phase = prevPhase; clearVisualEffects(); setActiveScene(prevScene);
-      if (prevPhase === 'RUSH') { applyRushModeVisuals(); setControlMode('RUSH'); }
-      else { FxCanvas.setAmbient('ember'); setControlMode('NORMAL'); BgmEngine.resume('normal'); }
-    }
-  }
-
-  icon.addEventListener('click', () => {
-    taps++; clearTimeout(idleTimer);
-    idleTimer = setTimeout(async () => {
-      const n = taps; taps = 0;
-      if (running) return;
-      running = true;
-      try {
-        if (n === 5) await weddingCinemaOnly();
-        else if (n >= 9) await runRealFlowTest();
-      } finally { running = false; }
-    }, 520);
-  });
 })();
 
 // 初期表示

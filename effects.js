@@ -809,7 +809,6 @@ const StageBg = (() => {
   const cv = document.getElementById('stageBgCanvas');
   const ctx = cv.getContext('2d');
   let w = 360, h = 360, angle = 0, rafId = null, lastT = 0;
-  const K = 2;   // 30fps化に伴う動き補正
 
   const goldShards = Array.from({ length: 26 }, (_, i) => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.009, vy: -(0.004 + Math.random() * 0.011), sz: 4 + Math.random() * 8.5, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.16, isKanji: i % 6 === 0, color: i % 3 === 0 ? '#fef9c3' : i % 3 === 1 ? '#facc15' : '#f59e0b' }));
   const rays = Array.from({ length: 20 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), spd: 0.018 + Math.random() * 0.026, len: 0.14 + Math.random() * 0.24 }));
@@ -822,7 +821,45 @@ const StageBg = (() => {
     cv.width = w * dpr; cv.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  // ★軽量版：毎フレーム同じ「背景のグラデーション・大きな文字・魔法陣のにじみ」は1回だけ作って貼る（見た目は同じ）
+  const cache = {}; let cW = 0, cH = 0, baseKey = null;
+  // 動かない背景（グラデーション＋大きな「鬼」）は、キャンバスの「背景画像」として1回だけ貼る → 毎フレームは動く部分だけ描く
+  const fk = () => { try { return document.fonts && document.fonts.check('900 40px "Shippori Mincho"') ? 'f' : 'n'; } catch (e) { return 'n'; } };   // 書体の読み込みが終わったら作り直す
+  function setBase(key, draw) {
+    off('_', () => {});   // 大きさが変わっていれば作り直し
+    key += fk();
+    if (baseKey === key) return;
+    const c = off('base_' + key, draw);
+    try { cv.style.backgroundImage = `url(${c.toDataURL('image/png')})`; cv.style.backgroundSize = '100% 100%'; baseKey = key; } catch (e) { baseKey = null; }
+  }
+  function clearBase() { if (baseKey !== null || cv.style.backgroundImage) { cv.style.backgroundImage = ''; baseKey = null; } }
+  function off(key, draw) {
+    if (cW !== cv.width || cH !== cv.height) { for (const k in cache) delete cache[k]; cW = cv.width; cH = cv.height; baseKey = null; }
+    let c = cache[key];
+    if (!c) { c = document.createElement('canvas'); c.setAttribute('lang', document.documentElement.lang || 'ja'); c.width = cv.width; c.height = cv.height;   /* langが無いと文字の書体が変わる */ const g = c.getContext('2d'); const d = cv.width / w; g.setTransform(d, 0, 0, d, 0, 0); draw(g); cache[key] = c; }
+    return c;
+  }
+  try { if (document.fonts) { const rs = () => { for (const k in cache) delete cache[k]; baseKey = null; }; document.fonts.addEventListener('loadingdone', rs); document.fonts.ready.then(rs); } } catch (e) {}   // 書体の読み込み後に作り直す
+  function blit(key, draw, alpha = 1) { const c = off(key, draw); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha; ctx.drawImage(c, 0, 0); ctx.restore(); }
+  // 中心の光（鼓動に合わせて明るくなる部分）を重ねて、グラデーションの明るさの変化を再現
+  function pulseGlow(key, rgb, cx, cy, r, a) { if (a <= 0.004) return; blit(key, g => { const gr = g.createRadialGradient(cx, cy, 6, cx, cy, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, Math.min(1, a)); }
+  function bigText(key, size, color, cx, cy, alpha) { blit(key + fk(), g => { g.fillStyle = color; g.font = `900 ${size}px "Shippori Mincho", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鬼', cx, cy); }, alpha); }
+  const circ = {};
+  function circleSprite(color, R) {
+    const k = color + R; if (circ[k]) return circ[k];
+    const d = Math.min(window.devicePixelRatio || 1, 1.5), S = R * 2 + 40, c = document.createElement('canvas'); c.width = Math.ceil(S * d); c.height = Math.ceil(S * d);
+    const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.translate(S / 2, S / 2);
+    g.strokeStyle = color; g.lineWidth = 1.6; g.shadowColor = color; g.shadowBlur = 10;
+    g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, R * 0.78, 0, Math.PI * 2); g.stroke();
+    for (let kk = 0; kk < 2; kk++) { g.beginPath(); for (let i = 0; i < 3; i++) { const a = (Math.PI * 2 * i) / 3 + (kk * Math.PI / 3); const x = Math.cos(a) * R * 0.92, y = Math.sin(a) * R * 0.92; i === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.closePath(); g.stroke(); }
+    return (circ[k] = { c, S });
+  }
   function drawMagicCircle(cx, cy, radius, color, rot, alpha) {
+    if (FxLite.on) {
+      const R0 = Math.round(radius / 20) * 20 || 20, sp = circleSprite(color, R0), s = radius / R0;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.globalAlpha = alpha; ctx.drawImage(sp.c, -sp.S / 2 * s, -sp.S / 2 * s, sp.S * s, sp.S * s); ctx.restore();
+      return;
+    }
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
     ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 1.6;
     ctx.shadowColor = color; ctx.shadowBlur = 10;
@@ -843,15 +880,18 @@ const StageBg = (() => {
       const dir = left ? 1 : -1, reach = w * (0.28 + Math.sin(t * 2.1 + i) * 0.08 + pulse * 0.06);
       ctx.bezierCurveTo(startX + dir * reach * 0.45, baseY + Math.sin(t * 3.0 + i * 1.4) * 38, startX + dir * reach * 0.85, baseY + Math.cos(t * 2.5 + i) * 44, startX + dir * reach, baseY + Math.sin(t * 1.9 + i * 2) * 28);
       ctx.strokeStyle = i % 2 === 0 ? 'rgba(232, 121, 249, 0.44)' : 'rgba(147, 51, 234, 0.56)';
-      ctx.shadowColor = '#d946ef'; ctx.shadowBlur = 8;
-      ctx.lineWidth = 10 + pulse * 5; ctx.stroke();
+      if (FxLite.on) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 18 + pulse * 5; ctx.stroke(); ctx.restore(); ctx.lineWidth = 10 + pulse * 5; ctx.stroke(); }   // にじみは太い半透明の線で表現（軽い）
+      else { ctx.shadowColor = '#d946ef'; ctx.shadowBlur = 8; ctx.lineWidth = 10 + pulse * 5; ctx.stroke(); }
     }
     ctx.restore();
   }
 
   function tick(ts) {
     if (document.hidden) { rafId = null; return; }
-    if (ts && ts - lastT < 30) { rafId = requestAnimationFrame(tick); return; }   // 約30fps
+    if (lcdCovered()) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 300); return; }   // 覆われている間は描かない
+    const fi = FxLite.on ? 48 : 30;   // 軽量版は約20コマ／秒（背景はゆっくり動くだけなので見た目はほぼ同じ。動きの量は時間で補正）
+    if (ts && ts - lastT < fi) { rafId = requestAnimationFrame(tick); return; }
+    const K = FxLite.on ? 3 : 2;
     lastT = ts || 0;
     const pulse = (typeof BgmEngine !== 'undefined') ? BgmEngine.consumePulse() : 0;
     const isCut = (typeof BgmEngine !== 'undefined') ? BgmEngine.isCut() : false;
@@ -862,10 +902,16 @@ const StageBg = (() => {
     if (!frozen) angle += (0.006 + pulse * 0.012) * K;
 
     const cx = w * 0.52, cy = h * 0.50;
+    if (!FxLite.on) clearBase();
     ctx.clearRect(0, 0, w, h);
 
     if (ph === 'RUSH' || (ph === 'ANIMATING' && sc === 'rush-idle')) {
       if (rm === 'onigakari') {
+        if (FxLite.on) {
+          setBase('oni', g => { const bg = g.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.78); bg.addColorStop(0, 'rgba(245, 158, 11, 0.62)'); bg.addColorStop(0.42, 'rgba(180, 40, 12, 0.80)'); bg.addColorStop(1, 'rgba(30, 8, 4, 0.96)'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+            g.globalAlpha = 0.16; g.fillStyle = '#fef08a'; g.font = `900 ${Math.round(Math.min(w, h) * 0.74)}px "Shippori Mincho", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鬼', cx, cy + 8); g.globalAlpha = 1; });
+          if (pulse > 0.02) { pulseGlow('oniPulse', '245,158,11', cx, cy, Math.max(w, h) * 0.45, pulse * 0.3); bigText('oniTxt', Math.round(Math.min(w, h) * 0.74), '#fef08a', cx, cy + 8, pulse * 0.08); }
+        } else {
         const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.78);
         bg.addColorStop(0, `rgba(245, 158, 11, ${0.62 + pulse * 0.25})`);
         bg.addColorStop(0.42, `rgba(180, 40, 12, ${0.80 + pulse * 0.14})`);
@@ -874,6 +920,7 @@ const StageBg = (() => {
         ctx.save(); ctx.globalAlpha = 0.16 + pulse * 0.08; ctx.fillStyle = '#fef08a';
         ctx.font = `900 ${Math.round(Math.min(w, h) * 0.74)}px "Shippori Mincho", serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('鬼', cx, cy + 8); ctx.restore();
+        }
         drawMagicCircle(cx, cy, 122 + pulse * 14, '#fde047', angle * 1.4, 0.26 + pulse * 0.14);
         rays.forEach((r, idx) => {
           if (!frozen) { r.r += r.spd * (1 + pulse * 0.95) * K; if (r.r > 1.25) { r.r = 0.05; r.a = Math.random() * Math.PI * 2; } }
@@ -890,9 +937,14 @@ const StageBg = (() => {
           ctx.restore();
         });
       } else if (rm === 'brain') {
+        if (FxLite.on) {
+          setBase('br', g => { const bg = g.createRadialGradient(cx, cy, 12, cx, cy, Math.max(w, h) * 0.76); bg.addColorStop(0, 'rgba(192, 38, 211, 0.46)'); bg.addColorStop(0.48, 'rgba(88, 28, 135, 0.76)'); bg.addColorStop(1, 'rgba(14, 3, 24, 0.98)'); g.fillStyle = bg; g.fillRect(0, 0, w, h); });
+          if (pulse > 0.02) pulseGlow('brPulse', '192,38,211', cx, cy, Math.max(w, h) * 0.5, pulse * 0.35);
+        } else {
         const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(w, h) * 0.76);
         bg.addColorStop(0, `rgba(192, 38, 211, ${0.46 + pulse * 0.30})`); bg.addColorStop(0.48, `rgba(88, 28, 135, ${0.76 + pulse * 0.14})`); bg.addColorStop(1, 'rgba(14, 3, 24, 0.98)');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        }
         rays.forEach((r, idx) => {
           if (!frozen) { r.r += r.spd * (1.2 + pulse) * K; if (r.r > 1.2) { r.r = 0.08; r.a = Math.random() * Math.PI * 2; } }
           const maxD = Math.max(w, h) * 0.78, r1 = r.r * maxD, r2 = (r.r + r.len) * maxD;
@@ -901,9 +953,14 @@ const StageBg = (() => {
         });
         ctx.globalAlpha = 1; drawUnseenTendrils(angle * 4, pulse);
       } else {
+        if (FxLite.on) {
+          setBase('rem', g => { const bg = g.createRadialGradient(cx, cy * 0.82, 14, cx, cy, Math.max(w, h) * 0.82); bg.addColorStop(0, 'rgba(217, 70, 239, 0.45)'); bg.addColorStop(0.42, 'rgba(88, 28, 135, 0.80)'); bg.addColorStop(0.78, 'rgba(18, 24, 62, 0.92)'); bg.addColorStop(1, 'rgba(8, 6, 26, 0.98)'); g.fillStyle = bg; g.fillRect(0, 0, w, h); });
+          if (pulse > 0.02) pulseGlow('remPulse', '217,70,239', cx, cy * 0.82, Math.max(w, h) * 0.45, pulse * 0.3);
+        } else {
         const bg = ctx.createRadialGradient(cx, cy * 0.82, 14, cx, cy, Math.max(w, h) * 0.82);
         bg.addColorStop(0, `rgba(217, 70, 239, ${0.45 + pulse * 0.24})`); bg.addColorStop(0.42, `rgba(88, 28, 135, ${0.80 + pulse * 0.14})`); bg.addColorStop(0.78, 'rgba(18, 24, 62, 0.92)'); bg.addColorStop(1, 'rgba(8, 6, 26, 0.98)');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        }
         drawMagicCircle(cx, cy * 0.88, 122 + pulse * 14, '#e879f9', -angle * 1.1, 0.24 + pulse * 0.14);
         rays.forEach((r, idx) => {
           if (!frozen) { r.r += r.spd * 0.95 * K; if (r.r > 1.25) { r.r = 0.06; r.a = Math.random() * Math.PI * 2; } }
@@ -919,6 +976,13 @@ const StageBg = (() => {
         });
       }
     } else {
+      if (FxLite.on) {
+        setBase('n', g => { const bg = g.createRadialGradient(cx, cy * 0.90, 14, cx, cy, Math.max(w, h) * 0.82); bg.addColorStop(0, '#441118'); bg.addColorStop(0.62, '#1d070c'); bg.addColorStop(1, '#0b0306'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+          const au = g.createRadialGradient(cx, cy, 10, cx, cy, 138); au.addColorStop(0, 'rgba(250, 204, 21, 0.34)'); au.addColorStop(1, 'transparent'); g.fillStyle = au; g.fillRect(0, 0, w, h);
+          g.globalAlpha = 0.07; g.fillStyle = '#fef08a'; g.font = `900 ${Math.round(Math.min(w, h) * 0.80)}px "Shippori Mincho", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('鬼', cx, cy + 8); g.globalAlpha = 1; });
+        if (pulse > 0.02) { pulseGlow('nPulse', '250,204,21', cx, cy, 174, pulse * 0.22); bigText('nTxt', Math.round(Math.min(w, h) * 0.80), '#fef08a', cx, cy + 8, pulse * 0.03); }
+        drawMagicCircle(cx, cy, 114 + pulse * 8, '#facc15', angle * 0.75, 0.24 + pulse * 0.14);
+      } else {
       const bg = ctx.createRadialGradient(cx, cy * 0.90, 14, cx, cy, Math.max(w, h) * 0.82);
       bg.addColorStop(0, '#441118'); bg.addColorStop(0.62, '#1d070c'); bg.addColorStop(1, '#0b0306');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
@@ -930,6 +994,7 @@ const StageBg = (() => {
       ctx.save(); ctx.globalAlpha = 0.07 + pulse * 0.03; ctx.fillStyle = '#fef08a';
       ctx.font = `900 ${Math.round(Math.min(w, h) * 0.80)}px "Shippori Mincho", serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('鬼', cx, cy + 8); ctx.restore();
+      }
       drawMagicCircle(cx, cy, 168 + pulse * 10, '#f59e0b', -angle * 0.55, 0.17 + pulse * 0.08);
       const maxD = Math.max(w, h) * 0.78;
       for (let i = 0; i < 9; i++) {
@@ -957,6 +1022,56 @@ const StageBg = (() => {
 // -------------------------------------------------------------------------
 // 6. 最前面FX Canvas（リッチ画質＋裏画面完全停止）
 // -------------------------------------------------------------------------
+// ★軽量化の共通部品
+//   ・FxLite.on：軽量版（既定）。テストツールで「従来版」と見比べられる
+//   ・fxCovered()：画面全体が別の画面（ウェディング・カヲル・台データ・設定）で隠れている間は、下の描画を止める
+//   ・lcdCovered()：液晶がプレミア演出の画面で覆われている間は、液晶の背景描画を止める
+const FxLite = (() => {
+  let on = true; try { on = localStorage.getItem('rezero-oni2:fxlite') !== '0'; } catch (e) {}
+  const apply = () => { document.documentElement.classList.toggle('fx-classic', !on); };
+  apply();
+  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('rezero-oni2:fxlite', on ? '1' : '0'); } catch (e) {} apply(); } };
+})();
+// 見えていない場所の「ずっと動くCSSアニメ」を止める（1秒ごとに確認。演出用の一回きりのアニメには触らない）
+(function animGuard() {
+  const paused = new Set();
+  const shown = (el) => { const p = el.parentElement || el; try { return p.checkVisibility ? p.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : true; } catch (e) { return true; } };
+  setInterval(() => {
+    if (document.hidden) return;
+    if (!FxLite.on) { if (paused.size) { paused.forEach(a => { try { a.play(); } catch (e) {} }); paused.clear(); } return; }
+    const modal = ['dataModal', 'settingsModal'].map(id => document.getElementById(id)).find(m => m && !m.classList.contains('hidden'));
+    const wed = document.getElementById('weddingCinemaOverlay'), wedOn = !!(wed && !wed.classList.contains('hidden'));
+    let list; try { list = document.getAnimations(); } catch (e) { return; }
+    list.forEach(a => {
+      if (!(typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation)) return;
+      const t = a.effect && a.effect.target; if (!t || !(t instanceof Element)) return;
+      let it = 1; try { it = a.effect.getComputedTiming().iterations; } catch (e) {} if (it !== Infinity) return;
+      const hide = (modal && !modal.contains(t)) || (wedOn && !wed.contains(t)) || !shown(t);
+      if (hide && a.playState === 'running') { try { a.pause(); paused.add(a); } catch (e) {} }
+      else if (!hide && paused.has(a)) { try { a.play(); } catch (e) {} paused.delete(a); }
+    });
+    paused.forEach(a => { const t = a.effect && a.effect.target; if (!t || !t.isConnected) paused.delete(a); });
+  }, 1000);
+})();
+function fxCovered() {
+  if (!FxLite.on) return false;
+  const vis = (id) => { const el = document.getElementById(id); return !!(el && !el.classList.contains('hidden')); };
+  return vis('weddingCinemaOverlay') || vis('dataModal') || vis('settingsModal') || document.body.dataset.fullcover === '1';
+}
+function lcdCovered() {
+  if (fxCovered()) return true;
+  if (!FxLite.on) return false;
+  const lf = document.getElementById('lcdFrame'); return !!(lf && lf.querySelector(':scope > [data-cover="1"]'));
+}
+// 光の粒・羽根の「にじみ」は、最初に1回だけ作った画像を貼る（毎回のにじみ計算をしない）
+const GlowSprite = (() => {
+  const dot = {}, fea = {};
+  function mk(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; }
+  return {
+    dot(color) { return dot[color] || (dot[color] = mk(64, 64, g => { g.shadowColor = color; g.shadowBlur = 20; g.fillStyle = color; g.beginPath(); g.arc(32, 32, 5, 0, Math.PI * 2); g.fill(); g.fill(); })); },
+    feather(color) { return fea[color] || (fea[color] = mk(64, 40, g => { g.shadowColor = '#fef08a'; g.shadowBlur = 10; g.fillStyle = color; g.beginPath(); g.ellipse(32, 20, 14, 14 * 0.32, 0, 0, Math.PI * 2); g.fill(); })); }
+  };
+})();
 const FxCanvas = (() => {
   const canvas = document.getElementById('fxCanvas');
   const ctx = canvas.getContext('2d');
@@ -1040,33 +1155,40 @@ const FxCanvas = (() => {
     }
   }
 
-  function tick() {
+  let lastT = 0, sleeping = false;
+  const wake = () => { if (sleeping) { sleeping = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } };
+  function tick(ts) {
     if (document.hidden) { rafId = null; return; }
+    if (fxCovered()) { rafId = null; sleeping = true; setTimeout(wake, 300); return; }          // 隠れている間は描かない
     if ((window.__timeStopUntil || 0) > performance.now()) { rafId = requestAnimationFrame(tick); return; }
+    // 待機中（漂う火の粉・羽根だけ）は30コマ／秒で描いて、動きは2倍で補う（見た目は同じ）
+    const idle = FxLite.on && !rings.length && !bolts.length && !cracks.length && !glassBreakState && !particles.some(p => !p.amb);
+    if (idle && ts && ts - lastT < 30) { rafId = requestAnimationFrame(tick); return; }
+    const K = idle ? 2 : 1; lastT = ts || 0;
     ctx.clearRect(0, 0, w, h);
 
-    if (ambientMode === 'ember' && particles.length < 22 && Math.random() < 0.34) {
-      pushParticle({ type: 'spark', x: Math.random() * w, y: h + 8, vx: (Math.random() - 0.5) * 0.5, vy: -(0.7 + Math.random() * 1.3), size: 1.6 + Math.random() * 2.2, color: Math.random() < 0.55 ? '#facc15' : '#fb923c', alpha: 0.65, decay: 0.008 });
-    } else if (ambientMode === 'wedding' && particles.length < 44 && Math.random() < 0.36) {
-      spawnFeathers(1);
+    if (ambientMode === 'ember' && particles.length < 22 && Math.random() < 0.34 * K) {
+      pushParticle({ amb: 1, type: 'spark', x: Math.random() * w, y: h + 8, vx: (Math.random() - 0.5) * 0.5, vy: -(0.7 + Math.random() * 1.3), size: 1.6 + Math.random() * 2.2, color: Math.random() < 0.55 ? '#facc15' : '#fb923c', alpha: 0.65, decay: 0.008 });
+    } else if (ambientMode === 'wedding' && particles.length < 44 && Math.random() < 0.36 * K) {
+      spawnFeathers(1); if (particles.length) particles[particles.length - 1].amb = 1;
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+      const p = particles[i]; p.x += p.vx * K; p.y += p.vy * K; p.alpha -= p.decay * K;
       if (p.alpha <= 0 || p.y < -60 || p.y > h + 60) { particles.splice(i, 1); continue; }
       ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color;
       if (p.type === 'spark') {
-        ctx.shadowColor = p.color; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        if (FxLite.on) { const d = 64 * p.size / 5; ctx.drawImage(GlowSprite.dot(p.color || '#fde68a'), p.x - d / 2, p.y - d / 2, d, d); }
+        else { ctx.shadowColor = p.color; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); }
       } else if (p.type === 'confetti') {
-        p.vy += 0.12; p.rot += p.vrot;
+        p.vy += 0.12 * K; p.rot += p.vrot * K;
         ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
       } else if (p.type === 'feather') {
-        p.sway += 0.05; p.x += Math.sin(p.sway) * 0.85; p.rot += p.vrot;
+        p.sway += 0.05 * K; p.x += Math.sin(p.sway) * 0.85 * K; p.rot += p.vrot * K;
         ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+        if (FxLite.on) { const s = p.size / 14; ctx.drawImage(GlowSprite.feather(p.color || '#fffbeb'), -32 * s, -20 * s, 64 * s, 40 * s); }
+        else { ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.32, 0, 0, Math.PI * 2); ctx.fill(); }
       }
       ctx.restore();
     }
@@ -2133,32 +2255,48 @@ async function playExcellentYokoku(token) {
 const SpImg = (() => {
   const cache = {};
   const load = (f) => { if (cache[f]) return cache[f]; const im = new Image(); const o = { el: im, ok: false }; im.onload = () => { o.ok = true; }; im.src = f; cache[f] = o; return o; };
-  ['sp_rainrem.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'kaworu.jpg', 'kaworu2.jpg', 'btn.png', 'btn_gold.png', 'frame_gold.png', 'frame_gold_p.png', 'gold_bg.jpg', 'excellent.jpg'].forEach(load);
+  ['sp_rainrem.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg', 'btn.png', 'btn_gold.png', 'frame_gold.png', 'frame_gold_p.png', 'gold_bg.jpg', 'excellent.jpg'].forEach(load);
   return { get: (f) => { const o = load(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
 })();
 (function injectSpCss() {
   const css = `
   .sp-feather { -webkit-mask-image: linear-gradient(to right,transparent,#000 8%,#000 92%,transparent), linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right,transparent,#000 8%,#000 92%,transparent), linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent); mask-composite: intersect; }
-  .sp-sparkle { position:absolute; inset:-20% 0; pointer-events:none; background-image:
+  /* 軽量版（既定）：動きは「移動・透明度」だけ。従来版は html.fx-classic で切り替え */
+  .sp-sparkle { position:absolute; left:0; right:0; top:0; height:calc(100% + 600px); pointer-events:none; will-change:transform; background-image:
       radial-gradient(2px 2px at 12% 22%, #fff, transparent 60%), radial-gradient(1.5px 1.5px at 38% 68%, #fff, transparent 60%),
       radial-gradient(2.5px 2.5px at 64% 34%, #fff7d1, transparent 60%), radial-gradient(1.5px 1.5px at 82% 80%, #fff, transparent 60%),
       radial-gradient(2px 2px at 90% 14%, #e0f2fe, transparent 60%), radial-gradient(1.5px 1.5px at 26% 92%, #fde68a, transparent 60%);
-    background-size: 160px 180px; animation: spSparkleUp 6s linear infinite, spTwinkle 1.6s ease-in-out infinite alternate; mix-blend-mode: screen; }
-  .sp-sparkle.b { background-size: 230px 260px; animation-duration: 9s, 2.3s; opacity:.8; }
-  @keyframes spSparkleUp { from { background-position: 0 0; } to { background-position: 0 -360px; } }
+    background-size: 160px 180px; animation: spSparkleUpT 6s linear infinite, spTwinkle 1.6s ease-in-out infinite alternate; }
+  .sp-sparkle.b { background-size: 230px 260px; animation: spSparkleUpB 9s linear infinite, spTwinkle 2.3s ease-in-out infinite alternate; opacity:.8; }
+  @keyframes spSparkleUpT { to { transform: translateY(-360px); } }
+  @keyframes spSparkleUpB { to { transform: translateY(-520px); } }
   @keyframes spTwinkle { from { opacity:.45; } to { opacity:1; } }
-  .sp-rbframe { position:absolute; inset:0; pointer-events:none; padding:6px; border-radius:12px;
-    background: conic-gradient(from 0deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: spHue 2.4s linear infinite; }
-  .sp-rbglow { position:absolute; inset:0; pointer-events:none; border-radius:12px; box-shadow: inset 0 0 26px 6px rgba(255,255,255,.55), inset 0 0 60px 10px rgba(244,114,182,.35); animation: spHue 2.4s linear infinite; }
+  .sp-rbframe { position:absolute; inset:0; pointer-events:none; padding:6px; border-radius:12px; overflow:hidden;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .sp-rbframe::before { content:''; position:absolute; left:-50%; top:-50%; width:200%; height:200%; background: conic-gradient(from 0deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6); animation: spSpin 2.4s linear infinite; will-change:transform; }
+  @keyframes spSpin { to { transform: rotate(360deg); } }
+  .sp-rbglow { position:absolute; inset:0; pointer-events:none; border-radius:12px; box-shadow: inset 0 0 26px 6px rgba(255,255,255,.55), inset 0 0 60px 10px rgba(244,114,182,.35); animation: spGlowPulse 1.2s ease-in-out infinite alternate; }
+  @keyframes spGlowPulse { from { opacity:.65; } to { opacity:1; } }
   @keyframes spHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
   .sp-goldbg { position:absolute; inset:0; overflow:hidden; }
-  .sp-goldbg img { position:absolute; inset:-8%; width:116%; height:116%; max-width:none !important; max-height:none !important; object-fit:cover; animation: spGoldDrift 14s ease-in-out infinite alternate, spGoldShine 2.8s ease-in-out infinite alternate; }
-  .sp-goldbg::after { content:''; position:absolute; inset:0; background: linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 45%,transparent 60%); background-size: 260% 100%; animation: spGoldSweep 3.6s ease-in-out infinite; mix-blend-mode: screen; }
+  .sp-goldbg img { position:absolute; inset:-8%; width:116%; height:116%; max-width:none !important; max-height:none !important; object-fit:cover; animation: spGoldDrift 14s ease-in-out infinite alternate; will-change:transform; }
+  .sp-goldbg::before { content:''; position:absolute; inset:0; z-index:1; background: radial-gradient(ellipse at 50% 40%, rgba(255,250,220,.38), transparent 70%); animation: spGoldPulse 2.8s ease-in-out infinite alternate; }
+  .sp-goldbg::after { content:''; position:absolute; top:0; bottom:0; left:-100%; width:300%; z-index:2; background: linear-gradient(110deg,transparent 42%,rgba(255,255,255,.45) 50%,transparent 58%); animation: spGoldSweepT 3.6s ease-in-out infinite; will-change:transform; }
   @keyframes spGoldDrift { from { transform: translate(-2%,-1%) scale(1); } to { transform: translate(2%,1%) scale(1.06); } }
+  @keyframes spGoldPulse { from { opacity:.15; } to { opacity:1; } }
+  @keyframes spGoldSweepT { from { transform: translateX(-34%); } to { transform: translateX(34%); } }
   @keyframes spGoldShine { from { filter: brightness(.85) saturate(1.1); } to { filter: brightness(1.15) saturate(1.3); } }
   @keyframes spGoldSweep { 0% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+  @keyframes spSparkleUp { from { background-position: 0 0; } to { background-position: 0 -360px; } }
+  /* 従来版（見比べ用） */
+  .fx-classic .sp-sparkle { inset:-20% 0; height:auto; mix-blend-mode:screen; animation: spSparkleUp 6s linear infinite, spTwinkle 1.6s ease-in-out infinite alternate; }
+  .fx-classic .sp-sparkle.b { animation-duration: 9s, 2.3s; }
+  .fx-classic .sp-rbframe { overflow:visible; background: conic-gradient(from 0deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6); animation: spHue 2.4s linear infinite; }
+  .fx-classic .sp-rbframe::before { display:none; }
+  .fx-classic .sp-rbglow { animation: spHue 2.4s linear infinite; }
+  .fx-classic .sp-goldbg img { animation: spGoldDrift 14s ease-in-out infinite alternate, spGoldShine 2.8s ease-in-out infinite alternate; }
+  .fx-classic .sp-goldbg::before { display:none; }
+  .fx-classic .sp-goldbg::after { top:0; bottom:0; left:0; width:auto; right:0; background: linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 45%,transparent 60%); background-size: 260% 100%; mix-blend-mode: screen; animation: spGoldSweep 3.6s ease-in-out infinite; }
   @keyframes spHalo { from { transform: scale(.92); opacity:.7; } to { transform: scale(1.08); opacity:1; } }
   /* 称号獲得の帯 */
   .ttl-pop { position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:1300; min-width:240px; max-width:92vw; padding:10px 16px 11px; border-radius:16px;
@@ -2179,6 +2317,7 @@ function spShake(host, px = 7) {
 function spLayer(host, z = 58) {
   const wrap = document.createElement('div');
   wrap.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;background:#000;opacity:0;`;
+  wrap.dataset.cover = '1';
   host.appendChild(wrap); return wrap;
 }
 function spDiv(parent, css, cls = '') { const d = document.createElement('div'); if (cls) d.className = cls; d.style.cssText = css; parent.appendChild(d); return d; }
@@ -2221,7 +2360,7 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
   const root = spDiv(wrap, 'position:absolute;inset:0;z-index:2;overflow:hidden;');
   const bgEl = spBackground(root, bg, 0);
   let blur = null;
-  if (src) { blur = spDiv(root, 'position:absolute;inset:-12%;z-index:1;opacity:.6;'); blur.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;filter:blur(18px) saturate(1.4) brightness(.85);">`; }
+  if (src) { blur = SpBlur.layer(root, src, 'z-index:1;opacity:.6;'); }
   const sb = burst ? spSunburst(root, { speed: 12000, alpha: .2, z: 2 }) : null;
   const halo = spDiv(root, `position:absolute;left:10%;right:10%;top:15%;bottom:15%;z-index:3;border-radius:50%;background:radial-gradient(ellipse at center,${glow},transparent 70%);filter:blur(10px);animation:spHalo 1.4s ease-in-out infinite alternate;pointer-events:none;`);
   const main = spDiv(root, `position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:${pad};`);
@@ -2251,6 +2390,39 @@ async function spDarkFreeze(wrap, token, { dark = 380, freeze = 1000, beam = tru
   await wait(freeze, token);
 }
 async function spFadeOut(wrap, token, ms = 450) { wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); await wait(ms + 10, token); }
+// ★軽量化：ぼかし背景は「小さく縮めた画像を引き伸ばす」方式（毎フレームのぼかし計算をしない）。1枚につき最初の1回だけ作って使い回す
+const SpBlur = (() => {
+  const cache = {}, pend = {};
+  function make(src, w = 28) {
+    if (!src) return Promise.resolve(null);
+    if (cache[src]) return Promise.resolve(cache[src]);
+    if (pend[src]) return pend[src];
+    return (pend[src] = new Promise(res => {
+      const im = new Image();
+      im.onload = () => { try { const h = Math.max(1, Math.round(w * im.naturalHeight / Math.max(1, im.naturalWidth))); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); cache[src] = c.toDataURL('image/jpeg', 0.85); res(cache[src]); } catch (e) { res(null); } };
+      im.onerror = () => res(null); im.src = src;
+    }));
+  }
+  // 背景要素を作る：作り置きがあればそれを引き伸ばし、無ければ（作れない環境）従来のぼかし
+  function layer(parent, src, css = '') {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;inset:-6%;background:#000 center/cover no-repeat;' + css;
+    const u = cache[src];
+    if (u) d.style.backgroundImage = `url(${u})`;
+    else if (src) { d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;max-width:none;object-fit:cover;filter:blur(18px);">`; make(src).then(v => { if (v) { d.innerHTML = ''; d.style.backgroundImage = `url(${v})`; } }); }
+    parent.appendChild(d); return d;
+  }
+  return { make, layer, get: (s) => cache[s] || null };
+})();
+// 画像を確実に読み込んで展開まで済ませる（演出の暗転中に呼ぶ）。失敗時は null
+function spLoad(src, ms = 9000) {
+  return new Promise(res => {
+    const im = new Image(); let done = false;
+    const fin = (v) => { if (!done) { done = true; res(v); } };
+    im.onload = () => { const d = im.decode ? im.decode().catch(() => {}) : Promise.resolve(); d.then(() => fin(src)); };
+    im.onerror = () => fin(null); setTimeout(() => fin(null), ms); im.src = src;
+  });
+}
 async function spType(el, text, token, ms = 220) { let cur = ''; for (const ch of text) { cur += ch; el.textContent = cur; await wait(ms, token); } }
 
 // 6000獲得画面（虹背景＋「鬼がかり6000」ロゴ。既存の素材）
@@ -2351,9 +2523,8 @@ async function playPushPremium(token) {
     sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
     sc.main.animate([{ transform: 'scale(1.7)', opacity: 0, filter: 'brightness(2.6) blur(6px)' }, { transform: 'scale(.97)', opacity: 1, filter: 'brightness(1.3) blur(0)', offset: .55 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     spImpact(host, wrap, '#fbbf24', { px: 8 });
-    await wait(1000, token);
+    await wait(250, token);                              // ボタンは画像とほぼ同時に
     const jit = sc.main.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-2px,1px) scale(1.012)' }, { transform: 'translate(2px,-1px) scale(1)' }, { transform: 'translate(-1px,-2px) scale(1.01)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, iterations: Infinity });   // 鎖が軋む
-    await wait(400, token);
     const b = spMakeButton(wrap, host, { label: 'PUSH', size: 0.42 });
     b.box.animate([{ opacity: 0, transform: 'translateX(-50%) translateY(60%) scale(.4)' }, { opacity: 1, transform: 'translateX(-50%) translateY(0) scale(1)' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.3,1)', fill: 'forwards' });
     try { StudioAudio.playPuchun(); } catch (e) {}
@@ -2445,8 +2616,14 @@ async function spHoldChallenge(token) {
 // 最後のシ者（カヲル）：暗転→おめでとう（💍なし・無音）→（無音の間）→カヲル「助けが必要みたいだね」→次のカヲル「復活はいいね」(1文字ずつ)→そのまま6000ボーナス画面
 //   額縁型の金縁（画像は縁の内側にぴったり。重ならない）を画面に固定し、画像だけが切り替わる。演出中はずっと無音
 const KW_HOLE = { l: 8.6, t: 16.0, r: 14.8, b: 15.6 };   // frame_gold.png の内側（%）
+// 最後のシ者（カヲル）：暗転→おめでとう（💍なし・無音）→（無音の間）
+//   →① プラグスーツのカヲル君（暗闇からとてもゆっくり浮かび上がる）「助けが必要みたいだね」
+//   →② 紫のカヲル君「まだラッシュは終わらないよ」 →③ 夕焼けのカヲル君「復活はいいね」 →そのまま6000ボーナス画面
+//   金縁は画面に固定し、画像だけが入れ替わる。金縁の外は「今の画像を大きくぼかして暗くした背景」＋金の粒。セリフは金色で1文字ずつ。最後まで無音
 async function playKaworuSequence(token) {
   const WCO = (typeof weddingCinemaOverlay !== 'undefined') ? weddingCinemaOverlay : null;
+  const FILES = ['kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'];
+  const pre = Promise.all(FILES.map(f => spLoad(f)));          // おめでとうの間に読み込み・展開
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;z-index:2100;overflow:hidden;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;';
   document.body.appendChild(wrap);
@@ -2454,43 +2631,63 @@ async function playKaworuSequence(token) {
   try {
     try { BgmEngine.cut(); } catch (e) {}
     if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true }); }
-    wrap.style.display = 'flex';
-    await wait(3200, token);                                  // 無音の間
-    const s1 = SpImg.get('kaworu.jpg'), s2 = SpImg.get('kaworu2.jpg');
-    const box = spDiv(wrap, 'position:relative;width:min(100vw,calc(68dvh * 1200 / 896));aspect-ratio:1200/896;flex:none;');
-    const aura = spDiv(box, 'position:absolute;inset:-6%;z-index:0;border-radius:24px;background:radial-gradient(ellipse at center,rgba(253,224,71,.28),transparent 70%);filter:blur(14px);opacity:0;');
+    const srcs = await pre;
+    await Promise.all(srcs.map(s => SpBlur.make(s)));
+    wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
+    await wait(2600, token);                                  // 無音の間
+    // 金縁の外の背景：画像ごとのぼかし（暗め）＋周辺を黒く＋金の粒
+    const bgs = srcs.map(s => SpBlur.layer(wrap, s, 'z-index:0;opacity:0;'));
+    const dim = spDiv(wrap, 'position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.45) 0%,rgba(0,0,0,.7) 55%,rgba(0,0,0,.95) 100%);');
+    const spk = spDiv(wrap, 'z-index:1;opacity:0;', 'sp-sparkle b');
+    const box = spDiv(wrap, 'position:relative;z-index:2;width:min(100vw,calc(60dvh * 1200 / 896));aspect-ratio:1200/896;flex:none;');
     const gold = spDiv(box, 'z-index:1;opacity:0;', 'sp-goldbg');
     const gsrc = SpImg.get('gold_bg.jpg'); if (gsrc) gold.innerHTML = `<img src="${gsrc}" alt="">`;
     const hole = spDiv(box, `position:absolute;left:${KW_HOLE.l}%;top:${KW_HOLE.t}%;right:${KW_HOLE.r}%;bottom:${KW_HOLE.b}%;z-index:2;overflow:hidden;background:#000;`);
-    const mk = (src, fb) => { const d = spDiv(hole, 'position:absolute;inset:0;opacity:0;'); d.innerHTML = src ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : `<div style="color:#e9d5ff;font-weight:900;font-size:7vw;text-align:center;padding-top:20%;">${fb}</div>`; return d; };
-    const im1 = mk(s1, 'カヲル'), im2 = mk(s2, 'カヲル');
-    spDiv(hole, 'position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');           // 内側の陰影（縁になじませる）
-    const shine = spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);background-size:260% 100%;mix-blend-mode:screen;opacity:0;');
+    const mk = (src) => { const d = spDiv(hole, 'position:absolute;inset:0;opacity:0;'); d.innerHTML = src ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : '<div style="width:100%;height:100%;background:#111"></div>'; return d; };
+    const ims = srcs.map(mk);
+    const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');   // 1枚目をじわっと出すための黒い幕（明るさのアニメより軽い）
+    spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
     const frame = document.createElement('img');
     frame.src = 'frame_gold.png'; frame.alt = ''; frame.onerror = () => frame.remove();
-    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:5;opacity:0;filter:drop-shadow(0 0 10px rgba(253,224,71,.5));';
+    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:5;opacity:0;';
     box.appendChild(frame);
-    const cap = spDiv(wrap, 'margin-top:4dvh;min-height:12dvh;padding:0 4vw;text-align:center;font-family:"Noto Serif JP","Hiragino Mincho ProN",serif;font-weight:900;font-size:min(7.4vw,38px);letter-spacing:.16em;line-height:1.5;color:#f5f3ff;text-shadow:0 0 14px #a78bfa,0 0 3px #000;opacity:0;');
-    // ①1枚目：暗闇からゆっくり浮かび上がる（金縁と金の背景も遅れてふわっと）。無音
-    im1.animate([{ opacity: 0, transform: 'scale(1.14)', filter: 'brightness(.2)' }, { opacity: 1, transform: 'scale(1.03)', filter: 'brightness(1)' }], { duration: 4200, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
-    im1.firstChild && im1.firstChild.animate([{ transform: 'scale(1) translateX(0)' }, { transform: 'scale(1.08) translateX(-1.5%)' }], { duration: 12000, easing: 'linear', fill: 'forwards' });
-    [frame, gold, aura].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: i === 1 ? .85 : 1 }], { duration: 4200, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' }));   // 画像と縁・背景は同時に浮かび上がる
-    shine.animate([{ opacity: 0, backgroundPosition: '130% 0' }, { opacity: 1, backgroundPosition: '-130% 0' }], { duration: 4200, delay: 2600, iterations: Infinity });
-    await wait(9000, token);                                  // じっくり見せる（セリフは画像の中のものだけ）
-    // ②2枚目へ：画像だけが入れ替わる（縁は動かない）。無音
-    im1.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
-    im2.animate([{ opacity: 0, transform: 'scale(1.0)', filter: 'brightness(1.6) sepia(.2)' }, { opacity: 1, transform: 'scale(1.05)', filter: 'brightness(1) sepia(0)' }], { duration: 3600, easing: 'ease-out', fill: 'forwards' });
-    im2.firstChild && im2.firstChild.animate([{ transform: 'scale(1) translateY(0)' }, { transform: 'scale(1.1) translateY(-2%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
-    await wait(2600, token);
-    cap.style.opacity = '1'; cap.textContent = '';
-    await spType(cap, '復活はいいね', token, 320);            // 1文字ずつ
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3.5dvh;min-height:11dvh;padding:0 3vw;text-align:center;white-space:nowrap;font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:900;font-size:min(6.6vw,36px);letter-spacing:.14em;line-height:1.5;background:linear-gradient(180deg,#fffbeb 0%,#fde68a 38%,#d97706 58%,#fef3c7 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3b1d02) drop-shadow(0 0 10px rgba(251,191,36,.55));');
+    const fit = () => { cap.style.fontSize = ''; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
+    const say = async (t, ms) => { cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
+    // ① 1枚目：とてもゆっくり（暗闇に輪郭がうっすら→少しずつ明るく）。縁・背景も一緒に浮かび上がる
+    const SLOW = 7600, ease = 'cubic-bezier(.45,0,.25,1)';
+    ims[0].style.opacity = '1';
+    ims[0].firstChild && ims[0].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 6000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+    shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
+    [frame, gold, bgs[0], dim, spk].forEach((el, i) => el && el.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: i === 1 ? .85 : 1 }], { duration: SLOW, easing: ease, fill: 'forwards' }));
+    await wait(SLOW + 900, token);
+    await say('助けが必要みたいだね', 210);
+    await wait(3200, token);
+    // ②③ 画像の入れ替わり（縁は動かない）。背景のぼかしも一緒に入れ替わる
+    const swap = async (i, line, ms) => {
+      cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
+      ims[i - 1].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
+      ims[i].style.opacity = '0';
+      ims[i].animate([{ opacity: 0, transform: 'scale(1.0)' }, { opacity: 1, transform: 'scale(1.04)' }], { duration: 3400, easing: 'ease-out', fill: 'forwards' });
+      ims[i].firstChild && ims[i].firstChild.animate([{ transform: 'scale(1) translateY(0)' }, { transform: 'scale(1.09) translateY(-1.5%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
+      if (bgs[i - 1]) bgs[i - 1].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2200, fill: 'forwards' });
+      if (bgs[i]) bgs[i].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2200, fill: 'forwards' });
+      await wait(2500, token);
+      cap.getAnimations().forEach(a => a.cancel()); cap.style.opacity = '1';
+      await say(line, ms);
+    };
+    await swap(1, 'まだラッシュは終わらないよ', 190);
+    await wait(3000, token);
+    await swap(2, '復活はいいね', 320);
     await wait(2400, token);
-    // ③そのまま6000ボーナス画面へ（フェードアウトしない）
+    // そのまま6000ボーナス画面へ（フェードアウトしない）
     const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:50;opacity:0;');
     fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'forwards' });
     await wait(150, token);
+    delete document.body.dataset.fullcover;
     spShow6000('最後のシ者'); shown6000 = true;
   } finally {
+    delete document.body.dataset.fullcover;
     wrap.remove();
     if (WCO) { WCO.classList.add('hidden'); WCO.innerHTML = ''; }
   }
