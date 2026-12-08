@@ -690,7 +690,6 @@ const okRoll = () => (TestMode.active && DevForce.okForce) || Math.random() < OK
 function okLight(kind) {     // kind: 'rb'＝虹（6000濃厚）／'red'＝赤（当たり濃厚）
   btnSecretOk.classList.remove('ok-rb', 'ok-red'); btnSecretOk.classList.add(kind === 'rb' ? 'ok-rb' : 'ok-red', 'res-furu');
   window.__okLit = true;
-  try { if (navigator.vibrate) navigator.vibrate(kind === 'rb' ? [60, 30, 60, 30, 140] : [70, 40, 90]); } catch (e) {}
   try { if (kind === 'rb') { StudioAudio.playKyuin(); FxCanvas.burstRainbow(30); } else { StudioAudio.playSlash(); FxCanvas.spawnRing('#ef4444', 200, 6); } } catch (e) {}
   pmNote('okbtn');
 }
@@ -704,7 +703,7 @@ function promoOkFlash() {     // 300・1500・Re:Start の画面（6000へ昇格
   if (!okRoll()) return;
   try { const els = spRainbowFrame(lcdFrame, 60); setTimeout(() => els.forEach(e => e.remove()), 750); } catch (e) {}
   lcdFrame.classList.add('fx-rainbow'); setTimeout(() => lcdFrame.classList.remove('fx-rainbow'), 750);
-  try { StudioAudio.playKyuin(); if (navigator.vibrate) navigator.vibrate([60, 30, 100]); } catch (e) {}
+  try { StudioAudio.playKyuin(); vibe([60, 30, 100]); } catch (e) {}
   pmNote('okbtn');
 }
 btnSecretOk.addEventListener('click', () => {
@@ -813,7 +812,7 @@ async function resolveNormalReach() {
     if (isRedButton) {
       StudioAudio.playPokyun(false); setAmbientBg('redbare'); triggerLamp('red', '赤ボタン!!'); 
       lcdFrame.classList.add('fx-redbare', 'shake-burst'); FxCanvas.spawnRing('#ef4444', 320, 10); FxCanvas.burstFlames(48);
-      try { if (navigator && navigator.vibrate) navigator.vibrate([70, 35, 110]); } catch (e) {}
+      vibe([70, 35, 110]);
       setTimeout(() => lcdFrame.classList.remove('shake-burst'), 520);
     }
 
@@ -920,9 +919,9 @@ async function playLongSb(tok) {
   } else if (L.kind === 'pokyun') {
     StudioAudio.playPokyun(L.is6000 && Math.random() < 0.5); triggerLamp('rem', '先バレ!!'); FxCanvas.spawnRing('#38bdf8', 280, 8); await wait(700, tok);
   } else if (L.kind === 'rempuru') {
-    try { await showMiniRemPuru(tok); } catch (e) { if (e === 'CANCELLED') throw e; }
+    try { await showMiniRemPuru(tok, { buzz: true }); } catch (e) { if (e === 'CANCELLED') throw e; }
   } else if (L.kind === 'botaburu') {
-    try { if (navigator.vibrate) navigator.vibrate([80, 40, 80, 40, 120]); } catch (e) {}
+    vibe([80, 40, 80, 40, 120]);
     StudioAudio.playSoftHeartbeat(); await wait(700, tok);
   } else if (L.kind === 'rainbowbg') {
     StudioAudio.playKyuin(); FxCanvas.burstRainbow(40); await wait(600, tok);
@@ -2297,7 +2296,7 @@ document.getElementById('btnDevToNormal').addEventListener('click', () => {
 function devForceInitialHit(kind) {
   if (!devGuard()) return;
   promoTestMenu.classList.add('hidden'); devReturnToNormal();
-  DevForce.normalHit = kind;
+  DevForce.normalHit = kind; window.__noRushSelectOnce = true;
   stepHandleSpin(false);                                   // 強制された初当たりを通常の流れで再生
   handleLocked = false; handleActive = false;              // ボタン操作なのでハンドルの長押しロックは残さない
 }
@@ -2307,7 +2306,7 @@ document.getElementById('btnDevHit3000').addEventListener('click', () => devForc
 document.getElementById('btnDevInstantRush').addEventListener('click', () => {
   if (!devGuard()) return;
   promoTestMenu.classList.add('hidden'); devReturnToNormal();
-  enterOnigakariRush(state.currentSpin || 1, false);
+  window.__noRushSelectOnce = true; enterOnigakariRush(state.currentSpin || 1, false);
 });
 document.getElementById('btnDevInfRush').addEventListener('click', () => {
   if (!devGuard()) return;
@@ -2324,7 +2323,7 @@ async function runRealFlowTest() {
   devReturnToNormal();
   DevForce.cleanReserve = true; DevForce.nextRushHit = 'BONUS_6000'; DevForce.wedding = true;
   showToast('🧪 TEST', 1400);
-  enterOnigakariRush(1, false);
+  window.__noRushSelectOnce = true; enterOnigakariRush(1, false);
   const t0 = Date.now();
   while (state.phase !== 'RUSH' && Date.now() - t0 < 4000) await new Promise(r => setTimeout(r, 60));
   if (state.phase !== 'RUSH') return;
@@ -2344,7 +2343,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
   if (prem) DevForce.prem = prem;
   if (kaworu) DevForce.kaworu = true;
   showToast('🧪 TEST', 1400);
-  enterOnigakariRush(1, false);
+  window.__noRushSelectOnce = true; enterOnigakariRush(1, false);
   const t0 = Date.now();
   while (state.phase !== 'RUSH' && Date.now() - t0 < 4000) await new Promise(r => setTimeout(r, 60));
   if (state.phase !== 'RUSH') return;
@@ -2980,6 +2979,12 @@ document.getElementById('btnResetTuner').addEventListener('click', () => {
   document.getElementById('sliderBgmVolume').value = 65; document.getElementById('valBgmVolume').textContent = '65%'; BgmEngine.setVolume(0.65);
   StudioAudio.playPokyun(false);
 });
+(() => {     // ★v11.1 振動 ON/OFF
+  const b = document.getElementById('btnVibe'); if (!b) return;
+  const paint = () => { b.textContent = window.__vibeOff ? '📳 振動：OFF' : '📳 振動：ON'; b.classList.toggle('bg-violet-700', !window.__vibeOff); b.classList.toggle('bg-slate-800', !!window.__vibeOff); };
+  paint();
+  b.addEventListener('click', () => { window.__vibeOff = !window.__vibeOff; try { localStorage.setItem('rezero-oni2:vibe', window.__vibeOff ? '0' : '1'); } catch (e) {} paint(); if (!window.__vibeOff) vibe([60]); });
+})();
 document.getElementById('btnMute').addEventListener('click', e => {
   const m = StudioAudio.toggleMute(); BgmEngine.setGlobalMute(m);
   e.target.textContent = m ? '🔇 全音：OFF（消音中）' : '🔊 全音：ON';
@@ -3263,7 +3268,9 @@ window.addEventListener('resize', () => {
   // ★ウェディング前の「溜め」：BGM断→下の表示が"祝福"に変わる→ゆっくり暗転→暗闇から大きく「おめでとう」(エヴァ風)★
   window.playWeddingLeadIn = async function (token, opts = {}) {
     const KW = !!opts.kaworu;   // 最後のシ者：💍なし・鐘も心音もなし（無音）
-    if (!KW && window.prepWedding) window.prepWedding();   // ★暗転とおめでとうの間に、使う画像を全部読み込んでおく
+    const prepW = (!KW && window.prepWedding) ? window.prepWedding() : null;   // ★暗転とおめでとうの間に、使う画像を全部読み込んでおく
+    const AYA_OM = !!(prepW && prepW.vi === 4);     // ★綾波：おめでとうはカヲル君と同じ画像で
+    const omImg = AYA_OM ? new Promise(r => { const im = new Image(); im.onload = () => r('kw_omedeto.webp'); im.onerror = () => r(null); im.src = 'kw_omedeto.webp'; setTimeout(() => r(null), 3000); }) : null;
     const el = weddingCinemaOverlay;
     if (!el) return;
     const bn = busyNotice, bnHtml = bn ? bn.innerHTML : '';
@@ -3295,6 +3302,13 @@ window.addEventListener('resize', () => {
       }
 
       // 暗闇から「おめでとう」：ハードカット＋明滅（エヴァ風の黒背景・明朝・縦長）
+      const omSrc = omImg ? await omImg : null;
+      if (omSrc) {
+        el.innerHTML = `<img id="wedOmImg" src="${omSrc}" alt="" style="max-width:96vw;max-height:78dvh;width:min(96vw,calc(78dvh * 4 / 3));object-fit:contain;display:block;opacity:0;">`;
+        if (!KW) try { StudioAudio.playSoftHeartbeat(); setTimeout(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 180); setTimeout(() => { try { WeddingAudio.playBell(0.75); } catch (e) {} }, 520); } catch (e) {}
+        document.getElementById('wedOmImg').animate([{ opacity: 0, offset: 0 }, { opacity: 1, offset: .1 }, { opacity: 0, offset: .18 }, { opacity: 1, offset: .26 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .36 }, { opacity: 1, offset: 1 }], { duration: 600, fill: 'forwards' });
+        await wait(3200, token);
+      } else {
       el.innerHTML = `<div class="wed-eva"><div class="wed-eva-sub" id="wedEvaSub1">C O N G R A T U L A T I O N S</div>
         <div class="wed-eva-main" id="wedEvaMain" style="margin:4.2vh 0 4.8vh">おめでとう</div>
         <div class="wed-eva-rule" id="wedEvaRule"></div>
@@ -3306,6 +3320,7 @@ window.addEventListener('resize', () => {
       [s1, s2].forEach(n => n.animate([{ opacity: 0 }, { opacity: .9 }], { duration: 900, delay: 520, easing: 'ease-out', fill: 'forwards' }));
       rule.animate([{ opacity: .85, transform: 'scaleX(0)' }, { opacity: .85, transform: 'scaleX(1)' }], { duration: 700, delay: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
       await wait(3200, token);
+      }
 
       // 一瞬で黒へ（ここから本編の暗転演出に入る）
       el.innerHTML = '';
@@ -3331,6 +3346,7 @@ window.addEventListener('resize', () => {
   const tryImg = (url, ms = 9000) => new Promise(res => { const im = new Image(); let done = false; const fin = (v) => { if (!done) { done = true; res(v); } }; setTimeout(() => fin(null), ms); im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => fin(url)); }; im.onerror = () => fin(null); im.src = url; });
   // ★ウェディングの先読み：種類を先に決めて、その種類で使う画像（花嫁・ボタン・月・金縁・金背景）と、ぼかし背景の作り置きを準備
   window.prepWedding = function () {
+    if (window.__wedPrep && window.forceWedVariant != null && window.__wedPrep.vi !== window.forceWedVariant) window.__wedPrep = null;   // ★テストで種類を指定した時は、先の抽選を捨てる
     if (window.__wedPrep) return window.__wedPrep;
     const vi = (window.forceWedVariant != null) ? window.forceWedVariant : window.pickWedVariant(); window.forceWedVariant = null;
     const V = WED_VARIANTS[vi];
@@ -3406,7 +3422,7 @@ window.addEventListener('resize', () => {
         const A_MOON = A_MOON0 || moonPre;
         topUiHost.innerHTML = '';
         // 場面：同じ画像のぼかしを敷き、その上に縁を溶かした4:3の絵。kb＝ゆっくり寄る／引く
-        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '', gold = false } = {}) => {
+        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '', gold = false, pos = '50% 50%' } = {}) => {
           if (!src) return `<div class="relative w-full h-full" style="background:#02040c">${extra}</div>`;
           const bl = SpBlur.get(src);
           return `<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
@@ -3414,7 +3430,7 @@ window.addEventListener('resize', () => {
             <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(2,6,23,.75) 85%)"></div>
             ${o_gold({ gold })}
             <div class="sp-feather" style="position:absolute;left:50%;top:44%;width:min(100vw,62dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;z-index:3">
-              <img src="${src}" alt="" data-kb="1" style="width:100%;height:100%;object-fit:cover;display:block;transform:${kb[0]}">
+              <img src="${src}" alt="" data-kb="1" style="width:100%;height:100%;object-fit:cover;object-position:${pos};display:block;transform:${kb[0]};transform-origin:${pos}">
             </div>
             ${tint ? `<div style="position:absolute;inset:0;z-index:4;pointer-events:none;${tint}"></div>` : ''}
             ${extra}
@@ -3439,11 +3455,11 @@ window.addEventListener('resize', () => {
 
         // ② 白い光の中の後ろ姿：ほぼ白い画面から、ゆっくり浮かび上がる（無音）
         const w0 = veil('#fff', 1, 1, 10);
-        show(A_BACK, { kb: ['scale(1.06)', 'scale(1.0)'], ms: 10000 });
+        show(A_BACK, { kb: ['scale(1.06)', 'scale(1.0)'], ms: 11500, pos: '88% 50%' });
         await waitFreeze(700, token);
-        w0.animate([{ opacity: 1 }, { opacity: .7, offset: .45 }, { opacity: 0 }], { duration: 6400, easing: 'ease-in-out', fill: 'forwards' });
-        setTimeout(() => { try { w0.remove(); } catch (e) {} }, 6500);
-        await waitFreeze(7400, token);
+        w0.animate([{ opacity: 1 }, { opacity: .7, offset: .45 }, { opacity: 0 }], { duration: 7900, easing: 'ease-in-out', fill: 'forwards' });
+        setTimeout(() => { try { w0.remove(); } catch (e) {} }, 8000);
+        await waitFreeze(8900, token);
         // ③ 見上げる綾波：青い光の中、下からゆっくり寄る
         show(A_LOOK, { kb: ['scale(1.14) translateY(5%)', 'scale(1.04) translateY(0)'], ms: 5200, tint: 'background:radial-gradient(ellipse at 50% 30%,rgba(125,211,252,.22),transparent 70%);mix-blend-mode:screen;' });
         await waitFreeze(3600, token);
@@ -3573,9 +3589,10 @@ window.addEventListener('resize', () => {
         let curImg = null;
         const setScene = (src) => {
           if (!scH || !src) return;
+          const pos = src === A_BACK ? '88% 50%' : '50% 50%';
           const d = document.createElement('div'); d.className = 'sp-feather';
           d.style.cssText = 'position:absolute;left:50%;top:40%;width:min(100vw,56dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;opacity:0;';
-          d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+          d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${pos};display:block">`;
           scH.appendChild(d);
           d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
           d.firstChild.animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1.0)' }], { duration: 4000, easing: 'ease-out', fill: 'forwards' });

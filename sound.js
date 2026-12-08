@@ -231,8 +231,8 @@ const StudioAudio = (() => {
     }
   }
 
-  function vibrate(pat) {
-    try { if (navigator && navigator.vibrate) navigator.vibrate(pat); } catch (e) {}
+  function vibrate(pat) {     // ★v11.1 設定で振動OFFなら鳴らさない
+    try { if (window.__vibeOff) return; if (navigator && navigator.vibrate) navigator.vibrate(pat); } catch (e) {}
   }
 
   // ★ ポッ・キュ↑・ーン↓（確定神設定・一切変更なし）
@@ -883,7 +883,6 @@ const StudioAudio = (() => {
   function playSoftHeartbeat() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([35, 90, 45]);
     [0, 0.19].forEach((off, idx) => {
       const t = now + off;
       const o = c.createOscillator(), g = c.createGain();
@@ -902,7 +901,6 @@ const StudioAudio = (() => {
   function playPuchun() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([65]);
     const o = c.createOscillator(), g = c.createGain();
     o.type = 'sine';
     o.frequency.setValueAtTime(1950, now);
@@ -919,7 +917,6 @@ const StudioAudio = (() => {
   function playCrackNoise() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([30, 30, 50]);
     const n = c.createBufferSource(); n.buffer = noiseBuffer;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 2.4;
     const g = c.createGain();
@@ -944,7 +941,6 @@ const StudioAudio = (() => {
   function playSlash() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([70, 25, 240]);
 
     const n = c.createBufferSource(); n.buffer = noiseBuffer;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
@@ -970,7 +966,6 @@ const StudioAudio = (() => {
   function playKyuin() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([70, 25, 130, 25, 150]);
     [0, 0.14].forEach(off => {
       const t = now + off;
       const car = c.createOscillator(), mod = c.createOscillator();
@@ -989,7 +984,6 @@ const StudioAudio = (() => {
   function playWhaleSiren() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
-    vibrate([140, 60, 140, 60, 240]);
     [73.42, 110.0, 146.83].forEach(f => {
       const o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
       lp.type = 'lowpass'; lp.frequency.value = 950;

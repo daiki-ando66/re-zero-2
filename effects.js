@@ -1,3 +1,6 @@
+// ★v11.1 振動：当たりが確定した場面だけで鳴らす。設定でOFFにできる（Androidのみ。iPhoneのブラウザは振動できない）
+window.__vibeOff = (() => { try { return localStorage.getItem('rezero-oni2:vibe') === '0'; } catch (e) { return false; } })();
+function vibe(pat) { try { if (window.__vibeOff) return; if (navigator && navigator.vibrate) navigator.vibrate(pat); } catch (e) {} }
 // =========================================================================
 // effects.js (v7.0) : 筐体盤面ズーム・ロゴ役物落下＆色変化・液晶内鬼がかってますね
 // =========================================================================
@@ -1480,7 +1483,7 @@ const Yakumono = (() => {
       if (timeStop > 0) setTimeout(() => holdTime(timeStop), 90);
       impactFx(color);
       // ★v10.01：筐体の揺れは impactFx の1つだけ（クラスでの揺れを重ねない）
-      try { if (navigator && navigator.vibrate) navigator.vibrate(color === 'rainbow' ? [65, 30, 95] : [50, 25, 50]); } catch (e) {}
+      if (color === 'rainbow') vibe([65, 30, 95]);     // 虹（確定）のときだけ
       if (color === 'rainbow') { setTimeout(() => setCabinetGlow('rainbow'), 180); if (!skipBurst) { FxCanvas.burstRainbow(68); FxCanvas.spawnRing('#fef08a', 320, 9); } }
       else if (color === 'gold') { setCabinetGlow('gold'); if (!skipBurst) { FxCanvas.burstGold(48); FxCanvas.spawnRing('#facc15', 280, 8); } }
       else if (color === 'red') { setCabinetGlow('red'); if (!skipBurst) { FxCanvas.burstFlames(40); FxCanvas.spawnRing('#ef4444', 260, 8); } }
@@ -2682,7 +2685,7 @@ async function playKaworuSequence(token, opts = {}) {
   const WCO = (typeof weddingCinemaOverlay !== 'undefined') ? weddingCinemaOverlay : null;
   const FILES = ['kaworu.jpg', 'kaworu2.jpg', 'kaworu_mid.jpg', 'kw_new.webp'];
   const pre = Promise.all(FILES.map(f => spLoad(f)));
-  const preCards = Promise.all(['kw_title.webp', 'kw_omedeto.webp', 'gold_bg.jpg'].map(f => spLoad(f)));
+  const preCards = Promise.all(['kw_title.webp', 'kw_omedeto.webp', 'gold_bg.jpg', 'kw_suit.webp'].map(f => spLoad(f)));
   try { DiaNum.preload(); } catch (e) {}
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;z-index:2100;overflow:hidden;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;';
@@ -2707,9 +2710,15 @@ async function playKaworuSequence(token, opts = {}) {
     const ims = srcs.map((s, i) => mk(s, i === 3 ? '50% 22%' : ''));
     const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');
     spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
-    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:14dvh;padding:0 3vw;text-align:center;font-size:min(10.8vw,57px);', 'gold-line');
-    const fit = () => { cap.style.fontSize = ''; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
-    const say = async (t, ms) => { cap.style.opacity = '1'; cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:16dvh;padding:0 3vw;text-align:center;font-size:min(13vw,68px);', 'kw-line');
+    const capStars = spDiv(wrap, 'position:relative;z-index:3;height:0;width:100%;pointer-events:none;');
+    const fit = () => { cap.style.fontSize = 'min(13vw,68px)'; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
+    const stars = () => {     // セリフのまわりにキラキラ
+      capStars.innerHTML = '';
+      const r = cap.getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
+      for (let i = 0; i < 7; i++) { const st = document.createElement('i'); st.className = 'kw-star'; st.style.left = (r.left - w0.left + Math.random() * r.width) + 'px'; st.style.top = (r.top - capStars.getBoundingClientRect().top + r.height * (.15 + Math.random() * .6)) + 'px'; st.style.animationDelay = (Math.random() * 1.6).toFixed(2) + 's'; capStars.appendChild(st); }
+    };
+    const say = async (t, ms) => { cap.style.opacity = '1'; capStars.style.opacity = '1'; cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; stars(); };
     let cur = -1;
     const showImg = async (i, line, ms, { first = false } = {}) => {
       if (first) {     // 暗闇からとてもゆっくり浮かび上がる
@@ -2717,11 +2726,10 @@ async function playKaworuSequence(token, opts = {}) {
         ims[i].style.opacity = '1';
         ims[i].firstChild && ims[i].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 8000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
         shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
-        await wait(SLOW + 700, token);
-        [bgs[i], dim, spk].forEach((el) => el && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1900, easing: 'ease-out', fill: 'forwards' }));
-        await wait(2800, token);
+        [bgs[i], dim, spk].forEach((el) => el && el.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: .85, offset: .8 }, { opacity: 1 }], { duration: SLOW, easing: ease, fill: 'forwards' }));   // 背景も一緒になじませる
+        await wait(SLOW + 500, token);
       } else {
-        cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+        cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); capStars.innerHTML = '';
         if (cur >= 0) { ims[cur].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1600, fill: 'forwards' }); if (bgs[cur]) bgs[cur].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1800, fill: 'forwards' }); }
         shade.style.opacity = '0';
         ims[i].style.opacity = '0';
@@ -2740,6 +2748,11 @@ async function playKaworuSequence(token, opts = {}) {
       const cv = spDiv(wrap, 'position:absolute;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;');
       cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
       await wait(900, token);
+      if (cur >= 0) {     // 文字の画像のうしろで前の画像を消しておく（次の画像は黒から出る）
+        [ims[cur], bgs[cur]].forEach(el => { if (!el) return; el.getAnimations().forEach(a => a.cancel()); el.style.opacity = '0'; });
+        cur = -1;
+      }
+      capStars.innerHTML = ''; cap.textContent = '';
       if (src) {
         const im = document.createElement('img'); im.src = src; im.alt = '';
         im.style.cssText = 'max-width:96vw;max-height:78dvh;width:min(96vw,calc(78dvh * 4 / 3));object-fit:contain;display:block;opacity:0;';
@@ -2751,13 +2764,13 @@ async function playKaworuSequence(token, opts = {}) {
       setTimeout(() => cv.remove(), 650);
       await wait(300, token);
     };
-    await showImg(0, '助けが必要みたいだね', 210, { first: true });
+    await showImg(0, '助けが必要\nみたいだね', 210, { first: true });
     await wait(2600, token);
     await card(cards[0], 2600);
     await showImg(1, '復活はいいね', 300);
     await wait(2400, token);
     await card(cards[1], 2200);
-    await showImg(2, 'まだラッシュは終わらないよ', 190);
+    await showImg(2, 'まだラッシュは\n終わらないよ', 190);
     await wait(2600, token);
     await showImg(3, 'おめでとう', 260);
     await wait(2400, token);
@@ -2765,16 +2778,25 @@ async function playKaworuSequence(token, opts = {}) {
     const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:50;opacity:0;');
     fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
     await wait(180, token);
-    const g = spDiv(wrap, `position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${cards[2] ? `#b8860b url(${cards[2]}) center/cover no-repeat` : 'linear-gradient(135deg,#fde68a,#b45309,#fef3c7,#a16207)'};`);
-    spDiv(g, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.35),transparent 60%,rgba(80,40,0,.45));pointer-events:none;');
-    spDiv(g, 'z-index:1;', 'sp-sparkle'); spDiv(g, 'z-index:1;', 'sp-sparkle b');
-    const num = spDiv(g, 'position:relative;z-index:2;');
-    num.innerHTML = DiaNum.html(6000, 'min(24vw,150px)') || '<div class="gold-line" style="font-size:min(24vw,150px)">6,000</div>';
-    num.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(.94)', opacity: 1, filter: 'brightness(1.4)', offset: .6 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+    // 金の背景 → 星空のカヲル君 → 真ん中にダイヤの「6,000」（3段）
+    const g = spDiv(wrap, `position:absolute;inset:0;z-index:40;overflow:hidden;background:${cards[2] ? `#b8860b url(${cards[2]}) center/cover no-repeat` : 'linear-gradient(135deg,#fde68a,#b45309,#fef3c7,#a16207)'};`);
+    spDiv(g, 'position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.22) 0 6deg,transparent 6deg 18deg);mix-blend-mode:overlay;animation:kwRays 14s linear infinite;pointer-events:none;');
+    spDiv(g, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.35),transparent 60%,rgba(80,40,0,.5));pointer-events:none;');
+    const suitSrc = cards[3];
+    const suit = spDiv(g, 'position:absolute;left:50%;top:50%;height:min(84dvh,calc(92vw * 1024 / 724));aspect-ratio:724/1024;transform:translate(-50%,-50%);z-index:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,236,170,.95),0 0 0 7px rgba(140,90,10,.9),0 0 40px 10px rgba(255,215,100,.75),0 18px 40px rgba(0,0,0,.6);');
+    if (suitSrc) suit.innerHTML = `<img src="${suitSrc}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+    suit.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.12)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    spDiv(g, 'z-index:2;', 'sp-sparkle'); spDiv(g, 'z-index:2;', 'sp-sparkle b');
+    const num = spDiv(g, 'position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:3;display:flex;justify-content:center;filter:drop-shadow(0 0 18px rgba(255,255,255,.85)) drop-shadow(0 0 40px rgba(255,215,90,.8));');
+    num.innerHTML = DiaNum.html(6000, 'min(25vw,170px)') || '<div class="kw-line" style="font-size:min(25vw,170px)">6,000</div>';
     fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
     delete document.body.dataset.fullcover;
+    await wait(650, token);
+    num.animate([{ transform: 'translateY(-50%) scale(3)', opacity: 0, filter: 'brightness(4) blur(6px)' }, { transform: 'translateY(-50%) scale(.9)', opacity: 1, filter: 'brightness(1.6) blur(0)', offset: .55 }, { transform: 'translateY(-50%) scale(1.06)', offset: .8 }, { transform: 'translateY(-50%) scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 750, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+    setTimeout(() => { const f2 = spDiv(g, 'position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;'); f2.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); g.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-10px,6px)' }, { transform: 'translate(9px,-7px)' }, { transform: 'translate(-5px,-4px)' }, { transform: 'translate(0,0)' }], { duration: 380 }); }, 420);
     try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.burstRainbow(90); FxCanvas.burstGold(70); } catch (e) {}
-    await wait(3400, token);
+    setTimeout(() => { try { FxCanvas.burstGold(60); FxCanvas.spawnRing('#fde68a', 340, 10); } catch (e) {} }, 900);
+    await wait(3800, token);
   } finally {
     delete document.body.dataset.fullcover;
     wrap.remove();
@@ -2836,7 +2858,6 @@ async function playGlassShatterFail(token) {
   StudioAudio.playGlassBreak();
   FxCanvas.triggerGlassShatter();
   lcdFrame.classList.add('shake-burst');
-  try { if (navigator && navigator.vibrate) navigator.vibrate([85, 35, 45]); } catch (e) {}
   await wait(760, token);
   lcdFrame.classList.remove('shake-burst');
 }
@@ -3025,14 +3046,14 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     if (targetLv < 4) setBrainPeteLevel(4, { withFlash: true });
     if (!hasFurueruLogo) setBrainTextSwarm(4, { isGoldButtonGa: false, customWord: '震える!' });
     setBrainButtonState('mid', 'red'); lcdFrame.classList.add('shake-mid', 'fx-gold');
-    try { if (navigator && navigator.vibrate) navigator.vibrate([70, 30, 70, 30, 120]); } catch (e) {}
+    vibe([70, 30, 70, 30, 120]);
     if (is6000 && planDirect === false && plan.kind === '300') StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#e879f9', 280, 8);
     await wait(680, token); lcdFrame.classList.remove('shake-mid');
   } else {
     note = note || '脳が震える・弱';
     if (!hasFurueruLogo) setBrainTextSwarm(3, { isGoldButtonGa: false, customWord: '震える…' });
     setBrainButtonState('weak', 'purple'); lcdFrame.classList.add('shake-weak');
-    try { if (navigator && navigator.vibrate) navigator.vibrate([45, 35, 65]); } catch (e) {}
+    vibe([45, 35, 65]);
     StudioAudio.play300Sound();                 // 300（本物でも、300から昇格する6000でも同じ音）
     await wait(580, token); lcdFrame.classList.remove('shake-weak');
   }
@@ -4230,7 +4251,7 @@ async function playOchiburuScroll(token, { alarm = true } = {}) {
 }
 
 // ---------------------------------------------------------------- レムぷる（盤面右下のミニレムが震える）
-async function showMiniRemPuru(token, { strong = true } = {}) {
+async function showMiniRemPuru(token, { strong = true, buzz = false } = {}) {   // buzz：先バレ（確定）の時だけ振動
   if (!lcdFrame) return;
   const src = SpImg.get('mini_rem.webp');
   if (!src) return;
@@ -4244,7 +4265,7 @@ async function showMiniRemPuru(token, { strong = true } = {}) {
     im.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `${-2.2 * a}px ${1 * a}px`, rotate: `${-3 * a}deg` }, { translate: `${2.2 * a}px ${-1 * a}px`, rotate: `${3 * a}deg` },
       { translate: `${-1 * a}px ${-1 * a}px`, rotate: `${-2 * a}deg` }, { translate: '0 0', rotate: '0deg' }], { duration: 90, iterations: 11 });
     glow.animate([{ opacity: .25 }, { opacity: 1 }, { opacity: .25 }], { duration: 330, iterations: 3 });
-    try { FxCanvas.spawnRing('#7dd3fc', 170, 5); if (navigator && navigator.vibrate) navigator.vibrate([30, 30, 30, 30, 30, 30, 60]); } catch (e) {}
+    try { FxCanvas.spawnRing('#7dd3fc', 170, 5); if (buzz) vibe([30, 30, 30, 30, 30, 30, 60]); } catch (e) {}
     await wait(1000, token);
     im.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(108%)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
     await wait(270, token);
@@ -4733,7 +4754,7 @@ async function play6000Swarm(token) {
 // ---------------------------------------------------------------- 隠し先バイブ（脳が震えるRUSH：ハンドル長押し中、震える告知の前にボタンが震える＝大当り濃厚）
 //   Androidは本体も振動。iPhoneのブラウザは振動できないので、画面のボタンの揺れと鼓動の音で伝える
 async function playHiddenPreVibe(token) {
-  try { if (navigator && navigator.vibrate) navigator.vibrate([90, 40, 90, 40, 160]); } catch (e) {}
+  vibe([90, 40, 90, 40, 160]);
   try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
   ['btnRushTouchHandle', 'brainBotanWrap'].forEach(id => {
     const el = document.getElementById(id); if (!el) return;
@@ -4793,6 +4814,15 @@ async function playTonariScene(wrap, token) {
   .aya-result { background: linear-gradient(180deg, rgba(2,6,23,.80), rgba(2,6,23,.70) 40%, rgba(2,6,23,.92)), var(--aya-bg) center/cover no-repeat !important; border-color: rgba(186,230,253,.9) !important; box-shadow: 0 0 30px rgba(125,211,252,.35) !important; }
   .aya-dust { position:absolute; bottom:-10px; border-radius:50%; background:radial-gradient(circle,#fff,rgba(186,230,253,.85) 45%,transparent 72%); animation: ayaRise linear infinite; pointer-events:none; }
   @keyframes ayaRise { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.95; } 85% { opacity:.8; } 100% { transform:translate(var(--dx), -110dvh); opacity:0; } }
+  .kw-line { position:relative; font-family:"Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif; font-weight:900; letter-spacing:.1em; line-height:1.3; white-space:pre;
+    background-image: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 48%, rgba(255,250,220,.6) 52%, transparent 62%), linear-gradient(180deg,#fff6cf 0%,#f7d56e 22%,#d9a12a 40%,#8a5606 52%,#f0c04e 64%,#c4861a 82%,#6e4005 100%);
+    background-size: 260% 100%, 100% 100%; background-repeat:no-repeat; -webkit-background-clip:text; background-clip:text; color:transparent;
+    -webkit-text-stroke:1.1px #2a1400; paint-order:stroke fill; animation: kwShine 2.6s linear infinite;
+    filter: drop-shadow(0 3px 0 #1a0c00) drop-shadow(0 0 2px #000) drop-shadow(0 0 10px rgba(255,200,70,.55)) drop-shadow(0 0 22px rgba(200,130,10,.4)); }
+  @keyframes kwRays { to { transform: rotate(360deg); } }
+  @keyframes kwShine { 0% { background-position: 130% 0, 0 0; } 100% { background-position: -130% 0, 0 0; } }
+  .kw-star { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; pointer-events:none; background:radial-gradient(circle,#fff 0,#fff6c8 25%,transparent 60%); clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:kwTw 1.6s ease-in-out infinite; }
+  @keyframes kwTw { 0%,100% { opacity:0; transform:scale(.3) rotate(0deg); } 50% { opacity:1; transform:scale(1.2) rotate(45deg); } }
   .lance-shard { position:absolute; left:0; top:0; background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(186,230,253,.55) 40%,rgba(255,255,255,.15)); box-shadow:0 0 8px rgba(255,255,255,.8); }
   `;
   document.head.appendChild(st);
@@ -4885,7 +4915,7 @@ async function playLonginusIntro(token) {
 
     // ── 刺さる瞬間
     try { StudioAudio.playSlash(); StudioAudio.playCrackNoise(); StudioAudio.playOchiburu(false); } catch (e) {}
-    try { navigator.vibrate && navigator.vibrate([80, 40, 260, 60, 120]); } catch (e) {}
+    vibe([80, 40, 260, 60, 120]);
     const flash = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:20;');
     flash.animate([{ opacity: 1, background: '#fff' }, { opacity: 1, background: '#e0f2fe', offset: .12 }, { opacity: .85, background: '#ff1030', offset: .3 }, { opacity: 0, background: '#600010' }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
     // 赤い光の柱
