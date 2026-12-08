@@ -2710,9 +2710,9 @@ async function playKaworuSequence(token, opts = {}) {
     const ims = srcs.map((s, i) => mk(s, i === 3 ? '50% 22%' : ''));
     const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');
     spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
-    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:16dvh;padding:0 3vw;text-align:center;font-size:min(13vw,68px);', 'kw-line');
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:9dvh;padding:0 3vw;text-align:center;font-size:min(6.8vw,30px);', 'kw-line');
     const capStars = spDiv(wrap, 'position:relative;z-index:3;height:0;width:100%;pointer-events:none;');
-    const fit = () => { cap.style.fontSize = 'min(13vw,68px)'; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
+    const fit = () => { cap.style.fontSize = 'min(6.8vw,30px)'; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
     const stars = () => {     // セリフのまわりにキラキラ
       capStars.innerHTML = '';
       const r = cap.getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
@@ -2764,13 +2764,13 @@ async function playKaworuSequence(token, opts = {}) {
       setTimeout(() => cv.remove(), 650);
       await wait(300, token);
     };
-    await showImg(0, '助けが必要\nみたいだね', 210, { first: true });
+    await showImg(0, '助けが必要みたいだね', 210, { first: true });
     await wait(2600, token);
     await card(cards[0], 2600);
     await showImg(1, '復活はいいね', 300);
     await wait(2400, token);
     await card(cards[1], 2200);
-    await showImg(2, 'まだラッシュは\n終わらないよ', 190);
+    await showImg(2, 'まだラッシュは終わらないよ', 190);
     await wait(2600, token);
     await showImg(3, 'おめでとう', 260);
     await wait(2400, token);
@@ -2787,15 +2787,41 @@ async function playKaworuSequence(token, opts = {}) {
     if (suitSrc) suit.innerHTML = `<img src="${suitSrc}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
     suit.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.12)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
     spDiv(g, 'z-index:2;', 'sp-sparkle'); spDiv(g, 'z-index:2;', 'sp-sparkle b');
-    const num = spDiv(g, 'position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:3;display:flex;justify-content:center;filter:drop-shadow(0 0 18px rgba(255,255,255,.85)) drop-shadow(0 0 40px rgba(255,215,90,.8));');
-    num.innerHTML = DiaNum.html(6000, 'min(25vw,170px)') || '<div class="kw-line" style="font-size:min(25vw,170px)">6,000</div>';
+    { let d = ''; for (let i = 0; i < 22; i++) { const z = 3 + Math.random() * 5; d += `<i class="aya-dust" style="left:${Math.random() * 100}%;width:${z}px;height:${z}px;--dx:${(Math.random() - .5) * 80}px;animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 8}s;background:radial-gradient(circle,#fff,rgba(253,224,71,.9) 45%,transparent 72%)"></i>`; }
+      spDiv(g, 'position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;').innerHTML = d; }
+    // 「RUSH復活」（手の少し下）と「6000」（その下）
+    const rays = spDiv(g, 'position:absolute;left:50%;top:72%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;z-index:2;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,250,210,.55) 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);animation:kwRays 10s linear infinite;');
+    const rush = spDiv(g, 'position:absolute;left:0;right:0;top:57%;z-index:3;text-align:center;opacity:0;');
+    rush.innerHTML = '<span class="kw-line kw-rush">RUSH復活</span>';
+    const num = spDiv(g, 'position:absolute;left:0;right:0;top:66%;z-index:3;display:flex;justify-content:center;perspective:600px;filter:drop-shadow(0 0 14px rgba(255,255,255,.8)) drop-shadow(0 0 30px rgba(255,215,90,.75));');
+    const dh = DiaNum.html(6000, 'min(26vw,170px)', '', true);
+    num.innerHTML = dh || '<div class="kw-line" style="font-size:min(26vw,170px)">6000</div>';
+    const digs = [...num.querySelectorAll('.dia-num img')];
+    const dn = num.querySelector('.dia-num'); if (dn) dn.classList.remove('dia-shine');
+    digs.forEach(im => { im.style.opacity = '0'; });
     fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
     delete document.body.dataset.fullcover;
-    await wait(650, token);
-    num.animate([{ transform: 'translateY(-50%) scale(3)', opacity: 0, filter: 'brightness(4) blur(6px)' }, { transform: 'translateY(-50%) scale(.9)', opacity: 1, filter: 'brightness(1.6) blur(0)', offset: .55 }, { transform: 'translateY(-50%) scale(1.06)', offset: .8 }, { transform: 'translateY(-50%) scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 750, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
-    setTimeout(() => { const f2 = spDiv(g, 'position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;'); f2.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); g.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-10px,6px)' }, { transform: 'translate(9px,-7px)' }, { transform: 'translate(-5px,-4px)' }, { transform: 'translate(0,0)' }], { duration: 380 }); }, 420);
-    try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.burstRainbow(90); FxCanvas.burstGold(70); } catch (e) {}
-    setTimeout(() => { try { FxCanvas.burstGold(60); FxCanvas.spawnRing('#fde68a', 340, 10); } catch (e) {} }, 900);
+    try { StudioAudio.playPokyun(true); } catch (e) {}
+    await wait(700, token);
+    // 奥から手前へ：1文字ずつ少しずらして飛び出す
+    const FLY = 620, STEP = 140;
+    (digs.length ? digs : [num]).forEach((im, i) => {
+      im.style.opacity = '';
+      im.animate([{ transform: 'translateZ(-1400px) rotateX(35deg)', opacity: 0, filter: 'blur(8px) brightness(3)' }, { transform: 'translateZ(-200px) rotateX(10deg)', opacity: 1, filter: 'blur(2px) brightness(2)', offset: .6 }, { transform: 'translateZ(60px) rotateX(0)', filter: 'blur(0) brightness(1.5)', offset: .85 }, { transform: 'translateZ(0) rotateX(0)', opacity: 1, filter: 'blur(0) brightness(1)' }],
+        { duration: FLY, delay: i * STEP, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+    });
+    const land = FLY + STEP * Math.max(0, digs.length - 1);
+    await wait(land - 60, token);
+    // 着地：白いフラッシュ・揺れ・金の粒・光の輪・放射の光・「RUSH復活」
+    { const f2 = spDiv(g, 'position:absolute;inset:0;z-index:5;background:#fff;pointer-events:none;'); f2.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 550, fill: 'forwards' }); setTimeout(() => f2.remove(), 600); }
+    g.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,8px)' }, { transform: 'translate(10px,-8px)' }, { transform: 'translate(-6px,-5px)' }, { transform: 'translate(3px,3px)' }, { transform: 'translate(0,0)' }], { duration: 420 });
+    rays.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
+    for (let k = 0; k < 2; k++) { const ring = spDiv(g, 'position:absolute;left:50%;top:72%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;z-index:4;pointer-events:none;border:4px solid rgba(255,245,200,.95);box-shadow:0 0 20px rgba(255,220,100,.9),inset 0 0 14px rgba(255,220,100,.8);'); ring.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(14)', opacity: 0 }], { duration: 900 + k * 250, delay: k * 140, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }); }
+    rush.animate([{ opacity: 0, transform: 'scale(1.8)', filter: 'brightness(3) blur(4px)' }, { opacity: 1, transform: 'scale(.95)', filter: 'brightness(1.4) blur(0)', offset: .6 }, { opacity: 1, transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+    try { StudioAudio.play6000Fanfare(true); setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.burstRainbow(90); FxCanvas.burstGold(80); FxCanvas.spawnRing('#fde68a', 340, 10); } catch (e) {}
+    setTimeout(() => { try { FxCanvas.burstGold(60); } catch (e) {} }, 700);
+    // そのあと：数字がゆっくり脈打ち、光の筋が流れる
+    if (dn) { dn.classList.add('dia-shine'); dn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 1200, iterations: Infinity, easing: 'ease-in-out' }); }
     await wait(3800, token);
   } finally {
     delete document.body.dataset.fullcover;
@@ -4814,11 +4840,12 @@ async function playTonariScene(wrap, token) {
   .aya-result { background: linear-gradient(180deg, rgba(2,6,23,.80), rgba(2,6,23,.70) 40%, rgba(2,6,23,.92)), var(--aya-bg) center/cover no-repeat !important; border-color: rgba(186,230,253,.9) !important; box-shadow: 0 0 30px rgba(125,211,252,.35) !important; }
   .aya-dust { position:absolute; bottom:-10px; border-radius:50%; background:radial-gradient(circle,#fff,rgba(186,230,253,.85) 45%,transparent 72%); animation: ayaRise linear infinite; pointer-events:none; }
   @keyframes ayaRise { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.95; } 85% { opacity:.8; } 100% { transform:translate(var(--dx), -110dvh); opacity:0; } }
-  .kw-line { position:relative; font-family:"Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif; font-weight:900; letter-spacing:.1em; line-height:1.3; white-space:pre;
-    background-image: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 48%, rgba(255,250,220,.6) 52%, transparent 62%), linear-gradient(180deg,#fff6cf 0%,#f7d56e 22%,#d9a12a 40%,#8a5606 52%,#f0c04e 64%,#c4861a 82%,#6e4005 100%);
+  .kw-line { position:relative; font-family:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif; font-weight:900; letter-spacing:.06em; line-height:1.3; white-space:nowrap;
+    background-image: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 48%, rgba(255,255,240,.6) 52%, transparent 62%), linear-gradient(180deg,#ffffff 0%,#fffbe6 28%,#fff0a8 50%,#ffdd55 72%,#f2b81a 100%);
     background-size: 260% 100%, 100% 100%; background-repeat:no-repeat; -webkit-background-clip:text; background-clip:text; color:transparent;
-    -webkit-text-stroke:1.1px #2a1400; paint-order:stroke fill; animation: kwShine 2.6s linear infinite;
-    filter: drop-shadow(0 3px 0 #1a0c00) drop-shadow(0 0 2px #000) drop-shadow(0 0 10px rgba(255,200,70,.55)) drop-shadow(0 0 22px rgba(200,130,10,.4)); }
+    -webkit-text-stroke:1px #5a3500; paint-order:stroke fill; animation: kwShine 2.8s linear infinite;
+    filter: drop-shadow(0 1px 0 #3a2200) drop-shadow(0 2px 3px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(255,215,90,.45)); }
+  .kw-rush { font-size:min(13vw,64px); letter-spacing:.08em; -webkit-text-stroke:1.6px #5a3500; filter: drop-shadow(0 2px 0 #3a2200) drop-shadow(0 4px 6px rgba(0,0,0,.85)) drop-shadow(0 0 16px rgba(255,225,120,.85)); }
   @keyframes kwRays { to { transform: rotate(360deg); } }
   @keyframes kwShine { 0% { background-position: 130% 0, 0 0; } 100% { background-position: -130% 0, 0 0; } }
   .kw-star { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; pointer-events:none; background:radial-gradient(circle,#fff 0,#fff6c8 25%,transparent 60%); clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:kwTw 1.6s ease-in-out infinite; }
@@ -4837,9 +4864,9 @@ const DiaNum = (() => {
       .then(a => { ready = a.every(Boolean); return ready; });
     return p;
   }
-  function html(n, h = 'min(14vw,72px)', unit = '') {
+  function html(n, h = 'min(14vw,72px)', unit = '', plain = false) {
     if (!ready) return null;
-    const s = Number(n).toLocaleString();
+    const s = plain ? String(n) : Number(n).toLocaleString();
     return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s].map(c => c === ',' ? '<i class="dia-comma"></i>' : `<img src="dg_${c}.webp" alt="${c}" draggable="false">`).join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
   }
   return { preload, html, get ready() { return ready; } };
