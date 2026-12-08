@@ -2687,6 +2687,7 @@ async function playKaworuSequence(token, opts = {}) {
   const pre = Promise.all(FILES.map(f => spLoad(f)));
   const preCards = Promise.all(['kw_title.webp', 'kw_omedeto.webp', 'gold_bg.jpg', 'kw_suit.webp'].map(f => spLoad(f)));
   try { DiaNum.preload(); } catch (e) {}
+  const fontP = kwFontReady('助けが必要みたいだね復活はいいねまだラッシュは終わらないよおめでとうRUSH復活6000');
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;z-index:2100;overflow:hidden;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;';
   document.body.appendChild(wrap);
@@ -2697,7 +2698,7 @@ async function playKaworuSequence(token, opts = {}) {
       try { opts.onDark(); } catch (e) {}
       await wait(3500, token);
     } else if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true }); }
-    const srcs = await pre; const cards = await preCards;
+    const srcs = await pre; const cards = await preCards; await fontP;
     await Promise.all(srcs.map(s => SpBlur.make(s)));
     wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
     if (!opts.onDark) await wait(2600, token);
@@ -2710,15 +2711,15 @@ async function playKaworuSequence(token, opts = {}) {
     const ims = srcs.map((s, i) => mk(s, i === 3 ? '50% 22%' : ''));
     const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');
     spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
-    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:9dvh;padding:0 3vw;text-align:center;font-size:min(6.8vw,30px);', 'kw-line');
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:9dvh;padding:0 3vw;text-align:center;font-size:min(6.8vw,30px);');
     const capStars = spDiv(wrap, 'position:relative;z-index:3;height:0;width:100%;pointer-events:none;');
     const fit = () => { cap.style.fontSize = 'min(6.8vw,30px)'; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
     const stars = () => {     // セリフのまわりにキラキラ
       capStars.innerHTML = '';
-      const r = cap.getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
+      const r = (cap.firstChild || cap).getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
       for (let i = 0; i < 7; i++) { const st = document.createElement('i'); st.className = 'kw-star'; st.style.left = (r.left - w0.left + Math.random() * r.width) + 'px'; st.style.top = (r.top - capStars.getBoundingClientRect().top + r.height * (.15 + Math.random() * .6)) + 'px'; st.style.animationDelay = (Math.random() * 1.6).toFixed(2) + 's'; capStars.appendChild(st); }
     };
-    const say = async (t, ms) => { cap.style.opacity = '1'; capStars.style.opacity = '1'; cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; stars(); };
+    const say = async (t, ms) => { cap.style.opacity = '1'; capStars.style.opacity = '1'; cap.innerHTML = `<span class="kw-line">${kwText(t)}</span>`; fit(); const ln = cap.firstChild; let cur = ''; for (const ch of t) { cur += ch; ln.innerHTML = kwText(cur); await wait(ms, token); } stars(); };
     let cur = -1;
     const showImg = async (i, line, ms, { first = false } = {}) => {
       if (first) {     // 暗闇からとてもゆっくり浮かび上がる
@@ -2752,7 +2753,7 @@ async function playKaworuSequence(token, opts = {}) {
         [ims[cur], bgs[cur]].forEach(el => { if (!el) return; el.getAnimations().forEach(a => a.cancel()); el.style.opacity = '0'; });
         cur = -1;
       }
-      capStars.innerHTML = ''; cap.textContent = '';
+      capStars.innerHTML = ''; cap.innerHTML = '';
       if (src) {
         const im = document.createElement('img'); im.src = src; im.alt = '';
         im.style.cssText = 'max-width:96vw;max-height:78dvh;width:min(96vw,calc(78dvh * 4 / 3));object-fit:contain;display:block;opacity:0;';
@@ -2792,10 +2793,10 @@ async function playKaworuSequence(token, opts = {}) {
     // 「RUSH復活」（手の少し下）と「6000」（その下）
     const rays = spDiv(g, 'position:absolute;left:50%;top:72%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;z-index:2;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,250,210,.55) 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);animation:kwRays 10s linear infinite;');
     const rush = spDiv(g, 'position:absolute;left:0;right:0;top:57%;z-index:3;text-align:center;opacity:0;');
-    rush.innerHTML = '<span class="kw-line kw-rush">RUSH復活</span>';
+    rush.innerHTML = `<span class="kw-line kw-rush">${kwText('RUSH復活')}</span>`;
     const num = spDiv(g, 'position:absolute;left:0;right:0;top:66%;z-index:3;display:flex;justify-content:center;perspective:600px;filter:drop-shadow(0 0 14px rgba(255,255,255,.8)) drop-shadow(0 0 30px rgba(255,215,90,.75));');
     const dh = DiaNum.html(6000, 'min(26vw,170px)', '', true);
-    num.innerHTML = dh || '<div class="kw-line" style="font-size:min(26vw,170px)">6000</div>';
+    num.innerHTML = dh || `<span class="kw-line" style="font-size:min(26vw,170px)">${kwText('6000')}</span>`;
     const digs = [...num.querySelectorAll('.dia-num img')];
     const dn = num.querySelector('.dia-num'); if (dn) dn.classList.remove('dia-shine');
     digs.forEach(im => { im.style.opacity = '0'; });
@@ -4840,12 +4841,13 @@ async function playTonariScene(wrap, token) {
   .aya-result { background: linear-gradient(180deg, rgba(2,6,23,.80), rgba(2,6,23,.70) 40%, rgba(2,6,23,.92)), var(--aya-bg) center/cover no-repeat !important; border-color: rgba(186,230,253,.9) !important; box-shadow: 0 0 30px rgba(125,211,252,.35) !important; }
   .aya-dust { position:absolute; bottom:-10px; border-radius:50%; background:radial-gradient(circle,#fff,rgba(186,230,253,.85) 45%,transparent 72%); animation: ayaRise linear infinite; pointer-events:none; }
   @keyframes ayaRise { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.95; } 85% { opacity:.8; } 100% { transform:translate(var(--dx), -110dvh); opacity:0; } }
-  .kw-line { position:relative; font-family:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif; font-weight:900; letter-spacing:.06em; line-height:1.3; white-space:nowrap;
+  .kw-line { position:relative; display:inline-block; font-family:"Noto Sans JP","Hiragino Kaku Gothic StdN","Hiragino Sans",sans-serif; font-weight:900; letter-spacing:.06em; line-height:1.3; white-space:nowrap;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(255,215,90,.4)); }
+  .kw-line .kw-b { position:absolute; left:0; top:0; z-index:0; color:#4a2a00; -webkit-text-stroke:.16em #4a2a00; pointer-events:none; }
+  .kw-line .kw-f { position:relative; z-index:1;
     background-image: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 48%, rgba(255,255,240,.6) 52%, transparent 62%), linear-gradient(180deg,#ffffff 0%,#fffbe6 28%,#fff0a8 50%,#ffdd55 72%,#f2b81a 100%);
-    background-size: 260% 100%, 100% 100%; background-repeat:no-repeat; -webkit-background-clip:text; background-clip:text; color:transparent;
-    -webkit-text-stroke:1px #5a3500; paint-order:stroke fill; animation: kwShine 2.8s linear infinite;
-    filter: drop-shadow(0 1px 0 #3a2200) drop-shadow(0 2px 3px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(255,215,90,.45)); }
-  .kw-rush { font-size:min(13vw,64px); letter-spacing:.08em; -webkit-text-stroke:1.6px #5a3500; filter: drop-shadow(0 2px 0 #3a2200) drop-shadow(0 4px 6px rgba(0,0,0,.85)) drop-shadow(0 0 16px rgba(255,225,120,.85)); }
+    background-size: 260% 100%, 100% 100%; background-repeat:no-repeat; -webkit-background-clip:text; background-clip:text; color:transparent; animation: kwShine 2.8s linear infinite; }
+  .kw-rush { font-size:min(13vw,64px); letter-spacing:.08em; filter: drop-shadow(0 4px 6px rgba(0,0,0,.85)) drop-shadow(0 0 16px rgba(255,225,120,.85)); }
   @keyframes kwRays { to { transform: rotate(360deg); } }
   @keyframes kwShine { 0% { background-position: 130% 0, 0 0; } 100% { background-position: -130% 0, 0 0; } }
   .kw-star { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; pointer-events:none; background:radial-gradient(circle,#fff 0,#fff6c8 25%,transparent 60%); clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:kwTw 1.6s ease-in-out infinite; }
@@ -4855,6 +4857,9 @@ async function playTonariScene(wrap, token) {
   document.head.appendChild(st);
 })();
 
+// 金の縁取り文字：うしろに濃い茶の縁、手前に白寄りの金（線を文字の上に重ねないので中がつぶれない）
+function kwText(t) { const e = String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); return `<span class="kw-b" aria-hidden="true">${e}</span><span class="kw-f">${e}</span>`; }
+function kwFontReady(text) { try { if (!document.fonts || !document.fonts.load) return Promise.resolve(); return Promise.race([document.fonts.load('900 30px "Noto Sans JP"', text), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); } catch (e) { return Promise.resolve(); } }
 // ダイヤの数字（0〜9の画像）。読み込めていなければ null を返し、普通の文字のままにする
 const DiaNum = (() => {
   let ready = false, p = null;
