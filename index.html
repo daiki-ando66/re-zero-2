@@ -449,7 +449,8 @@
     .fx-redbare { animation: redBareFlash 0.9s ease-out forwards; }
     /* 縁の発光：box-shadow自体を毎フレーム描き直さず、疑似要素を色相/不透明度だけで動かす（軽量化） */
     /* 最後のシ者：リザルトの「通常時へ戻る」ボタンの輪郭だけが虹色に光る */
-    #btnCloseResult.kaworu-rainbow { border: 3px solid transparent !important; background-image: linear-gradient(90deg,#e11d48,#d97706,#eab308), linear-gradient(100deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6,#fde68a); background-origin: border-box; background-clip: padding-box, border-box; background-size: 100% 100%, 300% 100%; animation: kwRainbow 2.4s linear infinite; box-shadow: 0 0 14px rgba(196,181,253,.7); }
+    #btnCloseResult.kaworu-rainbow { border: 3px solid transparent !important; background-image: linear-gradient(90deg,#e11d48,#d97706,#eab308), linear-gradient(100deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6,#fde68a); background-origin: border-box; background-clip: padding-box, border-box; background-size: 100% 100%, 300% 100%; animation: kwRainbow 2.4s linear infinite, kwGlow 1.6s linear infinite; box-shadow: 0 0 14px rgba(196,181,253,.7); }
+    @keyframes kwGlow { 0% { box-shadow: 0 0 10px 3px #f472b6, 0 0 26px 10px rgba(253,230,138,.75), 0 0 48px 18px rgba(74,222,128,.45); } 25% { box-shadow: 0 0 10px 3px #fde68a, 0 0 26px 10px rgba(74,222,128,.75), 0 0 48px 18px rgba(56,189,248,.45); } 50% { box-shadow: 0 0 12px 4px #4ade80, 0 0 30px 12px rgba(56,189,248,.8), 0 0 56px 22px rgba(167,139,250,.5); } 75% { box-shadow: 0 0 10px 3px #38bdf8, 0 0 26px 10px rgba(167,139,250,.75), 0 0 48px 18px rgba(244,114,182,.45); } 100% { box-shadow: 0 0 10px 3px #f472b6, 0 0 26px 10px rgba(253,230,138,.75), 0 0 48px 18px rgba(74,222,128,.45); } }
     @keyframes kwRainbow { from { background-position: 0 0, 0 0; } to { background-position: 0 0, -300% 0; } }
     #lcdFrame.fx-rainbow::after, #lcdFrame.fx-gold::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 6; }
     #lcdFrame.fx-rainbow::after { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); will-change: filter; animation: rainbowGlowC 1.05s linear infinite; }
@@ -1224,8 +1225,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=118"></script>
+  <script src="effects.js?v=119"></script>
   <script src="records.js?v=112"></script>
-  <script src="game.js?v=126"></script>
+  <script src="game.js?v=127"></script>
 </body>
 </html>

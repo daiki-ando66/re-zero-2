@@ -2677,75 +2677,109 @@ function spFrameFx(parent, frameSrc, z = 6, stars = 12, holeIns = null) {
 //   →② 紫のカヲル君「まだラッシュは終わらないよ」 →③ 夕焼けのカヲル君「復活はいいね」 →そのまま6000ボーナス画面
 //   金縁は画面に固定し、画像だけが入れ替わる。金縁の外は「今の画像を大きくぼかして暗くした背景」＋金の粒。セリフは金色で1文字ずつ。最後まで無音
 async function playKaworuSequence(token, opts = {}) {
+  // ★v11.1 槍のあと：長い暗転→カヲル君（ゆっくり）「助けが必要みたいだね」→「最後のシ者」→夕焼け「復活はいいね」→「おめでとう」
+  //   →紫「まだラッシュは終わらないよ」→新しいカヲル君「おめでとう」→金の背景にダイヤの「6,000」
   const WCO = (typeof weddingCinemaOverlay !== 'undefined') ? weddingCinemaOverlay : null;
-  const FILES = ['kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'];
-  const pre = Promise.all(FILES.map(f => spLoad(f)));          // おめでとうの間に読み込み・展開
+  const FILES = ['kaworu.jpg', 'kaworu2.jpg', 'kaworu_mid.jpg', 'kw_new.webp'];
+  const pre = Promise.all(FILES.map(f => spLoad(f)));
+  const preCards = Promise.all(['kw_title.webp', 'kw_omedeto.webp', 'gold_bg.jpg'].map(f => spLoad(f)));
+  try { DiaNum.preload(); } catch (e) {}
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;z-index:2100;overflow:hidden;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;';
   document.body.appendChild(wrap);
-  let shown6000 = false;
   try {
     try { BgmEngine.cut(); } catch (e) {}
-    if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true, fromDark: opts.onDark || null }); }
-    else if (opts.onDark) opts.onDark();
-    const srcs = await pre;
+    if (opts.onDark) {     // 槍から：真っ黒のまま引き継いで、長めの暗転
+      wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
+      try { opts.onDark(); } catch (e) {}
+      await wait(3500, token);
+    } else if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true }); }
+    const srcs = await pre; const cards = await preCards;
     await Promise.all(srcs.map(s => SpBlur.make(s)));
     wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
-    await wait(2600, token);                                  // 無音の間
-    // 画像の外の背景：画像ごとのぼかし（暗め）＋周辺を黒く＋金の粒
+    if (!opts.onDark) await wait(2600, token);
     const bgs = srcs.map(s => SpBlur.layer(wrap, s, 'z-index:0;opacity:0;'));
     const dim = spDiv(wrap, 'position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.45) 0%,rgba(0,0,0,.7) 55%,rgba(0,0,0,.95) 100%);');
     const spk = spDiv(wrap, 'z-index:1;opacity:0;', 'sp-sparkle b');
-    const box = spDiv(wrap, 'position:relative;z-index:2;width:min(100vw,calc(60dvh * 1200 / 896));aspect-ratio:1200/896;flex:none;');
-    const hole = spDiv(box, 'position:absolute;inset:0;z-index:2;overflow:hidden;background:#000;');     // ★v11 金縁・金背景なし：画像をそのまま大きく
-    const mk = (src) => { const d = spDiv(hole, 'position:absolute;inset:0;opacity:0;'); d.innerHTML = src ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : '<div style="width:100%;height:100%;background:#111"></div>'; return d; };
-    const ims = srcs.map(mk);
-    const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');   // 1枚目をじわっと出すための黒い幕（明るさのアニメより軽い）
+    const box = spDiv(wrap, 'position:relative;z-index:2;width:min(100vw,calc(58dvh * 1200 / 896));aspect-ratio:1200/896;flex:none;');
+    const hole = spDiv(box, 'position:absolute;inset:0;z-index:2;overflow:hidden;background:#000;');
+    const mk = (src, pos) => { const d = spDiv(hole, 'position:absolute;inset:0;opacity:0;'); d.innerHTML = src ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${pos || '50% 50%'};display:block;">` : '<div style="width:100%;height:100%;background:#111"></div>'; return d; };
+    const ims = srcs.map((s, i) => mk(s, i === 3 ? '50% 22%' : ''));
+    const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');
     spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
-    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3.5dvh;min-height:11dvh;padding:0 3vw;text-align:center;font-size:min(7.2vw,38px);', 'gold-line');
+    const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3dvh;min-height:14dvh;padding:0 3vw;text-align:center;font-size:min(10.8vw,57px);', 'gold-line');
     const fit = () => { cap.style.fontSize = ''; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
-    const say = async (t, ms) => { cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
-    // ① 1枚目：カヲル君だけが暗闇からとてもゆっくり浮かび上がる
-    const SLOW = 7600, ease = 'cubic-bezier(.45,0,.25,1)';
-    ims[0].style.opacity = '1';
-    ims[0].firstChild && ims[0].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 8000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
-    shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
-    await wait(SLOW + 700, token);
-    // ② 姿がはっきりしてから、周りのぼかしが後からふわっと
-    const FIN = 1900;
-    [bgs[0], dim, spk].forEach((el) => el && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FIN, easing: 'ease-out', fill: 'forwards' }));
-    await wait(FIN + 900, token);
-    await say('助けが必要みたいだね', 210);
-    await wait(3200, token);
-    // ②③ 画像の入れ替わり。背景のぼかしも一緒に入れ替わる
-    const swap = async (i, line, ms) => {
-      cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
-      ims[i - 1].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });
-      ims[i].style.opacity = '0';
-      ims[i].animate([{ opacity: 0, transform: 'scale(1.0)' }, { opacity: 1, transform: 'scale(1.04)' }], { duration: 3400, easing: 'ease-out', fill: 'forwards' });
-      ims[i].firstChild && ims[i].firstChild.animate([{ transform: 'scale(1) translateY(0)' }, { transform: 'scale(1.09) translateY(-1.5%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
-      if (bgs[i - 1]) bgs[i - 1].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2200, fill: 'forwards' });
-      if (bgs[i]) bgs[i].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2200, fill: 'forwards' });
-      await wait(2500, token);
-      cap.getAnimations().forEach(a => a.cancel()); cap.style.opacity = '1';
+    const say = async (t, ms) => { cap.style.opacity = '1'; cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
+    let cur = -1;
+    const showImg = async (i, line, ms, { first = false } = {}) => {
+      if (first) {     // 暗闇からとてもゆっくり浮かび上がる
+        const SLOW = 7600, ease = 'cubic-bezier(.45,0,.25,1)';
+        ims[i].style.opacity = '1';
+        ims[i].firstChild && ims[i].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 8000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+        shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
+        await wait(SLOW + 700, token);
+        [bgs[i], dim, spk].forEach((el) => el && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1900, easing: 'ease-out', fill: 'forwards' }));
+        await wait(2800, token);
+      } else {
+        cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+        if (cur >= 0) { ims[cur].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1600, fill: 'forwards' }); if (bgs[cur]) bgs[cur].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1800, fill: 'forwards' }); }
+        shade.style.opacity = '0';
+        ims[i].style.opacity = '0';
+        ims[i].animate([{ opacity: 0, transform: 'scale(1.0)' }, { opacity: 1, transform: 'scale(1.04)' }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
+        ims[i].firstChild && ims[i].firstChild.animate([{ transform: 'scale(1) translateY(0)' }, { transform: 'scale(1.09) translateY(-1.5%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' });
+        [bgs[i], dim, spk].forEach((el) => el && el.animate([{ opacity: el === bgs[i] ? 0 : 1 }, { opacity: 1 }], { duration: 1800, fill: 'forwards' }));
+        await wait(2000, token);
+      }
+      cur = i;
+      cap.getAnimations().forEach(a => a.cancel());
       await say(line, ms);
     };
-    await swap(1, 'まだラッシュは終わらないよ', 190);
-    await wait(3000, token);
-    await swap(2, '復活はいいね', 320);
+    // 文字の画像（「最後のシ者」「おめでとう」）：黒い画面に明滅して出る
+    const card = async (src, hold) => {
+      cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+      const cv = spDiv(wrap, 'position:absolute;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;');
+      cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
+      await wait(900, token);
+      if (src) {
+        const im = document.createElement('img'); im.src = src; im.alt = '';
+        im.style.cssText = 'max-width:96vw;max-height:78dvh;width:min(96vw,calc(78dvh * 4 / 3));object-fit:contain;display:block;opacity:0;';
+        cv.appendChild(im);
+        im.animate([{ opacity: 0, offset: 0 }, { opacity: 1, offset: .1 }, { opacity: 0, offset: .18 }, { opacity: 1, offset: .26 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .36 }, { opacity: 1, offset: 1 }], { duration: 600, fill: 'forwards' });
+      }
+      await wait(hold, token);
+      cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' });
+      setTimeout(() => cv.remove(), 650);
+      await wait(300, token);
+    };
+    await showImg(0, '助けが必要みたいだね', 210, { first: true });
+    await wait(2600, token);
+    await card(cards[0], 2600);
+    await showImg(1, '復活はいいね', 300);
     await wait(2400, token);
-    // そのまま6000ボーナス画面へ（フェードアウトしない）
+    await card(cards[1], 2200);
+    await showImg(2, 'まだラッシュは終わらないよ', 190);
+    await wait(2600, token);
+    await showImg(3, 'おめでとう', 260);
+    await wait(2400, token);
+    // 金の背景に、ダイヤの数字で大きく「6,000」
     const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:50;opacity:0;');
-    fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'forwards' });
-    await wait(150, token);
+    fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
+    await wait(180, token);
+    const g = spDiv(wrap, `position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${cards[2] ? `#b8860b url(${cards[2]}) center/cover no-repeat` : 'linear-gradient(135deg,#fde68a,#b45309,#fef3c7,#a16207)'};`);
+    spDiv(g, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.35),transparent 60%,rgba(80,40,0,.45));pointer-events:none;');
+    spDiv(g, 'z-index:1;', 'sp-sparkle'); spDiv(g, 'z-index:1;', 'sp-sparkle b');
+    const num = spDiv(g, 'position:relative;z-index:2;');
+    num.innerHTML = DiaNum.html(6000, 'min(24vw,150px)') || '<div class="gold-line" style="font-size:min(24vw,150px)">6,000</div>';
+    num.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(.94)', opacity: 1, filter: 'brightness(1.4)', offset: .6 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+    fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
     delete document.body.dataset.fullcover;
-    spShow6000('最後のシ者'); shown6000 = true;
+    try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.burstRainbow(90); FxCanvas.burstGold(70); } catch (e) {}
+    await wait(3400, token);
   } finally {
     delete document.body.dataset.fullcover;
     wrap.remove();
     if (WCO) { WCO.classList.add('hidden'); WCO.innerHTML = ''; }
   }
-  await sp6000Finale(token, '最後のシ者', shown6000);
 }
 
 // ★称号獲得の表示（演出が終わってから。2つまでは1つずつ、3つ以上はまとめて1枚）
@@ -4754,7 +4788,8 @@ async function playTonariScene(wrap, token) {
   @keyframes diaShine { 0%,100% { filter:drop-shadow(0 4px 10px rgba(0,0,0,.75)) brightness(1); } 50% { filter:drop-shadow(0 0 16px rgba(255,255,255,.75)) brightness(1.18); } }
   #lcdFrame.aya-bonus { box-shadow: 0 0 0 2px rgba(186,230,253,.95), 0 0 28px 8px rgba(125,211,252,.55), inset 0 0 34px rgba(186,230,253,.45) !important; border-color: rgba(186,230,253,.95) !important; }
   #ayaAfterLayer { position:absolute; inset:0; z-index:8; pointer-events:none; opacity:0; transition:opacity 1.2s; mix-blend-mode:screen; background-position:center; background-size:cover; border-radius:inherit; }
-  #ayaAfterLayer.on { opacity:.34; }
+  #ayaAfterLayer.on { opacity:.55; }
+  #lcdFrame.aya-dim #oniHaikeiLayer, #lcdFrame.aya-dim #stageBgCanvas { filter:brightness(.38) saturate(.6); transition:filter 1.2s; }
   .aya-result { background: linear-gradient(180deg, rgba(2,6,23,.80), rgba(2,6,23,.70) 40%, rgba(2,6,23,.92)), var(--aya-bg) center/cover no-repeat !important; border-color: rgba(186,230,253,.9) !important; box-shadow: 0 0 30px rgba(125,211,252,.35) !important; }
   .aya-dust { position:absolute; bottom:-10px; border-radius:50%; background:radial-gradient(circle,#fff,rgba(186,230,253,.85) 45%,transparent 72%); animation: ayaRise linear infinite; pointer-events:none; }
   @keyframes ayaRise { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.95; } 85% { opacity:.8; } 100% { transform:translate(var(--dx), -110dvh); opacity:0; } }
@@ -4792,7 +4827,7 @@ const AyaAfter = (() => {
       lcdFrame.appendChild(layer);
     }
     if (on && !layer.style.backgroundImage) layer.style.backgroundImage = 'url(aya_ep4.webp)';
-    layer.classList.toggle('on', !!on);
+    layer.classList.toggle('on', !!on); lcdFrame.classList.toggle('aya-dim', !!on);
   }
   function hitFlash() {
     const f = document.createElement('div');
@@ -4822,8 +4857,10 @@ async function playLonginusIntro(token) {
     // ── 予兆：止まる・BGMが切れる・赤いノイズ・地鳴り
     try { BgmEngine.cut(); StudioAudio.playPuchun(); } catch (e) {}
     const noise = spDiv(wrap, 'position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,30,.22) 0 2px,transparent 2px 5px);mix-blend-mode:screen;');
-    const dark = spDiv(wrap, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(60,0,0,.15),rgba(0,0,0,.65));opacity:0;');
-    dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: 'forwards' });
+    // まず画面全体をじわっと暗く（槍だけがはっきり見えるように）
+    const dark = spDiv(wrap, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(20,0,0,.78),rgba(0,0,0,.94));opacity:0;');
+    dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1300, easing: 'ease-in', fill: 'forwards' });
+    await wait(900, token);
     noise.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: .1 }, { opacity: .7 }, { opacity: 0 }, { opacity: .8 }, { opacity: .35 }], { duration: 1300, fill: 'forwards' });
     noise.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(10px)' }], { duration: 120, iterations: 12 });
     try { StudioAudio.playWhaleSiren(); } catch (e) {}
@@ -4850,7 +4887,7 @@ async function playLonginusIntro(token) {
     try { StudioAudio.playSlash(); StudioAudio.playCrackNoise(); StudioAudio.playOchiburu(false); } catch (e) {}
     try { navigator.vibrate && navigator.vibrate([80, 40, 260, 60, 120]); } catch (e) {}
     const flash = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:20;');
-    flash.animate([{ opacity: 1, background: '#fff' }, { opacity: .85, background: '#ff1030', offset: .25 }, { opacity: 0, background: '#600010' }], { duration: 700, easing: 'ease-out', fill: 'forwards' });
+    flash.animate([{ opacity: 1, background: '#fff' }, { opacity: 1, background: '#e0f2fe', offset: .12 }, { opacity: .85, background: '#ff1030', offset: .3 }, { opacity: 0, background: '#600010' }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
     // 赤い光の柱
     const pillar = spDiv(wrap, `position:absolute;left:${ix}px;top:0;bottom:0;width:${Math.min(W * .34, 220)}px;transform:translateX(-50%) scaleX(.1);z-index:3;mix-blend-mode:screen;background:linear-gradient(90deg,transparent,rgba(255,20,40,.55) 30%,rgba(255,235,235,.95) 50%,rgba(255,20,40,.55) 70%,transparent);filter:blur(4px);`);
     pillar.animate([{ transform: 'translateX(-50%) scaleX(.05)', opacity: 0 }, { transform: 'translateX(-50%) scaleX(1.2)', opacity: 1, offset: .12 }, { transform: 'translateX(-50%) scaleX(.8)', opacity: .85, offset: .5 }, { transform: 'translateX(-50%) scaleX(.15)', opacity: 0 }], { duration: 2300, easing: 'ease-out', fill: 'forwards' });
@@ -4889,7 +4926,34 @@ async function playLonginusIntro(token) {
     const shk = [[0, 0], [-16, 10], [14, -12], [-12, -8], [10, 12], [-7, 5], [6, -4], [-3, 2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px,${y}px)` }));
     if (cab) cab.animate(shk, { duration: 650, easing: 'linear' });
     wrap.animate(shk, { duration: 650, easing: 'linear' });
-    dark.animate([{ opacity: 1 }, { opacity: 1, background: 'radial-gradient(ellipse at 50% 50%,rgba(120,0,10,.25),rgba(0,0,0,.8))' }], { duration: 600, fill: 'forwards' });
+    // 青白い稲妻：刺さった所から画面中に枝分かれして走る（3回明滅）
+    const bolt = (x0, y0, ang, len, w, depth, out) => {
+      let x = x0, y = y0, a = ang, d = `M${x.toFixed(1)} ${y.toFixed(1)}`; const n = 9;
+      for (let k = 0; k < n; k++) {
+        a += (Math.random() - .5) * .9; const L = len / n * (0.6 + Math.random() * .8);
+        x += Math.cos(a) * L; y += Math.sin(a) * L; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+        if (depth > 0 && Math.random() < .28) bolt(x, y, a + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .6), len * .45, w * .6, depth - 1, out);
+      }
+      out.push([d, w]);
+    };
+    const thunder = (count) => {
+      const sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('width', W); sv.setAttribute('height', H);
+      sv.style.cssText = 'position:absolute;inset:0;z-index:7;pointer-events:none;mix-blend-mode:screen;filter:drop-shadow(0 0 6px #7dd3fc) drop-shadow(0 0 18px #38bdf8);';
+      const segs = [];
+      for (let i = 0; i < count; i++) bolt(ix, iy, Math.random() * Math.PI * 2, R * (.55 + Math.random() * .5), 3.4, 2, segs);
+      for (const [d, w] of segs) {
+        const glow = document.createElementNS(svgNS, 'path'); glow.setAttribute('d', d); glow.setAttribute('fill', 'none'); glow.setAttribute('stroke', 'rgba(125,211,252,.55)'); glow.setAttribute('stroke-width', (w * 3).toFixed(1)); glow.setAttribute('stroke-linejoin', 'round'); sv.appendChild(glow);
+        const core = document.createElementNS(svgNS, 'path'); core.setAttribute('d', d); core.setAttribute('fill', 'none'); core.setAttribute('stroke', '#f0f9ff'); core.setAttribute('stroke-width', w.toFixed(1)); core.setAttribute('stroke-linejoin', 'round'); sv.appendChild(core);
+      }
+      wrap.appendChild(sv);
+      sv.animate([{ opacity: 1 }, { opacity: .2, offset: .15 }, { opacity: 1, offset: .3 }, { opacity: .5, offset: .55 }, { opacity: 0 }], { duration: 520, easing: 'linear', fill: 'forwards' });
+      const bf = spDiv(wrap, 'position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(224,242,254,.75),rgba(56,189,248,.25) 50%,transparent 80%);mix-blend-mode:screen;');
+      bf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+      setTimeout(() => { sv.remove(); bf.remove(); }, 600);
+    };
+    thunder(9);
+    setTimeout(() => { if (token === seqToken) { thunder(7); try { StudioAudio.playCrackNoise(); } catch (e) {} } }, 380);
+    setTimeout(() => { if (token === seqToken) thunder(6); }, 820);
     noise.getAnimations().forEach(a => a.cancel()); noise.style.opacity = '0';
     await wait(1000, token);
 

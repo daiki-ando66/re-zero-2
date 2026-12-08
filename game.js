@@ -3406,12 +3406,13 @@ window.addEventListener('resize', () => {
         const A_MOON = A_MOON0 || moonPre;
         topUiHost.innerHTML = '';
         // 場面：同じ画像のぼかしを敷き、その上に縁を溶かした4:3の絵。kb＝ゆっくり寄る／引く
-        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '' } = {}) => {
+        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '', gold = false } = {}) => {
           if (!src) return `<div class="relative w-full h-full" style="background:#02040c">${extra}</div>`;
           const bl = SpBlur.get(src);
           return `<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
             ${bl ? `<div style="position:absolute;inset:-8%;background:#000 url(${bl}) center/cover no-repeat;opacity:.55"></div>` : ''}
             <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(2,6,23,.75) 85%)"></div>
+            ${o_gold({ gold })}
             <div class="sp-feather" style="position:absolute;left:50%;top:44%;width:min(100vw,62dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;z-index:3">
               <img src="${src}" alt="" data-kb="1" style="width:100%;height:100%;object-fit:cover;display:block;transform:${kb[0]}">
             </div>
@@ -3419,6 +3420,7 @@ window.addEventListener('resize', () => {
             ${extra}
           </div>`;
         };
+        function o_gold(o) { return o && o.gold ? '<div data-gold="1" style="position:absolute;inset:0;z-index:2;opacity:0;background:#7a5200 url(gold_bg.jpg) center/cover no-repeat;clip-path:circle(0% at 50% 44%);"></div>' : ''; }
         const kbRun = (kb, ms) => { const im = slots[curSlot] && slots[curSlot].querySelector('img[data-kb]'); if (im) im.animate([{ transform: kb[0] }, { transform: kb[1] }], { duration: ms, easing: 'cubic-bezier(.25,.1,.25,1)', fill: 'forwards' }); };
         const show = (src, o = {}) => { const kb = o.kb || ['scale(1.10)', 'scale(1.02)']; crossfadeTo(scene(src, o), { flash: !!o.flash, strongFlash: !!o.strong }); kbRun(kb, o.ms || 9000); };
         const typeLine = async (txt, big) => {
@@ -3437,11 +3439,11 @@ window.addEventListener('resize', () => {
 
         // ② 白い光の中の後ろ姿：ほぼ白い画面から、ゆっくり浮かび上がる（無音）
         const w0 = veil('#fff', 1, 1, 10);
-        show(A_BACK, { kb: ['scale(1.06)', 'scale(1.0)'], ms: 6000 });
-        await waitFreeze(500, token);
-        w0.animate([{ opacity: 1 }, { opacity: .55, offset: .5 }, { opacity: 0 }], { duration: 3200, easing: 'ease-in-out', fill: 'forwards' });
-        setTimeout(() => { try { w0.remove(); } catch (e) {} }, 3300);
-        await waitFreeze(4000, token);
+        show(A_BACK, { kb: ['scale(1.06)', 'scale(1.0)'], ms: 10000 });
+        await waitFreeze(700, token);
+        w0.animate([{ opacity: 1 }, { opacity: .7, offset: .45 }, { opacity: 0 }], { duration: 6400, easing: 'ease-in-out', fill: 'forwards' });
+        setTimeout(() => { try { w0.remove(); } catch (e) {} }, 6500);
+        await waitFreeze(7400, token);
         // ③ 見上げる綾波：青い光の中、下からゆっくり寄る
         show(A_LOOK, { kb: ['scale(1.14) translateY(5%)', 'scale(1.04) translateY(0)'], ms: 5200, tint: 'background:radial-gradient(ellipse at 50% 30%,rgba(125,211,252,.22),transparent 70%);mix-blend-mode:screen;' });
         await waitFreeze(3600, token);
@@ -3458,10 +3460,12 @@ window.addEventListener('resize', () => {
         await typeLine('あなたは死なないわ', true); await waitFreeze(1500, token);
         topUiHost.innerHTML = '';
         // ⑥ 月と手すり：月の光の粒、ゆっくり引いていく
-        show(A_MOON, { kb: ['scale(1.18)', 'scale(1.0)'], ms: 7000, extra: SPK + '<div class="aya-glow" style="z-index:2"></div>' });
+        show(A_MOON, { kb: ['scale(1.18)', 'scale(1.0)'], ms: 8000, gold: true, extra: SPK + '<div class="aya-glow" style="z-index:2"></div>' });
         try { SoftSparkle.start(); } catch (e) {}
-        await waitFreeze(1200, token);
-        await typeLine('私が守るもの', false); await waitFreeze(1600, token);
+        await waitFreeze(2600, token);     // ゆっくり引いていく間
+        { const gd = slots[curSlot] && slots[curSlot].querySelector('[data-gold]');     // 「私」が出る瞬間に金の背景がじわっと広がる（試し）
+          if (gd) gd.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 44%)' }, { opacity: .95, clipPath: 'circle(40% at 50% 44%)', offset: .45 }, { opacity: 1, clipPath: 'circle(85% at 50% 44%)' }], { duration: 2600, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }); }
+        await typeLine('私が守るもの', false); await waitFreeze(1800, token);
         topUiHost.innerHTML = '';
         // ⑦ 笑顔：白い光が満ちて、やさしく。ここだけ暖かい色に（セリフなし）
         const w1 = veil('#fff', 0, 1, 1100);
@@ -3470,9 +3474,13 @@ window.addEventListener('resize', () => {
         crossfadeTo(scene(A_SMILE1, { tint: WARM, extra: SPK }), { flash: false }); kbRun(['scale(1.04)', 'scale(1.0)'], 4000);
         w1.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1600, easing: 'ease-out', fill: 'forwards' });
         setTimeout(() => { try { w1.remove(); } catch (e) {} }, 1700);
-        await waitFreeze(2900, token);
-        crossfadeTo(scene(A_SMILE2 || A_SMILE1, { tint: WARM, extra: SPK + '<div class="wed-sweep" style="animation-delay:.8s;z-index:6"></div>' }), { flash: true, strongFlash: false }); kbRun(['scale(1.0)', 'scale(1.1)'], 5000);
-        await waitFreeze(3400, token);
+        await waitFreeze(1000, token);
+        await typeLine('おめでとう', false); await waitFreeze(1500, token);
+        topUiHost.innerHTML = '';
+        crossfadeTo(scene(A_SMILE2 || A_SMILE1, { tint: WARM, extra: SPK + '<div class="wed-sweep" style="animation-delay:.8s;z-index:6"></div>' }), { flash: true, strongFlash: false }); kbRun(['scale(1.0)', 'scale(1.1)'], 6000);
+        await waitFreeze(1200, token);
+        await typeLine('ありがとう', false); await waitFreeze(1800, token);
+        topUiHost.innerHTML = '';
         // ⑧ 鐘 → 花嫁へ
         try { WeddingAudio.playBell(1.0); } catch (e) {}
         { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1'; }
