@@ -126,7 +126,7 @@ const state = {
   pendingReach: null,
   pendingRushHit: null,
   pendingResultRevival: false,
-  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null,
+  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null, longSb: null, skipping: false, skipResume: false,
   hasVStock: false,
   hasVStockRed: false,
   vStockBlue6000: false, vPromoNow: false,
@@ -401,7 +401,7 @@ const UiBatch = (() => {
   const els = new Map();
   const get = id => { if (!els.has(id)) els.set(id, document.getElementById(id)); return els.get(id); };
   return {
-    text(id, v) { const el = get(id); if (!el) return; v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } },
+    text(id, v) { const el = get(id); if (!el) return; if (window.__uiHold && window.__uiHold[id] !== undefined) v = window.__uiHold[id]; v = String(v); if (el._v !== v) { el._v = v; el.textContent = v; } },
     tone(id, cls, all) { const el = get(id); if (!el || el._t === cls) return; el._t = cls; el.classList.remove(...all); el.classList.add(cls); }
   };
 })();
@@ -663,7 +663,7 @@ async function startNormalReach(res) {
     setReachBotanState({ vibe: btnCol === 'gold' || btnCol === 'rainbow' ? 'weak' : 'idle', color: btnCol });
 
     if (sc.ochiburu) {
-      pmNote('o3000'); await wait(340, tok); await playOchiburuScroll(tok);     // ★v9.30 「落ちブル」の縦文字（警報もここで鳴る）
+      pmNote('o3000'); await wait(340, tok); try { StudioAudio.playOchiburu(true); } catch (e) {} setLcdNiziiroBack(true); await wait(500, tok);     // ★v10 縦文字はRUSH中だけ（通常時は警報音のみ）
       setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
       lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true }); 
       FxCanvas.spawnRing('#fef08a', 300, 9); FxCanvas.spawnLightning('#fef08a', 5);
@@ -692,7 +692,6 @@ btnSecretOk.addEventListener('click', () => {
     sc.secretRevealed = true; BgmEngine.cut();
     if (sc.is3000) {
       pmNote('o3000'); sc.ochiburu = true; StudioAudio.playOchiburu(true); setLcdNiziiroBack(true);
-      playOchiburuScroll(seqToken, { alarm: false }).catch(() => {});      // ★v9.30 「落ちブル」の縦文字
       setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
       lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true });
       triggerLamp('rainbow', '3,000!!'); 
@@ -846,8 +845,72 @@ async function resolveNormalReach() {
 // 鬼がかりRUSH（青V=300 / 赤V=1500・一体表示＆油断暗転WEDDING 12,000）
 // =========================================================================
 // spare：いま消化する1回転分の余裕。先読みはST(RUSH)の残り回転数を超えて作らない（ST終了後の当選に予告が反応する先バレを防ぐ）
+// ★v10 オート（RUSHオート・スキップ）専用の「遠い先バレ」：当たりの20〜30回転前に、いつもの先バレ系の演出を前倒しで出す
+//   出る回数は今までと同じ（当たりの回転で出していた分の半分を前倒しにするだけ）。ST開始から20回転以内・ラスト10回転にかかる当たりでは出さない
+//   出たら当たりまで止められない（停止・RUSH選択も不可）。その間は1回転0.12秒で回し、ほかの予告は出さない
+function longSbEligible() {
+  return (state.autoMode === 'RUSH' || !!state.skipping) && !state.longSb && !infiniteRushMode && !state.rushCustNoNotice && state.phase === 'RUSH'
+    && state.reserveQueue.length === 0 && !state.kaworuHidden && !state.cmStreak && (SPEC.ST_TOTAL - state.stRemaining) >= 20;
+}
+const LONG_SB_KINDS = { pokyun: '先バレ音（役物レム点灯）', rempuru: 'レムぷる', botaburu: 'ボタブル', rainbowbg: '虹背景キープ', resoni: '保留すべて「鬼」' };
+function tryLongSb() {
+  const forced = TestMode.active && DevForce.longSb; 
+  if (!forced && !longSbEligible()) return null;
+  const q = state.stLookaheadQueue, i = q.findIndex(s => s.hit);
+  if (i < (forced ? 1 : 20) || i > 30) return null;
+  const s = q[i];
+  if (s.longRolled || s.bonusType === 'RESTART' || (!infiniteRushMode && i >= state.stRemaining - SPEC.KAWORU_LAST)) return null;
+  s.longRolled = true;
+  let kind = null;
+  if (state.rushMode === 'rem') { if (s.remDefer && (forced || Math.random() < 0.5)) kind = 'remlamp'; }
+  else if (forced || Math.random() < (state.rushCustIwakan ? 0.68 : 0.24) * 0.5) {
+    const W = [['pokyun', 2], ['rempuru', 1], ['botaburu', 1], ['rainbowbg', 1], ['resoni', state.rushMode === 'brain' ? 0 : 1], ['iwakan', 3]];
+    if (typeof forced === 'string' && W.some(w => w[0] === forced)) kind = forced;
+    else { let r = Math.random() * W.reduce((t, w) => t + w[1], 0); for (const [k, w] of W) { if (r < w) { kind = k; break; } r -= w; } }
+  }
+  if (TestMode.active) DevForce.longSb = null;
+  if (!kind) return null;
+  state.longSb = { kind, idx: i, is6000: s.bonusType === 'BONUS_6000' };
+  s.longSb = kind;
+  if (kind === 'remlamp') { s.remSakibare = true; s.remPat = s.remDefer.pat; delete s.remDefer; state.remSakibareActive = true; }
+  return { type: 'MISS', teaser: 'LONG_SB' };
+}
+// 遠い先バレの演出（出したあとは当たりまで残す。戻すのは当たりの画面に入る時＝clearIwakanEffects）
+async function playLongSb(tok) {
+  const L = state.longSb; if (!L) return '';
+  let label = LONG_SB_KINDS[L.kind] || '';
+  if (L.kind === 'remlamp') {
+    const s = state.stLookaheadQueue[L.idx]; label = 'レム先バレ点灯（遠い先読み）';
+    triggerRemSakibareBack({ is6000: !!(s && s.bonusType === 'BONUS_6000'), pat: (s && s.remPat) || 'NORMAL', countdownSpins: 3 });
+    await wait(900, tok);
+  } else if (L.kind === 'pokyun') {
+    StudioAudio.playPokyun(L.is6000 && Math.random() < 0.5); triggerLamp('rem', '先バレ!!'); FxCanvas.spawnRing('#38bdf8', 280, 8); await wait(700, tok);
+  } else if (L.kind === 'rempuru') {
+    try { await showMiniRemPuru(tok); } catch (e) { if (e === 'CANCELLED') throw e; }
+  } else if (L.kind === 'botaburu') {
+    try { if (navigator.vibrate) navigator.vibrate([80, 40, 80, 40, 120]); } catch (e) {}
+    StudioAudio.playSoftHeartbeat(); await wait(700, tok);
+  } else if (L.kind === 'rainbowbg') {
+    StudioAudio.playKyuin(); FxCanvas.burstRainbow(40); await wait(600, tok);
+  } else if (L.kind === 'resoni') {
+    StudioAudio.playSlash(); await wait(400, tok);
+  } else if (L.kind === 'iwakan') {
+    const ks = Object.keys(IWAKAN_HOLD).filter(k => !/^ONI_/.test(k) || state.rushMode === 'onigakari').filter(k => k !== 'ALL_ONI_RES' || state.rushMode !== 'brain');
+    label = await playIwakanEffect({ is6000: L.is6000, rushMode: state.rushMode, token: tok, force: ks[Math.floor(Math.random() * ks.length)] });
+  }
+  return label;
+}
+// 当たりまで残す見た目（applyRushModeVisuals のあとに掛け直す）
+function applyLongSbHold() {
+  const L = state.longSb; if (!L) return;
+  if (L.kind === 'pokyun') { setCabinetGlow('rem'); setRemLampVisual('lit', { bringFront: false }); }
+  else if (L.kind === 'botaburu') { const b = document.getElementById('btnSecretOk'); if (b) { b.classList.add('res-furu'); IwakanHold.add(() => b.classList.remove('res-furu')); } }
+  else if (L.kind === 'rainbowbg') { setAmbientBg('rainbow'); setLcdNiziiroBack(true); IwakanHold.add(() => { try { setLcdNiziiroBack(false); } catch (e) {} }); }
+  else if (L.kind === 'resoni' && state.rushMode !== 'brain') { window.__resHold = 'ALL_ONI'; updateReserveSlots('NORMAL', 'ALL_ONI'); IwakanHold.add(() => { window.__resHold = null; }); }
+  const auto = document.getElementById('btnRushAuto'); if (auto) auto.textContent = '🔒 先バレ中';
+}
 function fillStLookaheadQueue(spare = 0) {
-  const cap = infiniteRushMode ? 4 : Math.min(4, Math.max(1, state.stRemaining + spare));
+  const cap = infiniteRushMode ? 4 : Math.min(longSbEligible() ? 31 : 4, Math.max(1, state.stRemaining + spare));     // ★v10 オート中は30回転先まで先に決めておく（遠い先バレ用。決める順番が早いだけで確率は同じ）
   while (state.stLookaheadQueue.length < cap) {
     if (state.stLookaheadQueue.some(s => s.hit)) break;
     const isHit = Math.random() < SPEC.ST_PROB;
@@ -861,8 +924,8 @@ function fillStLookaheadQueue(spare = 0) {
         const is6 = bonusType === 'BONUS_6000';
         let pat = (is6 && Math.random() < 0.65) ? ['SLOW_GLOW', 'CLASSIC_FLASH', 'RAINBOW'][Math.floor(Math.random() * 3)] : 'NORMAL';
         if (pat === 'NORMAL' && bonusType !== 'BONUS_300' && Math.random() < 0.22) pat = Math.random() < 0.5 ? 'SP_BLINK' : 'SILENT';   // ★v9.30 特殊点滅／無音点灯（1500以上濃厚）
-        slot.remSakibare = true; slot.remPat = pat; state.remSakibareActive = true;
-        triggerRemSakibareBack({ is6000: is6, pat, countdownSpins: spinsAhead });
+        if (spinsAhead > 3) { slot.remDefer = { pat }; state.remSakibareActive = true; }     // ★v10 まだ遠い：点灯はあとで（遠い先バレに回るか、4回転以内に入った時）
+        else { slot.remSakibare = true; slot.remPat = pat; state.remSakibareActive = true; triggerRemSakibareBack({ is6000: is6, pat, countdownSpins: spinsAhead }); }
       }
     }
     if (isHit) break;
@@ -935,7 +998,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v10.01';
+const APP_VERSION = 'v10';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1116,7 +1179,8 @@ const PlayLog = (() => {
   return { add, simulate, analyze, pack, exportFile, counts, clear, dayStr, _simN: 10000 };
 })();
 
-function notifyHamari(spins) {
+function notifyHamari(spins, rush = false) {
+  try { Records.noteFirstHit(spins, rush); } catch (e) {}     // ★v10 称号：連続RUSH突入・連続ハマり・連続早当たり
   try { const r = Records.noteHamari(spins); if (r > 0) showToast(`🕳️ ハマり ${Number(spins).toLocaleString()}回転 → 歴代${r}位に記録`, 3200); } catch (e) {}
 }
 // ★称号獲得の通知：演出中は出さず、通常時／RUSH待機に戻ってから表示（テスト中・結果画面中は出さない）
@@ -1130,7 +1194,7 @@ setInterval(() => {
 }, 1500);
 const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} try { if (state.rushOpen && Array.isArray(state.rushPrem)) state.rushPrem.push(id); } catch (e) {} };   // プレミア演出を見た記録（称号用）＋そのRUSHで出たプレミア（みんなの履歴用）   // プレミア演出を見た記録（称号用）
 function enterOnigakariRush(hitSpin, is3000) {
-  notifyHamari(hitSpin);
+  notifyHamari(hitSpin, true);
   state.rushHits++; state.rushChains = 1; state.rushOpen = true;
   state.rushDisp = is3000 ? SPEC.DISP_3000 : SPEC.DISP_1500;
   state.rushNet = is3000 ? SPEC.NET_3000 : SPEC.NET_1500;
@@ -1139,7 +1203,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.rush1500Count = is3000 ? 0 : 1; state.rush300Count = 0;
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
 
   if (rushMetaHud) rushMetaHud.classList.remove('hidden');
   if (rushModeBar) rushModeBar.classList.remove('hidden');
@@ -1338,12 +1402,17 @@ function spinRushOnce() {
     state.preHead = head; state.preSkip = 0;
   }
 
+  // ★v10 遠い所で決めたレム点灯：遠い先バレに回らなかったものは、いつも通り4回転以内に入ったら点灯
+  if (state.rushMode === 'rem' && slot && !slot.hit) {
+    const j = state.stLookaheadQueue.findIndex(s => s.hit && s.remDefer);
+    if (j >= 0 && j <= 3) { const t = state.stLookaheadQueue[j]; t.remSakibare = true; t.remPat = t.remDefer.pat; delete t.remDefer; triggerRemSakibareBack({ is6000: t.bonusType === 'BONUS_6000', pat: t.remPat, countdownSpins: j }); }
+  }
   if (state.rushMode === 'rem' && state.remSakibareActive && !slot.hit) {
     const idx = state.stLookaheadQueue.findIndex(s => s.hit && s.remSakibare);
     if (idx >= 0) {
       const target = state.stLookaheadQueue[idx];
       const is6 = target.bonusType === 'BONUS_6000' && REM6_PATS.includes(target.remPat);
-      updateReserveSlots('NORMAL', is6 ? 'RAINBOW' : 'REM_CYAN', idx);
+      if (idx >= 0 && idx <= 3) updateReserveSlots('NORMAL', is6 ? 'RAINBOW' : 'REM_CYAN', idx);
     }
   }
 
@@ -1364,9 +1433,11 @@ function spinRushOnce() {
   }
 
   if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END' };
+  if (state.longSb) return { type: 'MISS', teaser: null };     // ★v10 遠い先バレ中は、ほかの予告を出さない
+  { const lt = tryLongSb(); if (lt) return lt; }
   // ★Excellent予告（超プレミア）：RUSH残り50回以下で、先読みで確定している「6000」当選(死に戻り以外)が4回転以内にある時、その6000ごとに2%だけ（全6000の約0.4%＝約1/300ラッシュ。一番出やすいウェディングより少し珍しい）（1つの6000につき抽選は1回）
-  if (!state.excellentFired && state.rushMode === 'onigakari' && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1) {
-    const i6 = state.stLookaheadQueue.findIndex((s, i) => s.hit && s.bonusType === 'BONUS_6000' && i < state.stRemaining - 1);
+  if (!state.excellentFired && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1) {     // ★v10 全モードで出る
+    const i6 = state.stLookaheadQueue.findIndex((s, i) => s.hit && s.bonusType === 'BONUS_6000' && i <= 4 && i < state.stRemaining - 1);
     if (i6 >= 0 && !state.stLookaheadQueue[i6].exRolled) {
       state.stLookaheadQueue[i6].exRolled = true;
       if (Math.random() < 0.02) { state.excellentFired = true; return { type: 'MISS', teaser: 'EXCELLENT' }; }
@@ -1384,7 +1455,7 @@ function spinRushOnce() {
         q[1].cmRolled = true;
         const is6 = q[1].bonusType === 'BONUS_6000', r = Math.random();
         const kind = (is6 && r < 0.03) ? '6000' : (r2 => r2 < 0.03 ? 'bronze' : r2 < 0.055 ? 'silver' : r2 < 0.07 ? 'gold' : null)(Math.random());
-        if (kind) { state.cmStreak = { seq: [kind, kind, kind], pos: 0, hit: true }; return { type: 'MISS', teaser: 'ONI_CM_STREAK' }; }
+        if (kind) { state.cmStreak = { seq: [kind, kind, kind], pos: 0, hit: true, sb: Math.random() < 0.3 }; return { type: 'MISS', teaser: 'ONI_CM_STREAK' }; }     // sb：1個ごとに先バレ音（当たりの3割）
       } else if (!q[1].hit) {
         let r = Math.random();
         for (const [k, g1, g2] of CM_GASE) {
@@ -1465,11 +1536,16 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
       updateReserveSlots('NORMAL', 'BLINK_SP', 0); await wait(560, tok); updateReserveSlots('NORMAL', null);
     } else if (teaser === 'ONI_ARU_GAZE' || teaser === 'ONI_ARU_GAZE2' || teaser === 'ONI_ARU_GAZE1') {   // アルヒューマ（ハズレ：7割は刺さって終わり、3割は大きくなってから溶ける）
       await playAruhyuma({ isHit: false, phase2: teaser === 'ONI_ARU_GAZE2' || (teaser === 'ONI_ARU_GAZE' && Math.random() < 0.3), token: tok });
+    } else if (teaser === 'LONG_SB') {                           // ★v10 遠い先バレ：出したら当たりまで止めずに回す
+      const n = await playLongSb(tok); if (n) state.rushIwakanNotes.push(n);
+      state.phase = 'RUSH'; applyRushModeVisuals(); applyLongSbHold(); setControlMode('RUSH'); updateStatsUI();
+      startRushAutoLoop(); return;
     } else if (teaser === 'ONI_CM_STREAK') {                     // 鬼図柄（左→右→中）
-      const sk = state.cmStreak; if (sk) { const p = Math.min(2, sk.pos); await OniCM.drop(CM_POS[p], sk.seq[p], tok, p === 1); }
+      const sk = state.cmStreak; if (sk) { const p = Math.min(2, sk.pos); await OniCM.drop(CM_POS[p], sk.seq[p], tok, p === 1, !!sk.sb); }
     }
     state.phase = 'RUSH'; clearIwakanEffects(); applyRushModeVisuals(); setControlMode('RUSH'); updateStatsUI();
     if (resumeAuto) startRushAutoLoop();
+    else if (state.skipResume) { state.skipResume = false; setTimeout(runRushSkip, 220); }     // ★v10 スキップ中の鬼図柄：見せ終わったらスキップに戻る
   } catch (e) {}
 }
 
@@ -1487,7 +1563,7 @@ async function playOniHitYokoku({ is6000, tok }) {
   if (state.cmStreak) {
     const sk = state.cmStreak; state.cmStreak = null;
     const kind = sk.seq[2] || sk.seq[0] || 'gold';
-    await OniCM.drop(CM_POS[2], kind, tok);
+    await OniCM.drop(CM_POS[2], kind, tok, false, !!sk.sb);
     await OniCM.align(kind, tok);
     if (kind === '6000') pmNote('cm6000'); else if (kind === 'gold') pmNote('cmgold');
     return { note: ONI_CM_NOTE[kind] || '', reveal6000: kind === '6000', confirm: true, oniAligned: true };
@@ -1518,6 +1594,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
   setControlMode('BUSY'); updateStatsUI();
 
   let currentIwakan = '', direct6000AlreadyAnnounced = false, alarmAlreadyPlaying = false, alignedDig = null;
+  const fromLong = !!state.longSb; state.longSb = null;     // ★v10 遠い先バレで前倒しした分、当たりの回転の違和感は出さない
 
   try {
     if (bonusType === 'RESTART') {
@@ -1533,7 +1610,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     state.vPromoNow = false;
     // ★超プレミア（RUSH中の6000獲得時だけ）：虹レム1.0%／ボタン長押し1.0%／PUSH0.4%／引っ込められません0.3%（6000当選ごと。Excellent0.4%と合わせて1日回して2個見られるくらい）
     const forcing = (TestMode.active && !!(DevForce.hitFx || DevForce.hold || DevForce.cdMode || DevForce.surprise)) || (!!state.cmStreak && state.rushMode === 'onigakari');   // 金鬼の連続中は、ほかの抽選で横取りしない   // テスト：演出を指定した時は、ほかの抽選で横取りしない
-    if (is6000 && !fromRemSakibare && !infiniteRushMode && !forcing) {
+    if (is6000 && !infiniteRushMode && !forcing) {     // ★v10 全モード（レム告知の先バレ当たりも）で出る
       let prem = null;
       if (TestMode.active && DevForce.prem) { prem = DevForce.prem; DevForce.prem = null; }
       else { const r = Math.random(); prem = r < 0.010 ? 'rainrem' : r < 0.014 ? 'push' : r < 0.017 ? 'hikkome' : r < 0.027 ? 'holdbtn' : null; }
@@ -1550,10 +1627,9 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         award6000AndContinue(); return;
       }
     }
-    // ★落ちブルATTACK（超プレミア）：6000の1.5%（鬼がかり・脳が震える）。タイトル→長押し→落ちブル→拍手→6000
+    // ★落ちブルATTACK（超プレミア）：6000の0.5%（全モード）。タイトル→長押し→落ちブル→拍手→6000
     const fAtk = TestMode.active && DevForce.hitFx === 'atk'; if (fAtk) DevForce.hitFx = null;
-    if (is6000 && !fromRemSakibare && (state.rushMode === 'onigakari' || state.rushMode === 'brain')
-        && (fAtk || (!forcing && !infiniteRushMode && Math.random() < 0.015))) {
+    if (is6000 && (fAtk || (!forcing && !infiniteRushMode && Math.random() < 0.005))) {     // ★v10 6000の0.5%・全モード
       clearIwakanEffects(); state.pendingRushHit = null;
       pmNote('atk'); state.rushIwakanNotes.push('落ちブルATTACK');
       await playOchiburuAttack(tok);
@@ -1612,7 +1688,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     }
 
     const iwakanChance = state.rushCustIwakan ? 0.68 : 0.24;
-    if (!fromRemSakibare && !cmHit && Math.random() < iwakanChance) {
+    if (!fromRemSakibare && !cmHit && !fromLong && Math.random() < iwakanChance) {
       currentIwakan = await playIwakanEffect({ is6000, rushMode: state.rushMode, token: tok });
       if (currentIwakan) state.rushIwakanNotes.push(currentIwakan);
     }
@@ -1632,7 +1708,19 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       if (sakiRainbow && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };
     }
 
-    if (state.rushMode === 'rem') {
+    // ★v10 言質とりました・6000群は全モードで出る（鬼がかりは playOniHitYokoku の中で抽選）。出たら当たり確定なので、モードの演出は挟まない
+    let pmConfirm = null;
+    if (state.rushMode !== 'onigakari' && !state.rushCustNoNotice) {
+      let pk = null;
+      if (TestMode.active && (DevForce.hitFx === 'gen' || DevForce.hitFx === 'swarm')) { pk = DevForce.hitFx; DevForce.hitFx = null; }
+      else { const r = Math.random(); pk = r < 0.005 ? 'gen' : (is6000 && r < 0.015) ? 'swarm' : null; }
+      if (pk === 'gen') { pmNote('gen'); pmConfirm = await playGensituYokoku(tok); }
+      else if (pk === 'swarm') { pmNote('swarm'); pmConfirm = await play6000Swarm(tok); if (plan) plan = { ...plan, kind: 'direct', dig: 7 }; }
+      if (pmConfirm) { state.rushIwakanNotes.push(pmConfirm); if (!currentIwakan) currentIwakan = pmConfirm; }
+    }
+    if (pmConfirm) {
+      // 確定演出のあと：揃った図柄を出すだけ（6000濃厚なら下でそのまま6000のV）
+    } else if (state.rushMode === 'rem') {
       const remNote = await playRemTougaiBurst({ is6000, bonusType, fromSakibare: fromRemSakibare, forcePat: remPat, plan, token: tok });
       if (remNote) { if (!currentIwakan) currentIwakan = remNote; state.rushIwakanNotes.push(remNote); }
     } else if (state.rushMode === 'brain') {
@@ -1703,7 +1791,8 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 function handleRushEvent(ev, { fromAuto = false } = {}) {
   if (!ev) return;
   if (ev.type === 'MISS') {
-    if (!infiniteRushMode && state.stRemaining <= 10) {
+    if ((window.__uiHold && window.__uiHold.hudRushRemain !== undefined) || hudRushRemain.classList.contains('iwakan-fade-remain')) { /* 違和感で残り回数を変えている／消している間は触らない */ }
+    else if (!infiniteRushMode && state.stRemaining <= 10) {
       hudRushRemain.className = 'text-lg sm:text-xl font-black crimson-grad-text leading-none animate-pulse num-fixed';
       setAmbientBg('redbare');
       if (state.stRemaining === 10 || state.stRemaining <= 3) StudioAudio.playSoftHeartbeat();
@@ -1954,6 +2043,7 @@ function stepHandleSpin(isContinuous) {
     return;
   }
   if (state.phase === 'RUSH') {
+    if (state.longSb) return;     // 遠い先バレ中は自動で回る
     stopAuto();
     const ev = spinRushOnce();
     if (!ev) { stopHandleHold(true); return; }
@@ -2039,7 +2129,7 @@ function devReturnToNormal() {
   seqToken++; stopAuto(); stopHandleHold(false); resetDevForce();
   hideFullscreenOverlay(); resultModal.classList.add('hidden');
   state.phase = 'NORMAL'; state.pendingReach = null; state.pendingRushHit = null; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
   state.reserveQueue = []; state.stLookaheadQueue = []; state.remSakibareActive = false; state.hasVStock = false; state.hasVStockRed = false; state.stRemaining = 0;
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL');
   if (rushMetaHud) rushMetaHud.classList.add('hidden');
@@ -2215,10 +2305,11 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [
+  { v: 'v10', items: ['称号追加', '称号を設定できるように', 'ほかの人の称号が見られるように', 'オート用の先バレ追加', '超プレミアが全モードで出るように'] },
   { v: 'v10.01', items: ['鬼図柄を追加', 'RUSH選択ボタンを1つに', '動作を軽く', '不具合を修正'] },
   { v: 'v10.00', items: ['超プレミア追加', 'プレミア追加', '新しい予告を追加', 'RUSHセレクト画面を追加', '称号を追加'] },
 ];
-function showUpdateInfo() {
+function showUpdateInfo(onClose) {
   const old = document.getElementById('updInfo'); if (old) old.remove();
   const ov = document.createElement('div'); ov.id = 'updInfo';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9985;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px;';
@@ -2227,12 +2318,13 @@ function showUpdateInfo() {
     <div style="text-align:center;font-size:17px;font-weight:900;color:#fde68a;margin-bottom:12px;">📢 更新情報</div>${list}
     <button id="updInfoOk" style="margin-top:16px;width:100%;padding:10px;border-radius:12px;font-weight:900;background:#b45309;color:#fff;border:1px solid #fcd34d;">OK</button></div>`;
   document.body.appendChild(ov);
-  const close = () => ov.remove();
+  let done = false;
+  const close = () => { if (done) return; done = true; ov.remove(); if (onClose) setTimeout(onClose, 250); };
   ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
   document.getElementById('updInfoOk').addEventListener('click', close);
 }
 (() => {
-  try { const k = 'rezero-oni2:seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdateInfo, 1400); } } catch (e) {}
+  try { const k = 'rezero-oni2:seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(() => showUpdateInfo(() => { try { Records.askTitleOnce(); } catch (e) {} }), 1400); } } catch (e) {}   // ★v10 更新情報のあとに一度だけ「称号を設定できます」（称号が無い人には出さない）
   const b = document.getElementById('btnUpdInfo'); if (b) b.addEventListener('click', () => { settingsModal.classList.add('hidden'); showUpdateInfo(); });
 })();
 
@@ -2251,6 +2343,7 @@ async function runRushFxTest({ hit = null, mode = 'onigakari', setup = null } = 
   if (state.rushMode !== mode) { setRushModeUI(mode); await new Promise(r => setTimeout(r, 450)); }
   if (state.stRemaining < 5) { state.stRemaining = 40; updateStatsUI(); }
   state.cmStreak = null; try { OniCM.clear(); } catch (e) {}
+  state.longSb = null; state.skipResume = false; try { clearIwakanEffects(); } catch (e) {}
   state.reserveQueue = []; state.remSakibareActive = false;
   state.stLookaheadQueue = [{ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }];
   if (hit) DevForce.nextRushHit = hit;
@@ -2282,11 +2375,29 @@ const NEW_FX_TESTS = {
   n_restart:  { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'restart_roll'; } },
   n_furu:     { hit: 'BONUS_1500', mode: 'brain', setup: () => { DevForce.furu = true; } },
   n_vibe:     { hit: 'BONUS_1500', mode: 'brain', setup: () => { DevForce.hitFx = 'vibe'; } },
+  n_long:     { setup: () => { longSbTest('pokyun'); } },
+  n_longiw:   { setup: () => { longSbTest('iwakan', 'BONUS_1500'); } },
+  n_longbg:   { setup: () => { longSbTest('rainbowbg'); } },
+  n_longoni:  { setup: () => { longSbTest('resoni', 'BONUS_1500'); } },
+  n_longpuru: { setup: () => { longSbTest('rempuru'); } },
+  n_longbota: { mode: 'brain', setup: () => { longSbTest('botaburu'); } },
+  n_longrem:  { mode: 'rem', setup: () => { longSbTest('remlamp'); } },
+  n_cmsb:     { setup: () => { cmStreakTest(['6000', '6000', '6000'], 'BONUS_6000', true); } },
+  n_skipcm:   { setup: () => { cmStreakTest(['gold', 'gold', 'gold'], 'BONUS_1500'); setTimeout(() => { if (state.phase === 'RUSH') { state.skipResume = false; runRushSkip(); } }, 2600); } },
   n_akirame:  { hit: 'BONUS_6000', setup: () => { state.stRemaining = 3; state.rushDisp = Math.min(state.rushDisp, 20000); DevForce.akirame = true; updateStatsUI(); setTimeout(() => showToast('🧪 ハズレのまま あと2回転 回してください', 3200), 900); } },
 };
 // テスト：鬼図柄。いまの回転から始めて、当たりがあれば3回転目で揃う（あと2回転は手で回す）
-function cmStreakTest(seq, hitType) {
-  state.cmStreak = { seq, pos: -1, hit: !!hitType };
+// テスト：遠い先バレ。10回転先に当たりを置いて、先バレを出したら当たりまで自動で回る
+function longSbTest(kind, hitType = 'BONUS_6000') {
+  const M = () => ({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
+  const q = []; for (let i = 0; i < 11; i++) q.push(M());
+  const h = { hit: true, bonusType: hitType, isReserve: false, remSakibare: false, remPat: 'NORMAL', cmRolled: true };
+  if (kind === 'remlamp') { h.remDefer = { pat: hitType === 'BONUS_6000' ? 'RAINBOW' : 'NORMAL' }; state.remSakibareActive = true; }
+  q.push(h); state.stLookaheadQueue = q; if (state.stRemaining < 40) state.stRemaining = 60;
+  DevForce.longSb = kind === 'remlamp' ? true : kind;
+}
+function cmStreakTest(seq, hitType, sb = false) {
+  state.cmStreak = { seq, pos: -1, hit: !!hitType, sb };
   const M = () => ({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
   state.stLookaheadQueue = hitType ? [M(), M(), { hit: true, bonusType: hitType, isReserve: false, remSakibare: false, remPat: 'NORMAL', cmRolled: true }] : [M(), M(), M()];
   if (state.stRemaining < 20) state.stRemaining = 40;
@@ -2304,6 +2415,7 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       promoTestMenu.classList.add('hidden'); runRushFlowTest({ prem: k === 'hold' ? 'holdbtn' : k }); return;
     }
     if (k === 'kaworu') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ kaworu: true }); return; }
+    if (k === 'n_ttl') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); try { Records.openTitlePicker({ intro: '称号を設定できます' }); } catch (e) {} return; }
     if (k === 'n_select') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); RushSelect.open(state.rushMode || 'onigakari').then(m => { if (state.phase === 'RUSH' || state.phase === 'ANIMATING') setRushModeUI(m); showToast(`選択：${m}`, 1200); }); return; }
     if (k === 'n_upd') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); showUpdateInfo(); return; }
     if (NEW_FX_TESTS[k]) { promoTestMenu.classList.add('hidden'); runRushFxTest(NEW_FX_TESTS[k]); return; }
@@ -2550,7 +2662,7 @@ function resetPlayData() {
   setVStockBadge(false);
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0,
+    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
@@ -2567,23 +2679,29 @@ function resetPlayData() {
 function startRushAutoLoop() {
   if (state.phase !== 'RUSH') return;
   stopAuto(); state.autoMode = 'RUSH';
-  document.getElementById('btnRushAuto').textContent = '⏹ 停止';
+  document.getElementById('btnRushAuto').textContent = state.longSb ? '🔒 先バレ中' : '⏹ 停止';
   state.autoTimer = setInterval(() => {
     if (state.phase !== 'RUSH') { stopAuto(); return; }
     handleRushEvent(spinRushOnce(), { fromAuto: true });
-  }, 55);
+  }, state.longSb ? 120 : 55);     // ★v10 遠い先バレ中は少しゆっくり（当たりまでを見せる）
 }
 
-document.getElementById('btnRush1').addEventListener('click', () => { if (state.phase === 'RUSH') { stopAuto(); handleRushEvent(spinRushOnce(), { fromAuto: false }); } });
-document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH') return; if (state.autoMode === 'RUSH') { stopAuto(); return; } startRushAutoLoop(); });
-document.getElementById('btnRushSkip').addEventListener('click', () => {
-  if (state.phase !== 'RUSH') return;
-  stopAuto(); let guard = 0;
-  while (state.phase === 'RUSH' && state.stRemaining > 0 && guard < 1500) {
-    guard++; const ev = spinRushOnce();
-    if (!ev || ev.type !== 'MISS') { handleRushEvent(ev, { fromAuto: false }); return; }
-  }
-});
+document.getElementById('btnRush1').addEventListener('click', () => { if (state.phase === 'RUSH' && !state.longSb) { stopAuto(); handleRushEvent(spinRushOnce(), { fromAuto: false }); } });
+document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); return; } startRushAutoLoop(); });
+// スキップ：当たりまで一気に回す。鬼図柄と遠い先バレだけは止めて見せる（鬼図柄は見せ終わったらスキップに戻る）
+function runRushSkip() {
+  if (state.phase !== 'RUSH' || state.longSb) return;
+  stopAuto(); let guard = 0; state.skipping = true;
+  try {
+    while (state.phase === 'RUSH' && state.stRemaining > 0 && guard < 1500) {
+      guard++; const ev = spinRushOnce();
+      if (!ev || ev.type !== 'MISS') { state.skipResume = false; state.skipping = false; handleRushEvent(ev, { fromAuto: false }); return; }
+      if (ev.teaser === 'ONI_CM_STREAK' || ev.teaser === 'LONG_SB') { state.skipping = false; state.skipResume = ev.teaser === 'ONI_CM_STREAK'; handleRushEvent(ev, { fromAuto: false }); return; }
+    }
+  } finally { state.skipping = false; }
+  updateStatsUI();
+}
+document.getElementById('btnRushSkip').addEventListener('click', () => { state.skipResume = false; runRushSkip(); });
 
 // （通常時／RUSH中カスタムのON/OFFボタンは廃止。既定値＝先バレ40%・落ちブルUP・違和感UP＝ON、他＝OFF で固定）
 const RUSH_MODE_NAME = { onigakari: '🔥 鬼がかり', brain: '🧠 脳が震える', rem: '💙 レム告知' };
@@ -2597,7 +2715,7 @@ function setRushModeUI(mode) {
 (() => {
   const b = document.getElementById('btnRushSelect'); if (!b) return;
   b.addEventListener('click', () => {
-    if (state.phase !== 'RUSH' || typeof RushSelect === 'undefined') return;
+    if (state.phase !== 'RUSH' || typeof RushSelect === 'undefined' || state.longSb) { if (state.longSb) showToast('先バレ中はRUSH選択できません', 1400); return; }
     stopAuto(); stopHandleHold(true);
     state.phase = 'ANIMATING'; setControlMode('BUSY');
     RushSelect.open(state.rushMode || 'onigakari').then(pick => { state.phase = 'RUSH'; setRushModeUI(pick); setControlMode('RUSH'); updateStatsUI(); });

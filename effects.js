@@ -2087,6 +2087,7 @@ function hideFullscreenOverlay() {
 }
 
 function updateReserveSlots(mode = 'NORMAL', special = null, targetSlotIdx = 0) {
+  if (mode === 'NORMAL' && special === null && window.__resHold) special = window.__resHold;     // ★v10 違和感「保留すべて鬼」を当たりまで残す
   if (mode === 'BRAIN') {
     reserveLabel.textContent = '文字保留';
     ['脳', 'が', '震', 'え', 'る'].forEach((ch, i) => {
@@ -2128,6 +2129,7 @@ function updateRes4Dots(activeCount) {
 }
 
 function clearIwakanEffects() {
+  try { IwakanHold.release(); } catch (e) {}     // ★v10 残していた違和感をここで戻す（当たりの画面に入る時）
   lcdFrame.style.filter = ''; lcdFrame.classList.remove('iwakan-mono', 'iwakan-rempuru', 'shake-weak', 'shake-mid', 'fx-rgb-glitch');
   lcdFrame.style.transform = '';
   if (cabinetShell) cabinetShell.classList.remove('iwakan-rempuru');
@@ -3501,7 +3503,50 @@ function pickWeighted(pool) {
   return pool[pool.length - 1];
 }
 
-async function playIwakanEffect({ is6000, rushMode, token }) {
+// ★v10 違和感の「残す」版：見た目が変わる違和感は、当たりの画面が出るまで（clearIwakanEffects まで）そのまま残す
+const IwakanHold = (() => {
+  let list = [];
+  return { add(fn) { list.push(fn); }, release() { const l = list; list = []; l.forEach(f => { try { f(); } catch (e) {} }); }, get active() { return list.length > 0; } };
+})();
+const IWAKAN_HOLD = {
+  LED_ONE_OFF: '役物レム消灯', LED_ALL_OFF: '役物全消灯', MONO_SCREEN: '液晶モノクロ化', FADE_REMAIN: '残り回数消失', ONI_BG_FREEZE: '背景静止(時が止まる)', ONI_BG_BLUE: '背景が青く変色',
+  ONI_BG_DARK: '炎が消えて鬼だけ残る', REEL_FLIP: '図柄上下反転', REEL_BIG_MID: '中図柄巨大化', ALL_ONI_RES: '保留すべて「鬼」変化', SCREEN_TILT: '液晶わずかに傾き', BGM_SILENT: 'BGM無音停止',
+  REMAIN_REWIND: '残り回数巻き戻り(+1)', REMAIN_202: '残り回数「202」(レム誕生日)', REMAIN_77: '残り回数「77」変化', COUNT_6000: '残り回数「6000」変化', PT_77777: '累計払出「77,777個」変化'
+};
+function uiHold(id, text, cls) {
+  const el = document.getElementById(id); if (!el) return;
+  window.__uiHold = window.__uiHold || {}; window.__uiHold[id] = text; el._v = text; el.textContent = text;
+  const oc = el.className; if (cls) el.className = cls;
+  IwakanHold.add(() => { if (window.__uiHold) delete window.__uiHold[id]; el._v = null; if (cls) el.className = oc; try { updateStatsUI(); } catch (e) {} });
+}
+async function playIwakanHold(pick, { rushMode, token }) {
+  const label = IWAKAN_HOLD[pick] || '';
+  const cls = (c) => { if (cabinetShell) { cabinetShell.classList.add(c); IwakanHold.add(() => cabinetShell.classList.remove(c)); } };
+  const stg = (c) => { oniRushStage.classList.add(c); IwakanHold.add(() => oniRushStage.classList.remove(c)); };
+  const remTxt = (t, grad) => uiHold('hudRushRemain', t, `text-lg sm:text-xl font-black ${grad} leading-none num-fixed`);
+  switch (pick) {
+    case 'LED_ONE_OFF': cls('rail-rem-off'); break;
+    case 'LED_ALL_OFF': cls('rail-dim'); break;
+    case 'MONO_SCREEN': lcdFrame.classList.add('iwakan-mono'); break;
+    case 'FADE_REMAIN': if (hudRushRemain) hudRushRemain.classList.add('iwakan-fade-remain'); break;
+    case 'ONI_BG_FREEZE': stg('oni-bg-freeze'); break;
+    case 'ONI_BG_BLUE': stg('oni-bg-blue'); break;
+    case 'ONI_BG_DARK': stg('oni-bg-dark'); break;
+    case 'REEL_FLIP': (rushMode === 'rem' ? remReels : oniReels).forEach(el => { if (el) el.style.transform = 'rotate(180deg)'; }); break;
+    case 'REEL_BIG_MID': { const mid = rushMode === 'rem' ? remReels[1] : oniReels[1]; if (mid) mid.style.transform = rushMode === 'onigakari' ? 'scale(1.2)' : 'scale(1.48)'; break; }
+    case 'ALL_ONI_RES': if (rushMode !== 'brain') { window.__resHold = 'ALL_ONI'; updateReserveSlots('NORMAL', 'ALL_ONI'); IwakanHold.add(() => { window.__resHold = null; try { updateReserveSlots(rushMode === 'brain' ? 'BRAIN' : 'NORMAL'); } catch (e) {} }); } break;
+    case 'SCREEN_TILT': Yakumono.shake(); lcdFrame.style.transform = 'rotate(-2.4deg)'; break;
+    case 'BGM_SILENT': BgmEngine.cut(); break;
+    case 'REMAIN_REWIND': if (hudRushRemain) remTxt(String((parseInt(hudRushRemain.textContent, 10) || 100) + 1), 'gold-grad-text'); break;
+    case 'REMAIN_202': remTxt('202', 'cyan-grad-text'); break;
+    case 'REMAIN_77': remTxt('77', 'rainbow-grad-text'); break;
+    case 'COUNT_6000': remTxt('6000', 'rainbow-grad-text'); break;
+    case 'PT_77777': uiHold('rushDispDisplay', '77,777個'); break;
+  }
+  await wait(820, token);
+  return label;
+}
+async function playIwakanEffect({ is6000, rushMode, token, force = null }) {
   const commonPool = [
     'LED_ONE_OFF', 'LED_ALL_OFF', 'MONO_SCREEN', 'FADE_REMAIN', 'REM_PURU',
     'GLITCH_BLINK', 'HIDDEN_REM', 'BGM_SILENT', 'REMAIN_REWIND', 'REMAIN_202',
@@ -3511,7 +3556,8 @@ async function playIwakanEffect({ is6000, rushMode, token }) {
   if (typeof Yakumono !== 'undefined' && Yakumono.canFeint()) commonPool.push('LOGO_FEINT');   // 落下フェイントは間隔を空けて
   if (rushMode === 'onigakari') commonPool.push('ONI_BG_FREEZE', 'ONI_BG_BLUE', 'ONI_BG_DARK', 'ONI_MID_LATE');   // 鬼ラッシュ専用
   const pool = is6000 ? [...commonPool, 'COUNT_6000', 'REMAIN_77', 'PT_77777', 'RAINBOW_GLINT'] : commonPool;
-  const pick = pickWeighted(pool);
+  const pick = force || pickWeighted(pool);
+  if (IWAKAN_HOLD[pick]) return playIwakanHold(pick, { rushMode, token });     // ★v10 見た目が変わる違和感は当たりまで残す
   const baseLed = rushMode === 'brain' ? 'brain' : rushMode === 'rem' ? 'rem' : 'red';
   let label = '';
 
@@ -4102,6 +4148,7 @@ function v10Box(parent, ar, z = 3, scale = 1) {
 //   素材：ochiburu.webp（虹文字＋黒フチ＋炎の光。背景は透明）。背景は虹（niziiro）＋回る光の筋
 async function playOchiburuScroll(token, { alarm = true } = {}) {
   if (!lcdFrame) return;
+  try { if (typeof pmNote === 'function') pmNote('ochiscroll'); } catch (e) {}     // 称号「落ちブルの洗礼」（縦文字はRUSH中だけ）
   const src = SpImg.get('ochiburu.webp');
   const wrap = v9Layer(49);
   try {
@@ -4316,7 +4363,7 @@ const OniCM = (() => {
       const r = (typeof oniReels !== 'undefined' && oniReels) ? oniReels[i] : null; if (r) r.style.opacity = '';
     });
   }
-  async function drop(i, kind, token, tenpai = false) {
+  async function drop(i, kind, token, tenpai = false, sb = false) {
     const L = ensure(); const src = SpImg.get(ONI_CM_FILE[kind] || ONI_CM_FILE.silver);
     const reel = (typeof oniReels !== 'undefined' && oniReels) ? oniReels[i] : null;
     if (!L || !src || !reel) return;
@@ -4333,7 +4380,8 @@ const OniCM = (() => {
       { duration: 300, easing: 'cubic-bezier(.3,1.3,.4,1)' });
     im.animate([{ filter: `brightness(2.6) drop-shadow(0 0 16px rgba(${glowRgb},1))` }, { filter: `brightness(1) drop-shadow(0 0 10px rgba(${glowRgb},.95)) drop-shadow(0 6px 8px rgba(0,0,0,.7))` }], { duration: 420 });
     try {
-      if (kind === '6000') StudioAudio.playPokyun(true); else if (kind === 'gold') StudioAudio.playKyuin(); else StudioAudio.play300Sound();
+      // 先バレ音（ポキュン）は大当り濃厚の時だけ：当たりの鬼図柄の一部（sb）で1個ごとに鳴る。ガセがある時は別の音
+      if (sb) StudioAudio.playPokyun(true); else if (kind === '6000' || kind === 'gold') StudioAudio.playKyuin(); else StudioAudio.play300Sound();
       StudioAudio.playSlash();
     } catch (e) {}
     spShake(lcdFrame, kind === '6000' || kind === 'gold' ? 8 : 4);
