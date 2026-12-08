@@ -619,7 +619,7 @@ const Assets = (() => {
     tryLoadList(['oni_rush.jpg'], (img) => { logos.oniRush = processSingleImage(img, 920, { trim: true }); });
     tryLoadList(['oni_6000.jpg'], (img) => { logos.oni6000 = processSingleImage(img, 920, { softFlame: true, trim: true }); });
     tryLoadList(['nougahurueru.jpg'], (img) => { logos.brainRush = processSingleImage(img, 880, { trim: true }); });
-    tryLoadList(['wedding.jpg'], (img) => { logos.wedding = processSingleImage(img, 920, { trim: true }); });
+    tryLoadList(['wd_logo.webp', 'wedding.jpg'], (img) => { logos.wedding = processSingleImage(img, 920, { trim: true }); });
     tryLoadList(['hurueru6000.jpg'], (img) => { logos.brain6000 = processSingleImage(img, 880, { softFlame: true, trim: true }); });
     tryLoadList(['rezero bonus.jpg'], (img) => { logos.rezeroChain = processSingleImage(img, 880, { trim: true }); });
     tryLoadList(['pete rezero bonus.jpg'], (img) => { logos.rezeroPurple = processSingleImage(img, 880, { trim: true }); });
@@ -630,10 +630,10 @@ const Assets = (() => {
 
     tryLoadList(['gensitu_bride.jpg', 'wedding1.jpg'], (_img, src) => { wedding.bg1 = src; });   // v10.00 花嫁レム
     tryLoadList(['gensitu_text.webp', 'gensitu.jpg'], (img, src) => { wedding.gensitu = /\.webp$/.test(src) ? src : processSingleImage(img, 920, { trim: true }); });   // v10.00 金文字（背景透明）
-    tryLoadList(['wedding_stairs.jpg'], (_img, src) => { wedding.stairs = src; });
-    tryLoadList(['wedding_arch.jpg'], (_img, src) => { wedding.arch = src; });
-    tryLoadList(['wed_botan.jpg'], (_img, src) => { wedding.btn = src; });
-    tryLoadList(['wedding_onigakari.jpg'], (_img, src) => { wedding.onigakari = src; });
+    tryLoadList(['wd_kaidan.webp', 'kaidan.jpg'], (_img, src) => { wedding.stairs = src; });     // ★v11 軽い webp
+    tryLoadList(['wd_hana.webp', 'hana.jpg'], (_img, src) => { wedding.arch = src; });
+    tryLoadList(['wd_botan.webp', 'wed_botan.jpg'], (_img, src) => { wedding.btn = src; });
+    tryLoadList(['wd_onigakari.webp', 'wed_onigakari.jpg'], (_img, src) => { wedding.onigakari = src; });
 
     tryLoadList(['v1500.jpg'], (img) => { vstock.v1500 = processSingleImage(img, 820, { trim: true }); });
     tryLoadList(['v300.jpg'], (img) => { vstock.v300 = processSingleImage(img, 820, { trim: true }); });
@@ -2667,7 +2667,6 @@ function spFrameFx(parent, frameSrc, z = 6, stars = 12, holeIns = null) {
   }
   return root;
 }
-const KW_HOLE = { l: 8.6, t: 16.0, r: 14.8, b: 15.6 };   // frame_gold.png の内側（%）
 // 最後のシ者（カヲル）：暗転→おめでとう（💍なし・無音）→（無音の間）
 //   →① プラグスーツのカヲル君（暗闇からとてもゆっくり浮かび上がる）「助けが必要みたいだね」
 //   →② 紫のカヲル君「まだラッシュは終わらないよ」 →③ 夕焼けのカヲル君「復活はいいね」 →そのまま6000ボーナス画面
@@ -2687,40 +2686,32 @@ async function playKaworuSequence(token) {
     await Promise.all(srcs.map(s => SpBlur.make(s)));
     wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
     await wait(2600, token);                                  // 無音の間
-    // 金縁の外の背景：画像ごとのぼかし（暗め）＋周辺を黒く＋金の粒
+    // 画像の外の背景：画像ごとのぼかし（暗め）＋周辺を黒く＋金の粒
     const bgs = srcs.map(s => SpBlur.layer(wrap, s, 'z-index:0;opacity:0;'));
     const dim = spDiv(wrap, 'position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.45) 0%,rgba(0,0,0,.7) 55%,rgba(0,0,0,.95) 100%);');
     const spk = spDiv(wrap, 'z-index:1;opacity:0;', 'sp-sparkle b');
     const box = spDiv(wrap, 'position:relative;z-index:2;width:min(100vw,calc(60dvh * 1200 / 896));aspect-ratio:1200/896;flex:none;');
-    const gold = spDiv(box, 'z-index:1;opacity:0;', 'sp-goldbg');
-    const gsrc = SpImg.get('gold_bg.jpg'); if (gsrc) gold.innerHTML = `<img src="${gsrc}" alt="">`;
-    const hole = spDiv(box, `position:absolute;left:${KW_HOLE.l}%;top:${KW_HOLE.t}%;right:${KW_HOLE.r}%;bottom:${KW_HOLE.b}%;z-index:2;overflow:hidden;background:#000;`);
+    const hole = spDiv(box, 'position:absolute;inset:0;z-index:2;overflow:hidden;background:#000;');     // ★v11 金縁・金背景なし：画像をそのまま大きく
     const mk = (src) => { const d = spDiv(hole, 'position:absolute;inset:0;opacity:0;'); d.innerHTML = src ? `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : '<div style="width:100%;height:100%;background:#111"></div>'; return d; };
     const ims = srcs.map(mk);
     const shade = spDiv(hole, 'position:absolute;inset:0;z-index:3;background:#000;opacity:1;pointer-events:none;');   // 1枚目をじわっと出すための黒い幕（明るさのアニメより軽い）
     spDiv(hole, 'position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 30px 8px rgba(0,0,0,.55);');
-    const frame = document.createElement('img');
-    frame.src = 'frame_gold.png'; frame.alt = ''; frame.onerror = () => frame.remove();
-    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:5;opacity:0;';
-    box.appendChild(frame);
     const cap = spDiv(wrap, 'position:relative;z-index:2;margin-top:3.5dvh;min-height:11dvh;padding:0 3vw;text-align:center;font-size:min(7.2vw,38px);', 'gold-line');
     const fit = () => { cap.style.fontSize = ''; const max = wrap.clientWidth * 0.94; if (cap.scrollWidth > max) cap.style.fontSize = (parseFloat(getComputedStyle(cap).fontSize) * max / cap.scrollWidth) + 'px'; };
     const say = async (t, ms) => { cap.textContent = t; fit(); cap.textContent = ''; const fs = cap.style.fontSize; await spType(cap, t, token, ms); cap.style.fontSize = fs; };
-    const ffx = spFrameFx(box, 'frame_gold.png', 6, 12, KW_HOLE);
-    // ① 1枚目：カヲル君だけが暗闇からとてもゆっくり浮かび上がる（縁はまだ無い）
+    // ① 1枚目：カヲル君だけが暗闇からとてもゆっくり浮かび上がる
     const SLOW = 7600, ease = 'cubic-bezier(.45,0,.25,1)';
     ims[0].style.opacity = '1';
     ims[0].firstChild && ims[0].firstChild.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1.03)' }], { duration: SLOW + 8000, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
     shade.animate([{ opacity: 1 }, { opacity: .82, offset: .45 }, { opacity: 0 }], { duration: SLOW, easing: ease, fill: 'forwards' });
     await wait(SLOW + 700, token);
-    // ② 姿がはっきりしてから、金縁・金の背景・周りのぼかしが後からふわっと（縁に光が走り、星がきらめく）
+    // ② 姿がはっきりしてから、周りのぼかしが後からふわっと
     const FIN = 1900;
-    [frame, gold, bgs[0], dim, spk, ffx].forEach((el, i) => el && el.animate([{ opacity: 0 }, { opacity: i === 1 ? .85 : 1 }], { duration: FIN, easing: 'ease-out', fill: 'forwards' }));
-    frame.animate([{ filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: FIN + 600, easing: 'ease-out' });
+    [bgs[0], dim, spk].forEach((el) => el && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FIN, easing: 'ease-out', fill: 'forwards' }));
     await wait(FIN + 900, token);
     await say('助けが必要みたいだね', 210);
     await wait(3200, token);
-    // ②③ 画像の入れ替わり（縁は動かない）。背景のぼかしも一緒に入れ替わる
+    // ②③ 画像の入れ替わり。背景のぼかしも一緒に入れ替わる
     const swap = async (i, line, ms) => {
       cap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
       ims[i - 1].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'forwards' });

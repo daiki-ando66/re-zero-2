@@ -1244,6 +1244,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   if (rushStatusBar) rushStatusBar.classList.remove('hidden');
   setVStockBadge(false);
   state.cmStreak = null; try { OniCM.clear(); } catch (e) {}
+  setTimeout(() => { try { if (window.prepWedding && state.phase !== 'NORMAL') window.prepWedding(); } catch (e) {} }, 5000);     // ★v11 ウェディングの画像はRUSHに入ったら裏で先に用意しておく
   const go = () => afterBonusReserveCheck(is3000 ? 'INIT_3000' : 'INIT_1500');
   if (window.__noRushSelect || window.__noRushSelectOnce || typeof RushSelect === 'undefined') { window.__noRushSelectOnce = false; go(); return; }
   state.phase = 'ANIMATING'; setControlMode('BUSY');
@@ -3070,25 +3071,25 @@ window.addEventListener('resize', () => {
 // ★ウェディング12,000 超プレミア完全版（全画面暗転ジャック維持）★
 // =========================================================================
 (function initWeddingCinemaV70() {
-  const SCENE_FILES = [
-    { name: 'wed space.jpg', portrait: true,  dur: 2400, pan: 'zoomIn',  bell: true  },
-    { name: 'pur.jpg',       portrait: true,  dur: 1450, pan: 'panUp',   harp: 0     },
-    { name: 'kur.jpg',       portrait: true,  dur: 1450, pan: 'zoomOut', harp: 1     },
-    { name: 'mur.jpg',       portrait: true,  dur: 1450, pan: 'panUp',   harp: 2     },
-    { name: 'bea.jpg',       portrait: true,  dur: 1450, pan: 'zoomIn',  harp: 3     },
-    { name: 'ram.jpg',       portrait: true,  dur: 1550, pan: 'panUp',   harp: 4     },
-    { name: 'rem.jpg',       portrait: true,  dur: 1850, pan: 'zoomIn',  harp: 5     },
-    { name: 'emi.jpg',       portrait: true,  dur: 1950, pan: 'zoomIn',  harp: 6     }
+  const SCENE_FILES = [      // ★v11 軽い webp に作り直し（無い時は元の jpg を探す）
+    { name: 'wd_pur.webp', old: 'pur.jpg', portrait: true,  dur: 1450, pan: 'panUp',   harp: 0, bell: true },
+    { name: 'wd_kur.webp', old: 'kur.jpg', portrait: true,  dur: 1450, pan: 'zoomOut', harp: 1     },
+    { name: 'wd_mur.webp', old: 'mur.jpg', portrait: true,  dur: 1450, pan: 'panUp',   harp: 2     },
+    { name: 'wd_bea.webp', old: 'bea.jpg', portrait: true,  dur: 1450, pan: 'zoomIn',  harp: 3     },
+    { name: 'wd_ram.webp', old: 'ram.jpg', portrait: true,  dur: 1550, pan: 'panUp',   harp: 4     },
+    { name: 'wd_rem.webp', old: 'rem.jpg', portrait: true,  dur: 1850, pan: 'zoomIn',  harp: 5     },
+    { name: 'wd_emi.webp', old: 'emi.jpg', portrait: true,  dur: 1950, pan: 'zoomIn',  harp: 6     }
   ];
 
   const loadedScenes = new Array(SCENE_FILES.length).fill(null);
   let directWedBtn = null;
 
-  SCENE_FILES.forEach((item, idx) => {
-    const url = encodeURI(item.name);
-    const im = new Image(); im.onload = () => { loadedScenes[idx] = url; }; im.src = url;
-  });
-  (() => { const im = new Image(); im.onload = () => { directWedBtn = 'wed_botan.jpg'; }; im.src = 'wed_botan.jpg'; })();
+  // ★v11 読み込みは画面を開いてすぐではなく、少し後に裏で（ゲームの画像の読み込みを邪魔しない）。webp が無ければ元の jpg
+  const loadOne = (list, done) => { const tryN = (i) => { if (i >= list.length) return; const im = new Image(); im.onload = () => done(list[i]); im.onerror = () => tryN(i + 1); im.src = encodeURI(list[i]); }; tryN(0); };
+  setTimeout(() => {
+    SCENE_FILES.forEach((item, idx) => loadOne([item.name, item.old], (u) => { loadedScenes[idx] = encodeURI(u); }));
+    loadOne(['wd_botan.webp', 'wed_botan.jpg'], (u) => { directWedBtn = u; });
+  }, 3000);
 
   const WeddingAudio = (() => {
     let ctx = null, padNodes = [];
@@ -3182,7 +3183,7 @@ window.addEventListener('resize', () => {
       #wedStage.gf-on .gfx { opacity: 1 !important; }
       #wedStage.final .gfx { opacity: 0 !important; }
       #wedGoldBg { z-index: 0; }
-      #wedHole { position: absolute; left: 11.8%; top: 7.4%; right: 14.8%; bottom: 7.4%; z-index: 2; overflow: hidden; background: #0b0603; }
+      #wedHole { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; background: #0b0603; }     /* ★v11 金縁なし：画面いっぱい */
       #wedHole .wed-layer { position: absolute; inset: 0; }
       #wedGoldFrame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; object-fit: fill; filter: drop-shadow(0 0 10px rgba(253,224,71,.5)); }
       #wedHole .wed-shell-portrait { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; aspect-ratio: auto !important; }
@@ -3235,9 +3236,7 @@ window.addEventListener('resize', () => {
     const imgCls = portrait ? 'w-full h-full object-cover' : 'block max-w-full max-h-[84dvh] w-auto h-auto object-contain';
     return `
       ${(typeof SpBlur !== 'undefined' && SpBlur.get(src)) ? `<div class="absolute pointer-events-none" style="inset:-6%;opacity:.55;background:#000 url(${SpBlur.get(src)}) center/cover no-repeat"></div>` : `<div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse at center,rgba(253,230,138,.25),rgba(0,0,0,.85) 75%)"></div>`}
-      <div class="absolute inset-0 bg-gradient-to-b from-amber-200/15 via-transparent to-amber-200/20 pointer-events-none"></div>
-      <div class="${shellCls}"><div class="wed-rainbow-inner"><img src="${src}" class="${imgCls} ${portrait ? '' : 'sp-feather'} ${pan ? `wed-cam-${pan}` : ''}" alt="">${buildPremiaLayerHtml()}</div></div>
-      <div class="wed-sweep"></div>
+      <div class="${shellCls}"><div class="wed-rainbow-inner"><img src="${src}" class="${imgCls} ${pan ? `wed-cam-${pan}` : ''}" alt="" decoding="async"></div></div>
     `;
   }
 
@@ -3309,11 +3308,12 @@ window.addEventListener('resize', () => {
     if (window.__wedPrep) return window.__wedPrep;
     const vi = (window.forceWedVariant != null) ? window.forceWedVariant : window.pickWedVariant(); window.forceWedVariant = null;
     const V = WED_VARIANTS[vi];
-    const bride = vi === 0 ? 'wed_bride_blue.jpg' : `wed_bride_${V.k}.jpg`;
-    const p = Promise.all([tryImg(bride), tryImg(`wed_botan_${V.k}.jpg`, 4000), vi === 4 ? tryImg('ayanami_moon.jpg') : Promise.resolve(null), tryImg('frame_gold_p.png'), tryImg('gold_bg.jpg')])
+    const bride = vi === 0 ? 'blue' : V.k;
+    const tryEither = (a, b) => tryImg(a, 6000).then(v => v || tryImg(b, 6000));
+    const p = Promise.all([tryEither(`wd_bride_${bride}.webp`, `wed_bride_${bride}.jpg`), Promise.resolve(null), vi === 4 ? tryImg('ayanami_moon.jpg') : Promise.resolve(null)])
       .then(async ([b, bt, mo]) => {
         // ★v10.01 軽量化：ウェディングで使う画像は先に全部「ぼかし背景」を作り、絵も先にデコードしておく（切り替えの瞬間に重い処理をしない）
-        const more = [Assets.getWedding('bg1'), Assets.getWedding('stairs'), Assets.getWedding('arch'), Assets.getWedding('onigakari'), directWedBtn].concat(SCENE_FILES.map((c, i) => loadedScenes[i]));
+        const more = [Assets.getWedding('bg1'), Assets.getWedding('stairs'), Assets.getWedding('arch'), Assets.getWedding('onigakari'), directWedBtn, b].concat(SCENE_FILES.map((c, i) => loadedScenes[i]));
         const all = [b, bt, mo].concat(more).filter(x => typeof x === 'string' && x);
         try { await Promise.race([Promise.all(all.map(x => SpBlur.make(x))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
         try { await Promise.race([Promise.all(all.filter(x => !/^data:/.test(x)).map(x => { const im = new Image(); im.src = x; return im.decode ? im.decode().catch(() => {}) : null; })), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
@@ -3336,16 +3336,13 @@ window.addEventListener('resize', () => {
     const brideImg = got.b, botanImg = got.bt, moonPre = got.mo;
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
-      <div id="wedAmbientRays" class="mystic-prism-rays"></div>
       <div id="wedStage">
-        <div id="wedGoldBg" class="sp-goldbg"><img src="gold_bg.jpg" alt="" onerror="this.remove()"></div>
         <div id="wedHole">
           <div id="wedSlot0" class="wed-layer" style="z-index: 10;"></div>
           <div id="wedSlot1" class="wed-layer" style="z-index: 10;"></div>
           <div id="wedFeatherHost" class="pointer-events-none absolute inset-0 overflow-hidden z-[22] opacity-0 transition-opacity duration-1000"></div>
           <div class="pointer-events-none absolute inset-0 z-[23]" style="box-shadow:inset 0 0 26px 6px rgba(80,50,5,.55)"></div>
         </div>
-        <img id="wedGoldFrame" src="frame_gold_p.png" alt="" onerror="this.remove()">
         <div class="wed-final-glow"></div><div class="wed-final-rb"></div>
       </div>
       <div id="wedTopUiHost" class="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center"></div>
@@ -3353,10 +3350,9 @@ window.addEventListener('resize', () => {
       <div id="wedTintHost" class="pointer-events-none absolute inset-0 z-[34]" style="background:${V.tint};mix-blend-mode:soft-light;opacity:0;transition:opacity 1.2s"></div>
     `;
     el.classList.remove('hidden');
-    try { spFrameFx(document.getElementById('wedStage'), 'frame_gold_p.png', 6, 8, { l: 12, t: 7.4, r: 15, b: 7.4 }); } catch (e) {}   // ★金縁に光が走る・星がきらめく
 
     const slots = [document.getElementById('wedSlot0'), document.getElementById('wedSlot1')];
-    const ambientRays = document.getElementById('wedAmbientRays'), featherHost = document.getElementById('wedFeatherHost');
+    const ambientRays = null, featherHost = document.getElementById('wedFeatherHost');
     const topUiHost = document.getElementById('wedTopUiHost'), flashHost = document.getElementById('wedFlashHost');
     let curSlot = 0;
 
@@ -3411,7 +3407,7 @@ window.addEventListener('resize', () => {
       SoftSparkle.start(); WeddingAudio.startHolyPad(); await waitFreeze(950, token);
 
       const bg1 = Assets.getWedding('bg1'), gensitu = Assets.getWedding('gensitu');
-      WeddingAudio.playBell(1.0); ambientRays.classList.add('rays-on');
+      WeddingAudio.playBell(1.0);
       setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 150);   // 金縁と金の背景はふわっと浮かび上がる
       crossfadeTo(bg1 ? buildSlideInnerHtml(bg1, { portrait: true, pan: 'zoomIn' }) : `<div class="w-full h-full overlay-wedding"></div>`, { flash: true, strongFlash: true });
       await waitFreeze(1350, token);
@@ -3424,7 +3420,7 @@ window.addEventListener('resize', () => {
 
       topUiHost.innerHTML = ''; featherHost.innerHTML = buildFeathersHtml(12); featherHost.style.opacity = '0.85';
       for (let i = 0; i < SCENE_FILES.length; i++) {
-        const cfg = SCENE_FILES[i], src = loadedScenes[i] || encodeURI(cfg.name) || null;
+        const cfg = SCENE_FILES[i], src = loadedScenes[i] || null;     // 読み込めていない場面は飛ばす（待たない）
         if (!src) continue;
         if (cfg.bell) WeddingAudio.playBell(1.25);
         if (typeof cfg.harp === 'number') WeddingAudio.playHarpStep(cfg.harp);
@@ -3450,7 +3446,7 @@ window.addEventListener('resize', () => {
       }   // ← 綾波以外のウェディングの共通演出ここまで
       if (vi === 4) { try { SoftSparkle.start(); } catch (e) {} }
       WeddingAudio.stopPad(1.2); StudioAudio.playSoftHeartbeat();
-      const wedBtn = vi === 4 ? (brideImg || 'wed_bride_ayanami.jpg') : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const wedBtn = vi === 4 ? (brideImg || 'wd_bride_ayanami.webp') : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
       crossfadeTo(`
         ${SpBlur.get(wedBtn) ? `<div class="absolute pointer-events-none" style="inset:-6%;opacity:.55;background:#000 url(${SpBlur.get(wedBtn)}) center/cover no-repeat"></div>` : ''}
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
