@@ -2508,11 +2508,18 @@ function spMakeButton(wrap, host, { label = 'PUSH', size = 0.46, gold = false } 
   return { box, img, press, sink, release, stopPulse: () => { try { pulse.cancel(); } catch (e) {} } };
 }
 // 押されるまでずっと待つ（勝手には押されない）。演出が打ち切られたら中断
+// ★v11 パソコン：スペースキーで画面のボタンを押す（押し続け＝長押し）。いま押せるボタンを1つ登録しておく
+function setSpaceTarget(el, { hold = false } = {}) {
+  if (!el) { window.__spaceTarget = null; return; }
+  window.__spaceTarget = { el, down: () => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })),
+    up: hold ? () => window.dispatchEvent(new PointerEvent('pointerup')) : null };
+}
 function spWaitPress(box, token) {
   return new Promise((resolve, reject) => {
     let done = false;
-    const chk = setInterval(() => { if (!done && token !== seqToken) { done = true; clearInterval(chk); reject('CANCELLED'); } }, 300);
-    box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (done) return; done = true; clearInterval(chk); resolve(); }, { once: true });
+    setSpaceTarget(box);
+    const chk = setInterval(() => { if (!done && token !== seqToken) { done = true; clearInterval(chk); setSpaceTarget(null); reject('CANCELLED'); } }, 300);
+    box.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (done) return; done = true; clearInterval(chk); setSpaceTarget(null); resolve(); }, { once: true });
   });
 }
 
@@ -2602,7 +2609,7 @@ async function spHoldChallenge(token) {
       };
       const dn = (ev) => { ev.preventDefault(); down = true; b.stopPulse(); try { StudioAudio.playSoftHeartbeat(); } catch (e) {} };
       upHandler = () => { down = false; b.release(); try { host.style.transform = ''; } catch (e) {} };
-      b.box.addEventListener('pointerdown', dn);
+      b.box.addEventListener('pointerdown', dn); setSpaceTarget(b.box, { hold: true });
       window.addEventListener('pointerup', upHandler); window.addEventListener('pointercancel', upHandler);
       requestAnimationFrame(tick);
     });
@@ -2611,6 +2618,7 @@ async function spHoldChallenge(token) {
     await wait(170, token);
   } finally {
     if (upHandler) { window.removeEventListener('pointerup', upHandler); window.removeEventListener('pointercancel', upHandler); }
+    setSpaceTarget(null);
     try { host.style.transform = ''; FxCanvas.clearCracks(); } catch (e) {}
     wrap.remove();
   }
@@ -4108,6 +4116,9 @@ const REM15_PATS = ['SP_BLINK', 'SILENT'];                                      
     filter: drop-shadow(0 0 10px rgba(125,211,252,.85)) drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
   .v9-title { font-weight:900; font-style:italic; letter-spacing:.04em; white-space:nowrap;
     background: linear-gradient(180deg,#fff 0%,#fde68a 38%,#f97316 58%,#fff7d1 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #btnSecretOk.ok-rb { background: linear-gradient(100deg,#f43f5e,#f59e0b,#84cc16,#22d3ee,#a855f7,#f43f5e) !important; background-size: 220% 100% !important; animation: recRbOk 1.2s linear infinite, v9Furu .08s linear infinite; box-shadow: 0 0 18px 4px rgba(255,255,255,.75) !important; color:#fff !important; }
+  #btnSecretOk.ok-red { background: radial-gradient(circle,#fecaca,#dc2626 60%,#7f1d1d) !important; box-shadow: 0 0 16px 4px rgba(239,68,68,.85) !important; color:#fff !important; }
+  @keyframes recRbOk { 0% { background-position: 0% 50%; } 100% { background-position: 220% 50%; } }
   .rsel-card { position:absolute; left:50%; top:58%; height:auto; max-width:none !important; transition: transform .34s cubic-bezier(.2,.9,.3,1), opacity .34s, filter .34s; will-change: transform; -webkit-user-drag:none; }
   `;
   document.head.appendChild(st);
@@ -4363,13 +4374,13 @@ const OniCM = (() => {
       const r = (typeof oniReels !== 'undefined' && oniReels) ? oniReels[i] : null; if (r) r.style.opacity = '';
     });
   }
-  async function drop(i, kind, token, tenpai = false, sb = false) {
+  async function drop(i, kind, token, tenpai = false, sb = false, quick = false) {
     const L = ensure(); const src = SpImg.get(ONI_CM_FILE[kind] || ONI_CM_FILE.silver);
     const reel = (typeof oniReels !== 'undefined' && oniReels) ? oniReels[i] : null;
     if (!L || !src || !reel) return;
     if (shown[i]) { shown[i].remove(); shown[i] = null; }
     const sr = stage().getBoundingClientRect(), rr = reel.getBoundingClientRect();
-    const sz = Math.max(rr.width, rr.height) * (kind === '6000' ? 1.12 : 1.02);
+    const sz = Math.max(rr.width, rr.height) * (kind === '6000' ? 1.28 : 1.3);     // ★v11 大きめ（隣と少し重なる）
     const cx = rr.left - sr.left + rr.width / 2, cy = rr.top - sr.top + rr.height / 2;
     const glowRgb = { bronze: '251,146,60', silver: '226,232,240', gold: '253,224,71', '6000': '253,224,71' }[kind] || '226,232,240';
     const wrapEl = document.createElement('div');
@@ -4391,7 +4402,7 @@ const OniCM = (() => {
       if (kind === '6000') { FxCanvas.burstRainbow(70); FxCanvas.spawnLightning('#fef08a', 4); }
       if (tenpai) { StudioAudio.playSoftHeartbeat(); }      // 2つ目＝テンパイ
     } catch (e) {}
-    await wait(kind === '6000' ? 1000 : tenpai ? 900 : 640, token);
+    await wait(quick ? 240 : kind === '6000' ? 1000 : tenpai ? 900 : 640, token);
   }
   // 3つ揃った：鬼図柄そのものが当たりの図柄。3つが一緒に光って跳ねる
   async function align(kind, token) {
@@ -4457,9 +4468,9 @@ async function playOchiburuAttack(token) {
         const need = 1200;
         const dn = (ev) => { ev.preventDefault(); down = true; if (gAnim) { gAnim.cancel(); gAnim = null; } glow.style.opacity = '1'; try { StudioAudio.playSoftHeartbeat(); } catch (e) {} };
         const up = () => { if (!down) return; down = false; gAnim = glow.animate([{ opacity: .6, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1.18)' }, { opacity: .6, transform: 'scale(.92)' }], { duration: 800, iterations: Infinity }); };
-        sensor.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+        sensor.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); setSpaceTarget(sensor, { hold: true });
         const fin = (good) => {
-          done = true; sensor.removeEventListener('pointerdown', dn); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+          done = true; setSpaceTarget(null); sensor.removeEventListener('pointerdown', dn); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
           if (good) resolve(); else reject('CANCELLED');
         };
         const tick = (now) => {
@@ -4632,8 +4643,14 @@ const RushSelect = (() => {
         else { idx = (idx + (rx > 0 ? 1 : 2)) % 3; layout(); tick(); }
       });
       let timer = null;
+      const onKey = (ev) => {     // ★v11 パソコン：← → で選んで、スペース／Enterで決定
+        if (done) return;
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); ev.stopImmediatePropagation(); idx = (idx + (ev.key === 'ArrowRight' ? 1 : 2)) % 3; layout(); tick(); }
+        else if (ev.code === 'Space' || ev.key === 'Enter') { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) confirm(); }
+      };
+      window.addEventListener('keydown', onKey, true);
       function confirm() {
-        if (done) return; done = true; if (timer) clearTimeout(timer);
+        if (done) return; done = true; if (timer) clearTimeout(timer); window.removeEventListener('keydown', onKey, true);
         try { StudioAudio.playKyuin(); FxCanvas.spawnRing('#fde68a', 300, 9); } catch (e) {}
         els[idx].animate([{ filter: 'brightness(2) drop-shadow(0 0 30px rgba(253,224,71,1))' }, { filter: 'brightness(1) drop-shadow(0 0 16px rgba(253,224,71,.85))' }], { duration: 420 });
         v9Flash(wrap, 360, '#ffffff', 20, .7);

@@ -534,8 +534,8 @@ const Records = (() => {
     ["p_excellent", "プレミア演出", "エクセレント", "Excellent予告を見る", "g", "show", 1],
     ["p_t77", "プレミア演出", "七十七の確信", "信頼度「77%」を見る", "w", "show", 1],
     ["p_t6000", "プレミア演出", "六千パーセント", "信頼度「6000%」を見る", "s", "show", 1],
-    ["p_push", "プレミア演出", "押された者", "PUSH（レムとエミリア）を見る", "r", "q", 1],
-    ["p_hikkome", "プレミア演出", "引っ込められない", "もう引っ込められませんよ？を見る", "r", "q", 1],
+    ["p_push", "プレミア演出", "押された者", "PUSH（レムとエミリア）を見る", "g", "q", 1],
+    ["p_hikkome", "プレミア演出", "引っ込められない", "もう引っ込められませんよ？を見る", "g", "q", 1],
     ["p_rainrem", "プレミア演出", "虹の福音", "虹色のレムを見る", "g", "q", 1],
     ["p_holdbtn", "プレミア演出", "長押しの覚悟", "ボタン長押しを見る", "g", "q", 1],
     ["p_kaworu", "プレミア演出", "最後のシ者", "最後のシ者を見る", "r", "q", 1],
@@ -543,7 +543,7 @@ const Records = (() => {
     ["p_o6000", "プレミア演出", "六千の啓示", "6,000濃厚の演出を見る（裏OKボタン）", "b", "show", 1],
     ["p_ippatsu", "プレミア演出", "一発の啓示", "一発告知を見る（裏OKボタン）", "b", "show", 1],
     ["p_revive", "プレミア演出", "死に戻りの証", "リザルト死に戻り復活を見る", "b", "show", 1],
-    ["p_atk", "プレミア演出", "鬼の一撃", "落ちブルATTACKを見る", "r", "q", 1],
+    ["p_atk", "プレミア演出", "鬼の一撃", "落ちブルATTACKを見る", "g", "q", 1],
     ["p_swarm", "プレミア演出", "六千の群れ", "6000群予告を見る", "r", "q", 1],
     ["p_gen", "プレミア演出", "言質、取られました", "言質とりました予告を見る", "s", "q", 1],
     ["p_cmgold", "プレミア演出", "黄金の鬼", "金の鬼図柄が揃う", "w", "q", 1],
@@ -555,10 +555,10 @@ const Records = (() => {
     ["p_lastRestart", "プレミア演出", "土壇場の再起", "ST最終回転でRe:Start", "g", "hide", 0],
     ["p_ochiscroll", "プレミア演出", "落ちブルの洗礼", "RUSH中に「落ちブル」の縦文字を見る", "w", "show", 1],
     ["p_mania", "プレミア演出", "演出マニア", "プレミア演出を合計30回見る", "b", "show", 1],
-    ["nsp5", "プレミア回数", "超プレミアの常連", "超プレミアを合計5回見る（綾波ウェディング込み）", "w", "show", 1],
-    ["nsp10", "プレミア回数", "超プレミア蒐集家", "超プレミアを合計10回見る（綾波ウェディング込み）", "s", "show", 1],
-    ["nsp15", "プレミア回数", "超プレミアの覇者", "超プレミアを合計15回見る（綾波ウェディング込み）", "s", "show", 1],
-    ["nsp20", "プレミア回数", "超プレミアの主", "超プレミアを合計20回見る（綾波ウェディング込み）", "g", "show", 1],
+    ["nsp5", "プレミア回数", "超プレミアの常連", "超プレミアを合計5回見る", "w", "show", 1],
+    ["nsp10", "プレミア回数", "超プレミア蒐集家", "超プレミアを合計10回見る", "s", "show", 1],
+    ["nsp15", "プレミア回数", "超プレミアの覇者", "超プレミアを合計15回見る", "s", "show", 1],
+    ["nsp20", "プレミア回数", "超プレミアの主", "超プレミアを合計20回見る", "g", "show", 1],
     ["nc3_sp", "プレミア回数", "鬼がかってますね・参", "「鬼がかってますね」を3回", "w", "show", 1],
     ["nc3_t77", "プレミア回数", "七十七の確信・参", "「七十七の確信」を3回", "g", "show", 1],
     ["nc3_swarm", "プレミア回数", "六千の群れ・参", "「六千の群れ」を3回", "g", "q", 1],
@@ -573,6 +573,9 @@ const Records = (() => {
     ["nc2_atk", "プレミア回数", "鬼の一撃・弐", "「鬼の一撃」を2回", "s", "q", 1],
     ["nc2_hikkome", "プレミア回数", "引っ込められない・弐", "「引っ込められない」を2回", "r", "show", 1],
     ["nc7_gen", "プレミア回数", "言質、取られました・七", "「言質、取られました」を7回", "s", "q", 1],
+    ["nok1", "裏ボタン", "裏ボタンの目覚め", "裏ボタン（OK）を光らせる", "w", "show", 1],
+    ["nok10", "裏ボタン", "裏ボタンの使い手", "裏ボタン（OK）を10回光らせる", "b", "show", 1],
+    ["nok30", "裏ボタン", "裏ボタンの達人", "裏ボタン（OK）を30回光らせる", "s", "show", 1],
     ["k1", "王者", "日間王者", "日間収支で1位になる", "s", "show", 1],
     ["k5", "王者", "常勝", "日間収支で通算5回1位になる", "g", "show", 1],
     ["km", "王者", "月間王者", "月間収支で1位になる", "r", "hide", 0],
@@ -587,7 +590,7 @@ const Records = (() => {
     ['n3w10', 'n3w20', 'n3w30'], ['n3l10', 'n3l20', 'n3l30'], ['n5w', 'n5w10'], ['s10000', 's100000', 's1000000'], ['c10', 'c20', 'c25', 'c30'], ['d30000', 'd50000', 'd60000', 'd70000', 'd80000', 'd90000', 'd100000'],
     ['e1', 'e10', 'e30'], ['h2000', 'h2500', 'h3000'], ['ne7', 'ne10', 'ne15'], ['nh1000x2', 'nh1000x3'], ['nq50x3', 'nq30x3'], ['b100', 'b500'], ['nsp5', 'nsp10', 'nsp15', 'nsp20'],
     ['p_sp', 'nc3_sp'], ['p_t77', 'nc3_t77'], ['p_swarm', 'nc3_swarm'], ['p_gen', 'nc3_gen', 'nc7_gen'], ['p_akirame', 'nc3_akirame'], ['p_push', 'nc3_push'], ['p_rainrem', 'nc3_rainrem'], ['p_holdbtn', 'nc3_holdbtn'],
-    ['p_kaworu', 'nc3_kaworu'], ['p_excellent', 'nc3_excellent'], ['p_t6000', 'nc2_t6000'], ['p_atk', 'nc2_atk'], ['p_hikkome', 'nc2_hikkome'], ['k1', 'k5'], ['nt10', 'nt25', 'nt50', 'ntall']];
+    ['p_kaworu', 'nc3_kaworu'], ['p_excellent', 'nc3_excellent'], ['p_t6000', 'nc2_t6000'], ['p_atk', 'nc2_atk'], ['p_hikkome', 'nc2_hikkome'], ['nok1', 'nok10', 'nok30'], ['k1', 'k5'], ['nt10', 'nt25', 'nt50', 'ntall']];
   const PREV = {}; CHAINS.forEach(c => c.forEach((id, i) => { if (i > 0) PREV[id] = c[i - 1]; }));
   const SUPER_PM = ['rainrem', 'push', 'hikkome', 'holdbtn', 'atk', 'excellent', 'kaworu'];
   const W_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 3e7], L_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7], D_V = [1e5, 3e5, 5e5, 1e6, 2e6];
@@ -617,7 +620,8 @@ const Records = (() => {
     if ((m = /^nh(\d+)x(\d+)$/.exec(id))) return R((st['h' + m[1]] || 0) >= +m[2], Math.min(st['h' + m[1]] || 0, +m[2]), +m[2]);
     if ((m = /^nq(\d+)x(\d+)$/.exec(id))) return R((st['q' + m[1]] || 0) >= +m[2], Math.min(st['q' + m[1]] || 0, +m[2]), +m[2]);
     if ((m = /^b(\d+)$/.exec(id))) return R(s.n6000 >= +m[1], Math.min(s.n6000, +m[1]), +m[1]);
-    if (id === 'p_mania') { const t = Object.keys(pm).reduce((a, k) => a + pm[k], 0); return R(t >= 30, Math.min(t, 30), 30); }
+    if ((m = /^nok(\d+)$/.exec(id))) { const t = pm.okbtn || 0; return R(t >= +m[1], Math.min(t, +m[1]), +m[1]); }
+    if (id === 'p_mania') { const t = Object.keys(pm).filter(k => k !== 'okbtn').reduce((a, k) => a + pm[k], 0); return R(t >= 30, Math.min(t, 30), 30); }
     if ((m = /^p_(.+)$/.exec(id))) return R(cnt(m[1]) >= 1);
     if ((m = /^nsp(\d+)$/.exec(id))) { const t = SUPER_PM.reduce((a, k) => a + cnt(k), 0) + ((s.wv || [])[4] || 0); return R(t >= +m[1], Math.min(t, +m[1]), +m[1]); }
     if ((m = /^nc(\d+)_(.+)$/.exec(id))) return R(cnt(m[2]) >= +m[1], Math.min(cnt(m[2]), +m[1]), +m[1]);
@@ -627,7 +631,7 @@ const Records = (() => {
   // ★プレミアのid → 称号名（みんなの「履歴」で表示）
   function pmName(id) {
     if (id === 'last6000') id = 'akirame';    // 旧「土壇場の6000」は「諦めない心」に引き継ぎ
-    const m = /^wv([0-4])$/.exec(id); if (m) return '💍 ' + WV_T[+m[1]];
+    const m = /^wv([0-4])$/.exec(id); if (m) return '💍 ' + ((+m[1] === 4 && !(data.got || []).includes('ev4')) ? '？？？' : WV_T[+m[1]]);
     const t = TDEF['p_' + id]; return t ? (id === 'kaworu' ? '✨ ' : '🏆 ') + t.n : '';
   }
   // 称号の一覧（条件つき）。一度取った称号は data.got に残り、条件が外れても消えない
@@ -1080,7 +1084,8 @@ const Records = (() => {
   const WV_LAB = ['青', '赤', '紫', '脳震え', '綾波'];
   function wedvStr(v) {
     const a = String(v || '').split(',').map(Number); if ((a.length !== 4 && a.length !== 5) || a.some(x => !Number.isFinite(x))) return '';
-    return a.map((n, i) => n > 0 ? `${WV_LAB[i]}${n}` : '').filter(Boolean).join('・');
+    const mine = new Set(data.got || []);     // ★v11 自分がまだ取っていないウェディングの種類は「？？？」（ネタバレ防止）
+    return a.map((n, i) => n > 0 ? `${(i === 4 && !mine.has('ev4')) ? '？？？' : WV_LAB[i]}${n}` : '').filter(Boolean).join('・');
   }
   // 自分の画面だけ回転率を幅つきで表示（回すほど狭まり、約5,000回転で確定値）。他人の回転率は常に実数
   function dayU() { const t = (data.pid || 'x') + jstKeys().d; let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return 0.2 + ((h >>> 0) % 1000) / 1000 * 0.6; }
