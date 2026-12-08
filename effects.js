@@ -2686,6 +2686,10 @@ async function playKaworuSequence(token, opts = {}) {
   const FILES = ['kaworu.jpg', 'kaworu2.jpg', 'kaworu_mid.jpg', 'kw_new.webp'];
   const pre = Promise.all(FILES.map(f => spLoad(f)));
   const preCards = Promise.all(['kw_title.webp', 'kw_omedeto.webp', 'gold_bg.jpg', 'kw_suit.webp'].map(f => spLoad(f)));
+  // ★セリフは金文字の画像で（読めなかった時だけ文字）
+  const LINE_IMG = { '助けが必要みたいだね': 'kwl_1.webp', '復活はいいね': 'kwl_2.webp', 'まだラッシュは終わらせないよ': 'kwl_3.webp', 'おめでとう': 'kwl_4.webp', 'RUSH復活': 'kw_rush.webp' };
+  const lineImgs = {};
+  const preLines = Promise.all(Object.entries(LINE_IMG).map(([k, f]) => spLoad(f).then(v => { lineImgs[k] = v; })));
   try { DiaNum.preload(); } catch (e) {}
   const fontP = kwFontReady('助けが必要みたいだね復活はいいねまだラッシュは終わらないよおめでとうRUSH復活6000');
   const wrap = document.createElement('div');
@@ -2698,7 +2702,7 @@ async function playKaworuSequence(token, opts = {}) {
       try { opts.onDark(); } catch (e) {}
       await wait(3500, token);
     } else if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true }); }
-    const srcs = await pre; const cards = await preCards; await fontP;
+    const srcs = await pre; const cards = await preCards; await fontP; await preLines;
     await Promise.all(srcs.map(s => SpBlur.make(s)));
     wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
     if (!opts.onDark) await wait(2600, token);
@@ -2719,7 +2723,23 @@ async function playKaworuSequence(token, opts = {}) {
       const r = (cap.firstChild || cap).getBoundingClientRect(), w0 = wrap.getBoundingClientRect();
       for (let i = 0; i < 7; i++) { const st = document.createElement('i'); st.className = 'kw-star'; st.style.left = (r.left - w0.left + Math.random() * r.width) + 'px'; st.style.top = (r.top - capStars.getBoundingClientRect().top + r.height * (.15 + Math.random() * .6)) + 'px'; st.style.animationDelay = (Math.random() * 1.6).toFixed(2) + 's'; capStars.appendChild(st); }
     };
-    const say = async (t, ms) => { cap.style.opacity = '1'; capStars.style.opacity = '1'; cap.innerHTML = `<span class="kw-line">${kwText(t)}</span>`; fit(); const ln = cap.firstChild; let cur = ''; for (const ch of t) { cur += ch; ln.innerHTML = kwText(cur); await wait(ms, token); } stars(); };
+    const say = async (t, ms) => {
+      cap.style.opacity = '1'; capStars.style.opacity = '1';
+      const src = lineImgs[t];
+      if (src) {     // 画像：左から右へスーッと出る→光の筋
+        cap.innerHTML = `<div style="position:relative;display:inline-block;max-width:94vw"><img src="${src}" alt="" style="display:block;height:min(13vw,62px);width:auto;max-width:94vw;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))"></div>`;
+        const box = cap.firstChild, im = box.firstChild;
+        const dur = Math.min(1800, Math.max(700, [...t].length * ms * .75));
+        im.animate([{ clipPath: 'inset(0 100% 0 0)', filter: 'brightness(2.2) drop-shadow(0 3px 6px rgba(0,0,0,.7))' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1) drop-shadow(0 3px 6px rgba(0,0,0,.7))' }], { duration: dur, easing: 'linear', fill: 'forwards' });
+        await wait(dur, token);
+        const sh = document.createElement('div');
+        sh.style.cssText = `position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%);background-size:250% 100%;background-repeat:no-repeat;animation:kwShine 2.4s linear infinite;-webkit-mask:url(${src}) center/contain no-repeat;mask:url(${src}) center/contain no-repeat;`;
+        box.appendChild(sh);
+      } else {
+        cap.innerHTML = `<span class="kw-line">${kwText(t)}</span>`; fit(); const ln = cap.firstChild; let cur = ''; for (const ch of t) { cur += ch; ln.innerHTML = kwText(cur); await wait(ms, token); }
+      }
+      stars();
+    };
     let cur = -1;
     const showImg = async (i, line, ms, { first = false } = {}) => {
       if (first) {     // 暗闇からとてもゆっくり浮かび上がる
@@ -2771,7 +2791,7 @@ async function playKaworuSequence(token, opts = {}) {
     await showImg(1, '復活はいいね', 300);
     await wait(2400, token);
     await card(cards[1], 2200);
-    await showImg(2, 'まだラッシュは終わらないよ', 190);
+    await showImg(2, 'まだラッシュは終わらせないよ', 190);
     await wait(2600, token);
     await showImg(3, 'おめでとう', 260);
     await wait(2400, token);
@@ -2793,7 +2813,7 @@ async function playKaworuSequence(token, opts = {}) {
     // 「RUSH復活」（手の少し下）と「6000」（その下）
     const rays = spDiv(g, 'position:absolute;left:50%;top:72%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;z-index:2;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,250,210,.55) 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);animation:kwRays 10s linear infinite;');
     const rush = spDiv(g, 'position:absolute;left:0;right:0;top:57%;z-index:3;text-align:center;opacity:0;');
-    rush.innerHTML = `<span class="kw-line kw-rush">${kwText('RUSH復活')}</span>`;
+    rush.innerHTML = lineImgs['RUSH復活'] ? `<img src="${lineImgs['RUSH復活']}" alt="RUSH復活" style="display:inline-block;height:min(19vw,96px);width:auto;max-width:90vw;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(255,220,120,.7))">` : `<span class="kw-line kw-rush">${kwText('RUSH復活')}</span>`;
     const num = spDiv(g, 'position:absolute;left:0;right:0;top:66%;z-index:3;display:flex;justify-content:center;perspective:600px;filter:drop-shadow(0 0 14px rgba(255,255,255,.8)) drop-shadow(0 0 30px rgba(255,215,90,.75));');
     const dh = DiaNum.html(6000, 'min(26vw,170px)', '', true);
     num.innerHTML = dh || `<span class="kw-line" style="font-size:min(26vw,170px)">${kwText('6000')}</span>`;
