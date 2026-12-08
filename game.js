@@ -126,7 +126,7 @@ const state = {
   pendingReach: null,
   pendingRushHit: null,
   pendingResultRevival: false,
-  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null, longSb: null, skipping: false, skipResume: false,
+  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null, longSb: null, skipping: false, skipResume: false, rushAya: false, rushKwDone: false,
   hasVStock: false,
   hasVStockRed: false,
   vStockBlue6000: false, vPromoNow: false,
@@ -1238,6 +1238,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
   state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
+  state.rushAya = false; state.rushKwDone = false;
 
   if (rushMetaHud) rushMetaHud.classList.remove('hidden');
   if (rushModeBar) rushModeBar.classList.remove('hidden');
@@ -1294,6 +1295,7 @@ async function afterBonusReserveCheck(prevType) {
         try { Records.noteWedding({ disp: state.rushDisp, chains: state.rushChains, v: window.lastWedVariant }); } catch (e) {}
         try { if (Array.isArray(state.rushPrem) && window.lastWedVariant != null) state.rushPrem.push('wv' + window.lastWedVariant); } catch (e) {}
         try { PlayLog.add('W', { v: window.lastWedVariant == null ? null : window.lastWedVariant, ch: state.rushChains }); } catch (e) {}
+        if (window.lastWedVariant === 4) state.rushAya = true;     // ★綾波の余韻：このRUSHが終わるまで
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
         afterBonusReserveCheck('BONUS_6000');
         return;
@@ -1348,7 +1350,8 @@ async function afterBonusReserveCheck(prevType) {
 
 function applyRushModeVisuals() {
   // 予告・演出で付いた虹の縁／揺れ／プレミア枠がRUSH通常画面に残らないよう、ここで必ず掃除する
-  lcdFrame.classList.remove('fx-gold', 'fx-rainbow', 'shake-burst', 'shake-intense', 'shake-mid', 'bonus-theme-brain', 'bonus-theme-rem');
+  lcdFrame.classList.remove('fx-gold', 'fx-rainbow', 'shake-burst', 'shake-intense', 'shake-mid', 'bonus-theme-brain', 'bonus-theme-rem', 'aya-bonus');
+  try { AyaAfter.set(!!state.rushAya && state.phase === 'RUSH'); } catch (e) {}
   if (state.phase !== 'RUSH') return;
   try { setPremiaFrame(false); setSunburst(false); } catch (e) {}
   syncRushStages(); BgmEngine.resume(state.rushMode);
@@ -1628,6 +1631,7 @@ async function playOniHitYokoku({ is6000, tok }) {
 }
 
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null } = {}) {
+  if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
   const is6000 = bonusType === 'BONUS_6000';
   state.phase = 'ANIMATING'; state.pendingRushHit = { type: bonusType, okRevealed: false };
@@ -1984,7 +1988,13 @@ function finishRush(revivalType = null, kaworu = false) {
   document.getElementById('res6000').textContent = `${state.rush6000Count} 回`;
   document.getElementById('resSpecial').textContent = `${state.rushRestartCount}回 / ${state.rushHoryurenCount}回`;
   document.getElementById('res1500').textContent = `${state.rush1500Count}回 / ${state.rush300Count}回`;
-  document.getElementById('resNet').textContent = `${state.rushDisp.toLocaleString()} 個`;
+  { const rn = document.getElementById('resNet');     // ★v11.1 ウェディングかカヲルくんがあったRUSHは、総獲得数をダイヤの数字で
+    const dh = (state.rushWeddingCount > 0 || state.rushKwDone) && typeof DiaNum !== 'undefined' ? DiaNum.html(state.rushDisp, 'min(10vw,46px)', '個') : null;
+    rn.classList.toggle('gold-grad-text', !dh); rn.classList.toggle('py-1', !!dh);
+    if (dh) rn.innerHTML = dh; else rn.textContent = `${state.rushDisp.toLocaleString()} 個`; }
+  try { AyaAfter.set(false); } catch (e) {}
+  { const card = resultModal.firstElementChild;     // ★綾波の余韻：リザルトの背景を月に
+    if (card) { card.classList.toggle('aya-result', !!state.rushAya); card.style.setProperty('--aya-bg', state.rushAya ? 'url(aya_ep4.webp)' : 'none'); } }
   const cashEst = Math.round(state.rushNet * exchangeRate);
   const lastIwakan = state.rushIwakanNotes.length > 0 ? `\n${state.rushIwakanNotes.slice(-2).join(' / ')}` : '';
   document.getElementById('resSummaryText').textContent =
@@ -2150,7 +2160,7 @@ function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
-  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingKaworu', 'preHead', 'preSkip', 'hasVStock', 'hasVStockRed',
+  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingKaworu', 'preHead', 'preSkip', 'rushAya', 'rushKwDone', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
   'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
   'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history'
@@ -2620,8 +2630,18 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
     const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY');
     try {
       if (kw) {      // ★最後のシ者：暗転→無音フリーズ→カヲル君。6000獲得してRUSH継続（残りST＝144−潜伏消化分）
-        pmNote('kaworu'); state.rushIwakanNotes.push('最後のシ者');
-        await playKaworuSequence(tok);
+        pmNote('kaworu'); state.rushIwakanNotes.push('最後のシ者'); state.rushKwDone = true;
+        // ★v11.1 いったん通常画面に戻ったように見せる → ロンギヌスの槍 → カヲルくん
+        const bars = [rushMetaHud, rushModeBar, rushStatusBar].filter(Boolean);
+        let release = null;
+        try {
+          clearVisualEffects(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL'); bars.forEach(b => b.classList.add('hidden'));
+          setActiveScene('normal'); normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white'; normalSub.textContent = 'RUSH終了';
+          setControlMode('NORMAL'); BgmEngine.resume('normal');
+          release = await playLonginusIntro(tok);
+          setControlMode('BUSY');
+        } finally { bars.forEach(b => b.classList.remove('hidden')); }
+        await playKaworuSequence(tok, { onDark: release });
         state.preHead = kw.head; state.preSkip = kw.k;
         award6000AndContinue();
         return;
@@ -2719,7 +2739,7 @@ function resetPlayData() {
   setVStockBadge(false);
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false,
+    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
@@ -3251,6 +3271,11 @@ window.addEventListener('resize', () => {
     let done = false, fade = null;
     try {
       BgmEngine.cut();
+      if (opts.fromDark) {     // ★槍のあと：すでに真っ黒。前置きを省いて黒い幕を引き継ぐ
+        el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden'; el.innerHTML = ''; el.classList.remove('hidden');
+        try { opts.fromDark(); } catch (e) {}
+        await wait(900, token);
+      } else {
       setBn(KW ? '・・・' : '💍 ・・・ 💍', 'wed-bn-quiet');
       await wait(KW ? 1100 : 650, token);
       if (!KW) { try { WeddingAudio.playBell(0.9); setCabinetGlow('gold'); } catch (e) {} }
@@ -3267,6 +3292,7 @@ window.addEventListener('resize', () => {
       try { fade.cancel(); } catch (e) {}
       fade = null;
       await wait(700, token);                       // 完全な静寂
+      }
 
       // 暗闇から「おめでとう」：ハードカット＋明滅（エヴァ風の黒背景・明朝・縦長）
       el.innerHTML = `<div class="wed-eva"><div class="wed-eva-sub" id="wedEvaSub1">C O N G R A T U L A T I O N S</div>
@@ -3310,17 +3336,20 @@ window.addEventListener('resize', () => {
     const V = WED_VARIANTS[vi];
     const bride = vi === 0 ? 'blue' : V.k;
     const tryEither = (a, b) => tryImg(a, 6000).then(v => v || tryImg(b, 6000));
-    const p = Promise.all([tryEither(`wd_bride_${bride}.webp`, `wed_bride_${bride}.jpg`), Promise.resolve(null), vi === 4 ? tryImg('ayanami_moon.jpg') : Promise.resolve(null)])
-      .then(async ([b, bt, mo]) => {
+    const ayaP = vi === 4 ? Promise.all(AYA_FILES.map(f => tryImg(f, 8000))) : Promise.resolve([]);
+    const p = Promise.all([tryEither(`wd_bride_${bride}.webp`, `wed_bride_${bride}.jpg`), Promise.resolve(null), vi === 4 ? tryEither('aya_ep4.webp', 'ayanami_moon.jpg') : Promise.resolve(null), ayaP])
+      .then(async ([b, bt, mo, aya]) => {
         // ★v10.01 軽量化：ウェディングで使う画像は先に全部「ぼかし背景」を作り、絵も先にデコードしておく（切り替えの瞬間に重い処理をしない）
         const more = [Assets.getWedding('bg1'), Assets.getWedding('stairs'), Assets.getWedding('arch'), Assets.getWedding('onigakari'), directWedBtn, b].concat(SCENE_FILES.map((c, i) => loadedScenes[i]));
-        const all = [b, bt, mo].concat(more).filter(x => typeof x === 'string' && x);
+        const all = [b, bt, mo].concat(vi === 4 ? aya : more).filter(x => typeof x === 'string' && x);
         try { await Promise.race([Promise.all(all.map(x => SpBlur.make(x))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
         try { await Promise.race([Promise.all(all.filter(x => !/^data:/.test(x)).map(x => { const im = new Image(); im.src = x; return im.decode ? im.decode().catch(() => {}) : null; })), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-        return { b, bt, mo };
+        return { b, bt, mo, aya };
       });
     return (window.__wedPrep = { vi, p });
   };
+  // ★綾波ウェディングのエピソード画像（後ろ姿・見上げる・影の顔・横顔とエヴァ・月・笑顔2枚）
+  const AYA_FILES = ['aya_ep1.webp', 'aya_look.webp', 'aya_ep2.webp', 'aya_ep3.webp', 'aya_ep4.webp', 'aya_smile1.webp', 'aya_smile2.webp'];
   window.pickWedVariant = function () {
     let r = Math.random() * WED_VARIANTS.reduce((a, v) => a + v.w, 0);
     for (let i = 0; i < WED_VARIANTS.length; i++) { r -= WED_VARIANTS[i].w; if (r < 0) return i; }
@@ -3333,7 +3362,7 @@ window.addEventListener('resize', () => {
     const vi = prep.vi; window.lastWedVariant = vi;
     const V = WED_VARIANTS[vi];
     const got = await prep.p;
-    const brideImg = got.b, botanImg = got.bt, moonPre = got.mo;
+    const brideImg = got.b, botanImg = got.bt, moonPre = got.mo, AYA = got.aya || [];
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
       <div id="wedStage">
@@ -3372,23 +3401,28 @@ window.addEventListener('resize', () => {
     try {
       BgmEngine.cut(); StudioAudio.playPuchun(); setAmbientBg(''); setSunburst(false);
       if (vi === 4) {
-        // ★綾波ウェディング：暗転(共通)→おめでとう(共通)→月の綾波5秒→「あなたは死なないわ」→「私が守るもの」→綾波ウェディング画像＋ボタン
-        const moon = moonPre || await tryImg('ayanami_moon.jpg');
+        // ★綾波ウェディング（約28秒・BGMなし）：後ろ姿→見上げる→影の顔「……」→横顔とエヴァ「あなたは死なないわ」→月「私が守るもの」→笑顔2枚→鐘→花嫁＋ボタン
+        const [A_BACK, A_LOOK, A_SHADE, A_EVA, A_MOON0, A_SMILE1, A_SMILE2] = AYA;
+        const A_MOON = A_MOON0 || moonPre;
         topUiHost.innerHTML = '';
-        // 月：同じ画像を大きくぼかして敷き、その上に縁を溶かした月の綾波。月光の後光・星の粒・ゆっくり引いていく
-        crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
-            ${moon ? (SpBlur.get(moon) ? `<div style="position:absolute;inset:-8%;background:#000 url(${SpBlur.get(moon)}) center/cover no-repeat;opacity:.6"></div>` : `<img src="${moon}" alt="" style="position:absolute;inset:-12%;width:124%;height:124%;max-width:none;max-height:none;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);">`) : ''}
-            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.65),transparent 30%,transparent 62%,rgba(2,6,23,.85))"></div>
-            <div class="aya-glow"></div>
-            <div class="sp-sparkle" style="z-index:2"></div><div class="sp-sparkle b" style="z-index:2"></div>
-            ${moon ? `<img src="${moon}" alt="" class="aya-main sp-feather" style="z-index:3">` : ''}
-            <div class="wed-sweep" style="animation-delay:2.4s"></div>
-          </div>`, { flash: false });
-        try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
-        setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 200);   // 金縁と金の背景はふわっと浮かび上がる
-        await waitFreeze(5200, token);
+        // 場面：同じ画像のぼかしを敷き、その上に縁を溶かした4:3の絵。kb＝ゆっくり寄る／引く
+        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '' } = {}) => {
+          if (!src) return `<div class="relative w-full h-full" style="background:#02040c">${extra}</div>`;
+          const bl = SpBlur.get(src);
+          return `<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
+            ${bl ? `<div style="position:absolute;inset:-8%;background:#000 url(${bl}) center/cover no-repeat;opacity:.55"></div>` : ''}
+            <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(2,6,23,.75) 85%)"></div>
+            <div class="sp-feather" style="position:absolute;left:50%;top:44%;width:min(100vw,62dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;z-index:3">
+              <img src="${src}" alt="" data-kb="1" style="width:100%;height:100%;object-fit:cover;display:block;transform:${kb[0]}">
+            </div>
+            ${tint ? `<div style="position:absolute;inset:0;z-index:4;pointer-events:none;${tint}"></div>` : ''}
+            ${extra}
+          </div>`;
+        };
+        const kbRun = (kb, ms) => { const im = slots[curSlot] && slots[curSlot].querySelector('img[data-kb]'); if (im) im.animate([{ transform: kb[0] }, { transform: kb[1] }], { duration: ms, easing: 'cubic-bezier(.25,.1,.25,1)', fill: 'forwards' }); };
+        const show = (src, o = {}) => { const kb = o.kb || ['scale(1.10)', 'scale(1.02)']; crossfadeTo(scene(src, o), { flash: !!o.flash, strongFlash: !!o.strong }); kbRun(kb, o.ms || 9000); };
         const typeLine = async (txt, big) => {
-          topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:16%;"></div>`;
+          topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:12%;"></div>`;
           const ln = document.getElementById('ayaLine'); let cur = '';
           if (ln) {   // 1行に収める：画面幅を超えるなら文字を小さくする
             ln.style.whiteSpace = 'nowrap'; ln.style.display = 'inline-block'; ln.style.left = '50%'; ln.style.right = 'auto'; ln.style.transform = 'translateX(-50%)'; ln.style.padding = '0';
@@ -3396,11 +3430,51 @@ window.addEventListener('resize', () => {
             if (ln.scrollWidth > max) ln.style.fontSize = (parseFloat(getComputedStyle(ln).fontSize) * max / ln.scrollWidth) + 'px';
             ln.textContent = '';
           }
-          for (const ch of txt) { cur += ch; if (ln) ln.textContent = cur; await waitFreeze(190, token); }
+          for (const ch of txt) { cur += ch; if (ln) ln.textContent = cur; await waitFreeze(ch === '…' ? 420 : 190, token); }
         };
-        await typeLine('あなたは死なないわ', true); await waitFreeze(1400, token);
-        await typeLine('私が守るもの', false); await waitFreeze(1500, token);
+        const veil = (color, from, to, ms) => { const v = document.createElement('div'); v.style.cssText = `position:absolute;inset:0;background:${color};opacity:${from};pointer-events:none;`; flashHost.appendChild(v); const a = v.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }); a.finished.then(() => { if (to === 0) v.remove(); }).catch(() => {}); return v; };
+        const SPK = '<div class="sp-sparkle" style="z-index:5"></div><div class="sp-sparkle b" style="z-index:5"></div>';
+
+        // ② 白い光の中の後ろ姿：ほぼ白い画面から、ゆっくり浮かび上がる（無音）
+        const w0 = veil('#fff', 1, 1, 10);
+        show(A_BACK, { kb: ['scale(1.06)', 'scale(1.0)'], ms: 6000 });
+        await waitFreeze(500, token);
+        w0.animate([{ opacity: 1 }, { opacity: .55, offset: .5 }, { opacity: 0 }], { duration: 3200, easing: 'ease-in-out', fill: 'forwards' });
+        setTimeout(() => { try { w0.remove(); } catch (e) {} }, 3300);
+        await waitFreeze(4000, token);
+        // ③ 見上げる綾波：青い光の中、下からゆっくり寄る
+        show(A_LOOK, { kb: ['scale(1.14) translateY(5%)', 'scale(1.04) translateY(0)'], ms: 5200, tint: 'background:radial-gradient(ellipse at 50% 30%,rgba(125,211,252,.22),transparent 70%);mix-blend-mode:screen;' });
+        await waitFreeze(3600, token);
+        // ④ 影の落ちた顔：心音が1回「……」
+        show(A_SHADE, { kb: ['scale(1.02)', 'scale(1.12)'], ms: 6000 });
+        await waitFreeze(900, token);
+        try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
+        await typeLine('……', false); await waitFreeze(1500, token);
         topUiHost.innerHTML = '';
+        // ⑤ 横顔とエヴァ：一瞬白く光ってから。決意の場面
+        fireSoftFlash(true);
+        show(A_EVA, { kb: ['scale(1.08) translateX(2%)', 'scale(1.0) translateX(0)'], ms: 6000, strong: true });
+        await waitFreeze(900, token);
+        await typeLine('あなたは死なないわ', true); await waitFreeze(1500, token);
+        topUiHost.innerHTML = '';
+        // ⑥ 月と手すり：月の光の粒、ゆっくり引いていく
+        show(A_MOON, { kb: ['scale(1.18)', 'scale(1.0)'], ms: 7000, extra: SPK + '<div class="aya-glow" style="z-index:2"></div>' });
+        try { SoftSparkle.start(); } catch (e) {}
+        await waitFreeze(1200, token);
+        await typeLine('私が守るもの', false); await waitFreeze(1600, token);
+        topUiHost.innerHTML = '';
+        // ⑦ 笑顔：白い光が満ちて、やさしく。ここだけ暖かい色に（セリフなし）
+        const w1 = veil('#fff', 0, 1, 1100);
+        await waitFreeze(1150, token);
+        const WARM = 'background:linear-gradient(180deg,rgba(255,214,170,.20),rgba(255,180,150,.12));mix-blend-mode:soft-light;';
+        crossfadeTo(scene(A_SMILE1, { tint: WARM, extra: SPK }), { flash: false }); kbRun(['scale(1.04)', 'scale(1.0)'], 4000);
+        w1.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1600, easing: 'ease-out', fill: 'forwards' });
+        setTimeout(() => { try { w1.remove(); } catch (e) {} }, 1700);
+        await waitFreeze(2900, token);
+        crossfadeTo(scene(A_SMILE2 || A_SMILE1, { tint: WARM, extra: SPK + '<div class="wed-sweep" style="animation-delay:.8s;z-index:6"></div>' }), { flash: true, strongFlash: false }); kbRun(['scale(1.0)', 'scale(1.1)'], 5000);
+        await waitFreeze(3400, token);
+        // ⑧ 鐘 → 花嫁へ
+        try { WeddingAudio.playBell(1.0); } catch (e) {}
         { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1'; }
       } else {
       await waitFreeze(700, token);
@@ -3470,6 +3544,56 @@ window.addEventListener('resize', () => {
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '12,000!!');
       featherHost.innerHTML = buildFeathersHtml(18); featherHost.style.opacity = '1';
 
+      if (vi === 4) {
+        // ★綾波のウェディングボーナス：3,000・6,000・9,000で場面が変わり、12,000で笑顔。青白い光の粒
+        featherHost.innerHTML = ''; featherHost.style.opacity = '0';
+        const [A_BACK, , , A_EVA, A_MOON0, , A_SMILE2] = AYA; const A_MOON = A_MOON0 || moonPre;
+        const bl = SpBlur.get(brideImg || 'wd_bride_ayanami.webp');
+        let dust = ''; for (let i = 0; i < 26; i++) { const z = 3 + Math.random() * 5; dust += `<i class="aya-dust" style="left:${Math.random() * 100}%;width:${z}px;height:${z}px;--dx:${(Math.random() - .5) * 80}px;animation-duration:${6 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s"></i>`; }
+        crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#06122a">
+            ${bl ? `<div style="position:absolute;inset:-8%;background:#000 url(${bl}) center/cover no-repeat;opacity:.5"></div>` : ''}
+            <div id="ayaBnScene" style="position:absolute;inset:0;"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(240,249,255,.18),rgba(14,40,80,.15) 40%,rgba(2,6,23,.75));pointer-events:none"></div>
+            <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden">${dust}</div>
+            <div style="position:absolute;left:0;right:0;bottom:9%;z-index:8;text-align:center">
+              <div style="font-size:min(3.2vw,14px);font-weight:900;letter-spacing:.34em;color:#e0f2fe;text-shadow:0 0 8px #0369a1,0 0 3px #000">WEDDING BONUS</div>
+              <div id="ayaBnNum" class="num-fixed" style="font-size:min(17vw,96px);font-weight:900;line-height:1.05;color:#f0f9ff;text-shadow:0 0 18px rgba(125,211,252,.95),0 0 4px #0c4a6e,0 3px 10px #000">0</div>
+              <div id="ayaBnDesc" style="margin-top:4px;font-size:min(3.4vw,14px);font-weight:900;color:#e0f2fe;text-shadow:0 0 6px #000"></div>
+            </div>
+          </div>`, { flash: true, strongFlash: true });
+        const scH = document.getElementById('ayaBnScene'), numEl = document.getElementById('ayaBnNum'), descEl = document.getElementById('ayaBnDesc');
+        let curImg = null;
+        const setScene = (src) => {
+          if (!scH || !src) return;
+          const d = document.createElement('div'); d.className = 'sp-feather';
+          d.style.cssText = 'position:absolute;left:50%;top:40%;width:min(100vw,56dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;opacity:0;';
+          d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+          scH.appendChild(d);
+          d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+          d.firstChild.animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1.0)' }], { duration: 4000, easing: 'ease-out', fill: 'forwards' });
+          const old = curImg; curImg = d; if (old) { old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); setTimeout(() => old.remove(), 950); }
+        };
+        const countTo = (from, to, ms) => new Promise(res => { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / ms); if (numEl) numEl.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 2))).toLocaleString(); if (k < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+        const STAGES = [[3000, A_BACK], [6000, A_EVA], [9000, A_MOON], [12000, A_SMILE2]];     // 届いたら、その場面に変わる
+        let prev = 0;
+        for (const [v, img] of STAGES) {
+          await countTo(prev, v, 1300); prev = v;
+          if (token !== seqToken) throw 'CANCELLED';
+          setScene(img);
+          if (v < 12000) {
+            try { WeddingAudio.playBell(1.0 + v / 12000 * .4); } catch (e) {}
+            if (numEl) numEl.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
+            await waitFreeze(650, token);
+          }
+        }
+        // 12,000到達：数字が一瞬だけ赤く光る→笑顔が白い光の中で
+        StudioAudio.play6000Fanfare(true); WeddingAudio.playBell(1.0);
+        setTimeout(() => WeddingAudio.playBell(1.25), 420); setTimeout(() => WeddingAudio.playBell(1.50), 860);
+        if (numEl) numEl.animate([{ color: '#fff', textShadow: '0 0 30px #ff1f3d,0 0 12px #ff1f3d,0 3px 10px #000', transform: 'scale(1.3)' }, { color: '#fecaca', textShadow: '0 0 24px #ff1f3d,0 3px 10px #000', transform: 'scale(1.05)', offset: .4 }, { color: '#f0f9ff', textShadow: '0 0 18px rgba(125,211,252,.95),0 0 4px #0c4a6e,0 3px 10px #000', transform: 'scale(1)' }], { duration: 1400, easing: 'ease-out' });
+        fireSoftFlash(true);
+        if (descEl) descEl.textContent = '鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!';
+        await waitFreeze(4200, token);
+      } else {
       const wedOni = Assets.getWedding('onigakari');
       crossfadeTo(wedOni ? buildSlideInnerHtml(wedOni, { portrait: true, pan: 'zoomIn' }) : `<div class="font-mincho text-4xl font-black rainbow-grad-text">鬼がかってますね</div>`, { flash: true, strongFlash: true });
       await waitFreeze(4400, token);
@@ -3489,6 +3613,7 @@ window.addEventListener('resize', () => {
         </div>
       `, { flash: true, strongFlash: true });
       await waitFreeze(5000, token);
+      }   // ← 綾波以外の12,000画面ここまで
     } finally {
       WeddingAudio.stopPad(0.6); SoftSparkle.stop();
       el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null;

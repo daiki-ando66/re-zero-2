@@ -2077,6 +2077,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
 
 function hideFullscreenOverlay() {
   fullscreenOverlay.classList.add('hidden');
+  { const d = document.getElementById('fsDia'); if (d) d.remove(); }
   crtScanLayer.classList.add('hidden');
   if (fsLogoWrap) fsLogoWrap.classList.add('hidden');
   const niziLayer = document.getElementById('fsNiziiroBgLayer');
@@ -2423,6 +2424,10 @@ function spShow6000(sub) {
   try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); } catch (e) {}
   try {
     showFullscreenOverlay({ mode: 'rainbow', sub, main: '超・鬼がかり 6,000 BONUS!!', extra: '払出 6,000個（実質純増 5,600発）獲得!!', logoKey: get6000LogoKey(state.rushMode), premia: true });
+    if (sub === '最後のシ者') {     // ★v11.1 カヲルくんの6000はダイヤの数字で
+      const dh = DiaNum.html(6000, 'min(17vw,92px)');
+      if (dh && fsMain) { const d = document.createElement('div'); d.id = 'fsDia'; d.className = 'relative z-10 my-1 pop-in'; d.innerHTML = dh; fsMain.insertAdjacentElement('afterend', d); }
+    }
     setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.burstRainbow(90); FxCanvas.burstGold(70);
   } catch (e) {}
 }
@@ -2671,7 +2676,7 @@ function spFrameFx(parent, frameSrc, z = 6, stars = 12, holeIns = null) {
 //   →① プラグスーツのカヲル君（暗闇からとてもゆっくり浮かび上がる）「助けが必要みたいだね」
 //   →② 紫のカヲル君「まだラッシュは終わらないよ」 →③ 夕焼けのカヲル君「復活はいいね」 →そのまま6000ボーナス画面
 //   金縁は画面に固定し、画像だけが入れ替わる。金縁の外は「今の画像を大きくぼかして暗くした背景」＋金の粒。セリフは金色で1文字ずつ。最後まで無音
-async function playKaworuSequence(token) {
+async function playKaworuSequence(token, opts = {}) {
   const WCO = (typeof weddingCinemaOverlay !== 'undefined') ? weddingCinemaOverlay : null;
   const FILES = ['kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'];
   const pre = Promise.all(FILES.map(f => spLoad(f)));          // おめでとうの間に読み込み・展開
@@ -2681,7 +2686,8 @@ async function playKaworuSequence(token) {
   let shown6000 = false;
   try {
     try { BgmEngine.cut(); } catch (e) {}
-    if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true }); }
+    if (typeof window.playWeddingLeadIn === 'function') { await window.playWeddingLeadIn(token, { kaworu: true, fromDark: opts.onDark || null }); }
+    else if (opts.onDark) opts.onDark();
     const srcs = await pre;
     await Promise.all(srcs.map(s => SpBlur.make(s)));
     wrap.style.display = 'flex'; document.body.dataset.fullcover = '1';
@@ -3757,7 +3763,8 @@ function get6000LogoKey(rushMode) {
 }
 
 function applyBonusModeTheme(rushMode, { isDespair = false, is6000 = false } = {}) {
-  lcdFrame.classList.remove('mode-despair-bg', 'fx-gold', 'fx-rainbow', 'bonus-theme-brain', 'bonus-theme-rem');
+  lcdFrame.classList.remove('mode-despair-bg', 'fx-gold', 'fx-rainbow', 'bonus-theme-brain', 'bonus-theme-rem', 'aya-bonus');
+  if (typeof state !== 'undefined' && state.rushAya) lcdFrame.classList.add('aya-bonus');     // ★綾波の余韻：ボーナス画面の縁を淡い青に
   if (isDespair) { lcdFrame.classList.add('mode-despair-bg'); return { titleCls: 'text-lg sm:text-2xl font-black text-slate-100 drop-shadow pop-in', subCls: 'text-[10px] sm:text-xs font-black tracking-[0.16em] text-sky-200 leading-none' }; }
   if (is6000) { lcdFrame.classList.add('fx-rainbow'); return { titleCls: 'text-xl sm:text-3xl font-black rainbow-grad-text pop-in', subCls: 'text-[10px] sm:text-xs font-black tracking-[0.16em] text-amber-300 leading-none' }; }
   if (rushMode === 'brain') { lcdFrame.classList.add('bonus-theme-brain'); return { titleCls: 'text-lg sm:text-2xl font-black purple-grad-text pop-in', subCls: 'text-[10px] sm:text-xs font-black tracking-[0.16em] text-fuchsia-300 leading-none' }; }
@@ -4731,4 +4738,173 @@ async function playTonariScene(wrap, token) {
   sc.main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }], { duration: 2400, easing: 'ease-in-out', fill: 'forwards' });
   await wait(2300, token);
   return sc;
+}
+
+// =========================================================================
+// ★v11.1 ダイヤ数字・ロンギヌスの槍・綾波の余韻
+// =========================================================================
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+  .dia-num { display:inline-flex; align-items:flex-end; justify-content:center; filter:drop-shadow(0 4px 10px rgba(0,0,0,.75)); line-height:0; }
+  .dia-num img { height:var(--dh); width:auto; margin:0 calc(var(--dh) * -.035); display:block; }
+  .dia-num .dia-comma { display:block; width:calc(var(--dh) * .17); height:calc(var(--dh) * .17); margin:0 calc(var(--dh) * .03) calc(var(--dh) * .07); border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff,#e9d5a1 45%,#a16207 80%); box-shadow:0 0 6px rgba(253,230,138,.9); }
+  .dia-num .dia-unit { font-size:calc(var(--dh) * .36); line-height:1; margin:0 0 calc(var(--dh) * .08) calc(var(--dh) * .12); font-weight:900; color:#fde68a; text-shadow:0 2px 6px #000; }
+  .dia-shine { animation: diaShine 2.4s ease-in-out infinite; }
+  @keyframes diaShine { 0%,100% { filter:drop-shadow(0 4px 10px rgba(0,0,0,.75)) brightness(1); } 50% { filter:drop-shadow(0 0 16px rgba(255,255,255,.75)) brightness(1.18); } }
+  #lcdFrame.aya-bonus { box-shadow: 0 0 0 2px rgba(186,230,253,.95), 0 0 28px 8px rgba(125,211,252,.55), inset 0 0 34px rgba(186,230,253,.45) !important; border-color: rgba(186,230,253,.95) !important; }
+  #ayaAfterLayer { position:absolute; inset:0; z-index:8; pointer-events:none; opacity:0; transition:opacity 1.2s; mix-blend-mode:screen; background-position:center; background-size:cover; border-radius:inherit; }
+  #ayaAfterLayer.on { opacity:.34; }
+  .aya-result { background: linear-gradient(180deg, rgba(2,6,23,.80), rgba(2,6,23,.70) 40%, rgba(2,6,23,.92)), var(--aya-bg) center/cover no-repeat !important; border-color: rgba(186,230,253,.9) !important; box-shadow: 0 0 30px rgba(125,211,252,.35) !important; }
+  .aya-dust { position:absolute; bottom:-10px; border-radius:50%; background:radial-gradient(circle,#fff,rgba(186,230,253,.85) 45%,transparent 72%); animation: ayaRise linear infinite; pointer-events:none; }
+  @keyframes ayaRise { 0% { transform:translate(0,0); opacity:0; } 12% { opacity:.95; } 85% { opacity:.8; } 100% { transform:translate(var(--dx), -110dvh); opacity:0; } }
+  .lance-shard { position:absolute; left:0; top:0; background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(186,230,253,.55) 40%,rgba(255,255,255,.15)); box-shadow:0 0 8px rgba(255,255,255,.8); }
+  `;
+  document.head.appendChild(st);
+})();
+
+// ダイヤの数字（0〜9の画像）。読み込めていなければ null を返し、普通の文字のままにする
+const DiaNum = (() => {
+  let ready = false, p = null;
+  function preload() {
+    if (p) return p;
+    p = Promise.all([...Array(10)].map((_, i) => new Promise(r => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => r(true)); im.onerror = () => r(false); im.src = `dg_${i}.webp`; })))
+      .then(a => { ready = a.every(Boolean); return ready; });
+    return p;
+  }
+  function html(n, h = 'min(14vw,72px)', unit = '') {
+    if (!ready) return null;
+    const s = Number(n).toLocaleString();
+    return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s].map(c => c === ',' ? '<i class="dia-comma"></i>' : `<img src="dg_${c}.webp" alt="${c}" draggable="false">`).join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
+  }
+  return { preload, html, get ready() { return ready; } };
+})();
+setTimeout(() => { try { DiaNum.preload(); } catch (e) {} }, 4000);
+
+// 綾波ウェディングのあと：そのRUSHの残りは液晶にうっすら月・当たりの瞬間だけ赤く光る
+const AyaAfter = (() => {
+  let layer = null;
+  function set(on) {
+    if (!lcdFrame) return;
+    if (!layer) {
+      layer = document.createElement('div'); layer.id = 'ayaAfterLayer';
+      if (getComputedStyle(lcdFrame).position === 'static') lcdFrame.style.position = 'relative';
+      lcdFrame.appendChild(layer);
+    }
+    if (on && !layer.style.backgroundImage) layer.style.backgroundImage = 'url(aya_ep4.webp)';
+    layer.classList.toggle('on', !!on);
+  }
+  function hitFlash() {
+    const f = document.createElement('div');
+    f.style.cssText = 'position:fixed;inset:0;z-index:1200;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(255,40,60,.55),rgba(160,0,20,.35) 55%,transparent 80%);mix-blend-mode:screen;';
+    document.body.appendChild(f);
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => f.remove(), 560);
+  }
+  return { set, hitFlash };
+})();
+
+// ★ロンギヌスの槍：通常画面に戻ったように見せた約2秒後、槍が液晶に突き刺さる（その後カヲルくんへ）
+//   終わったら画面は真っ黒のまま。返り値の release() で黒幕を外す
+async function playLonginusIntro(token) {
+  const lance = await new Promise(r => { const im = new Image(); let d = false; const fin = v => { if (!d) { d = true; r(v); } }; setTimeout(() => fin(null), 4000); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => fin('kw_lance.webp')); im.onerror = () => fin(null); im.src = 'kw_lance.webp'; });
+  await wait(2000, token);                                     // 通常画面（BGMもふつう）
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:2050;pointer-events:auto;overflow:hidden;';
+  document.body.appendChild(wrap);
+  const release = () => { try { wrap.remove(); } catch (e) {} };
+  try {
+    const W = window.innerWidth, H = window.innerHeight;
+    const r = (lcdFrame && lcdFrame.getBoundingClientRect()) || { left: 0, top: 0, width: W, height: H * .5 };
+    const ix = r.left + r.width / 2, iy = r.top + r.height * .52;      // 刺さる場所：液晶の真ん中
+    const cab = document.getElementById('cabinetShell') || lcdFrame;
+
+    // ── 予兆：止まる・BGMが切れる・赤いノイズ・地鳴り
+    try { BgmEngine.cut(); StudioAudio.playPuchun(); } catch (e) {}
+    const noise = spDiv(wrap, 'position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,30,.22) 0 2px,transparent 2px 5px);mix-blend-mode:screen;');
+    const dark = spDiv(wrap, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(60,0,0,.15),rgba(0,0,0,.65));opacity:0;');
+    dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: 'forwards' });
+    noise.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: .1 }, { opacity: .7 }, { opacity: 0 }, { opacity: .8 }, { opacity: .35 }], { duration: 1300, fill: 'forwards' });
+    noise.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(10px)' }], { duration: 120, iterations: 12 });
+    try { StudioAudio.playWhaleSiren(); } catch (e) {}
+    if (cab) cab.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-1px,1px)' }, { transform: 'translate(1px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 90, iterations: 14 });
+    await wait(1400, token);
+
+    // ── 飛来：画面の奥（右上）から槍の先を下に向けてゆっくり迫り、最後だけ一気に
+    const LW = Math.min(W * .16, 90), LH = LW * 764 / 84;
+    const ang = 205;                                           // 先が左下を向く
+    const lp = spDiv(wrap, `position:absolute;left:${ix}px;top:${iy}px;width:${LW}px;height:${LH}px;transform-origin:50% 0;z-index:5;`);
+    lp.innerHTML = lance ? `<img src="${lance}" alt="" style="width:100%;height:100%;display:block;filter:drop-shadow(0 0 10px rgba(255,30,30,.85));">` : `<div style="width:30%;height:100%;margin:0 auto;background:linear-gradient(#ff3344,#7f0010)"></div>`;
+    // 先端(画像の上端)が刺さる点に来るように：原点を先端にして回転
+    const far = `translate(-50%,0) translate(${W * .55}px,${-H * .55}px) rotate(${ang}deg) scale(.18)`;
+    const mid = `translate(-50%,0) translate(${W * .22}px,${-H * .22}px) rotate(${ang}deg) scale(.55)`;
+    const hit = `translate(-50%,0) translate(0px,0px) rotate(${ang}deg) scale(1)`;
+    lp.style.transform = far; lp.style.opacity = '0';
+    lp.animate([{ transform: far, opacity: 0, filter: 'blur(3px)' }, { transform: mid, opacity: 1, filter: 'blur(1px)' }], { duration: 1300, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+    await wait(1300, token);
+    try { StudioAudio.playKyuin(); } catch (e) {}
+    lp.animate([{ transform: mid, opacity: 1, filter: 'blur(1px)' }, { transform: hit, opacity: 1, filter: 'blur(0)' }], { duration: 170, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' });
+    await wait(170, token);
+
+    // ── 刺さる瞬間
+    try { StudioAudio.playSlash(); StudioAudio.playCrackNoise(); StudioAudio.playOchiburu(false); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate([80, 40, 260, 60, 120]); } catch (e) {}
+    const flash = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:20;');
+    flash.animate([{ opacity: 1, background: '#fff' }, { opacity: .85, background: '#ff1030', offset: .25 }, { opacity: 0, background: '#600010' }], { duration: 700, easing: 'ease-out', fill: 'forwards' });
+    // 赤い光の柱
+    const pillar = spDiv(wrap, `position:absolute;left:${ix}px;top:0;bottom:0;width:${Math.min(W * .34, 220)}px;transform:translateX(-50%) scaleX(.1);z-index:3;mix-blend-mode:screen;background:linear-gradient(90deg,transparent,rgba(255,20,40,.55) 30%,rgba(255,235,235,.95) 50%,rgba(255,20,40,.55) 70%,transparent);filter:blur(4px);`);
+    pillar.animate([{ transform: 'translateX(-50%) scaleX(.05)', opacity: 0 }, { transform: 'translateX(-50%) scaleX(1.2)', opacity: 1, offset: .12 }, { transform: 'translateX(-50%) scaleX(.8)', opacity: .85, offset: .5 }, { transform: 'translateX(-50%) scaleX(.15)', opacity: 0 }], { duration: 2300, easing: 'ease-out', fill: 'forwards' });
+    // 衝撃波の輪（3重）
+    for (let i = 0; i < 3; i++) {
+      const ring = spDiv(wrap, `position:absolute;left:${ix}px;top:${iy}px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:${6 - i}px solid rgba(255,${40 + i * 60},${50 + i * 40},.95);box-shadow:0 0 18px rgba(255,30,40,.9),inset 0 0 12px rgba(255,80,80,.8);z-index:4;`);
+      ring.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: `scale(${(Math.max(W, H) / 20) * (1 - i * .12)})`, opacity: 0 }], { duration: 1000 + i * 220, delay: i * 140, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
+    }
+    // ガラスのひび
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.style.cssText = 'position:absolute;inset:0;z-index:2;filter:drop-shadow(0 0 3px rgba(255,255,255,.9));';
+    const R = Math.max(W, H);
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2 + Math.random() * .3; let x = ix, y = iy, d = 'M' + x + ' ' + y;
+      const len = R * (.35 + Math.random() * .5); let a = a0;
+      for (let s = 0; s < 7; s++) { a += (Math.random() - .5) * .5; x += Math.cos(a) * len / 7; y += Math.sin(a) * len / 7; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+      const pth = document.createElementNS(svgNS, 'path'); pth.setAttribute('d', d); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', 'rgba(255,255,255,.9)'); pth.setAttribute('stroke-width', (2.4 - Math.random()).toFixed(1));
+      pth.setAttribute('stroke-dasharray', '4000'); pth.setAttribute('stroke-dashoffset', '4000');
+      svg.appendChild(pth);
+      pth.animate([{ strokeDashoffset: 4000 }, { strokeDashoffset: 0 }], { duration: 380, delay: Math.random() * 120, easing: 'ease-out', fill: 'forwards' });
+    }
+    for (let k = 1; k <= 3; k++) {     // 同心円状のひび
+      const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('cx', ix); c.setAttribute('cy', iy); c.setAttribute('r', 28 * k * k); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'rgba(255,255,255,.55)'); c.setAttribute('stroke-width', '1.4'); c.setAttribute('stroke-dasharray', '18 10 6 14');
+      svg.appendChild(c);
+    }
+    wrap.appendChild(svg);
+    // 破片
+    for (let i = 0; i < 22; i++) {
+      const sz = 10 + Math.random() * 34, a = Math.random() * Math.PI * 2, dist = R * (.3 + Math.random() * .6);
+      const sh = spDiv(wrap, `width:${sz}px;height:${sz * (.6 + Math.random())}px;z-index:6;clip-path:polygon(${Math.random() * 40}% 0,100% ${Math.random() * 50}%,${50 + Math.random() * 50}% 100%,0 ${50 + Math.random() * 50}%);`, 'lance-shard');
+      sh.animate([{ transform: `translate(${ix}px,${iy}px) rotate(0deg)`, opacity: 1 }, { transform: `translate(${ix + Math.cos(a) * dist}px,${iy + Math.sin(a) * dist + 120}px) rotate(${(Math.random() - .5) * 900}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.1,.6,.4,1)', fill: 'forwards' });
+    }
+    // 槍がめり込む反動＋画面の大きな揺れ
+    lp.animate([{ transform: hit }, { transform: `translate(-50%,0) rotate(${ang}deg) translateY(-14px) scale(1)` }, { transform: hit }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+    const shk = [[0, 0], [-16, 10], [14, -12], [-12, -8], [10, 12], [-7, 5], [6, -4], [-3, 2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px,${y}px)` }));
+    if (cab) cab.animate(shk, { duration: 650, easing: 'linear' });
+    wrap.animate(shk, { duration: 650, easing: 'linear' });
+    dark.animate([{ opacity: 1 }, { opacity: 1, background: 'radial-gradient(ellipse at 50% 50%,rgba(120,0,10,.25),rgba(0,0,0,.8))' }], { duration: 600, fill: 'forwards' });
+    noise.getAnimations().forEach(a => a.cancel()); noise.style.opacity = '0';
+    await wait(1000, token);
+
+    // ── 余韻：無音で約2秒。槍がゆっくり赤く脈打つ
+    const img = lp.firstChild;
+    if (img && img.animate) img.animate([{ filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }, { filter: 'drop-shadow(0 0 26px rgba(255,20,20,1)) brightness(1.35)' }, { filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
+    const glow = spDiv(wrap, `position:absolute;left:${ix}px;top:${iy}px;width:${Math.min(W, 420)}px;height:${Math.min(W, 420)}px;transform:translate(-50%,-50%);border-radius:50%;z-index:1;background:radial-gradient(circle,rgba(255,30,40,.45),transparent 65%);`);
+    glow.animate([{ opacity: .4 }, { opacity: 1 }, { opacity: .4 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
+    await wait(2100, token);
+
+    // ── 暗転（黒のまま返す）
+    const blk = spDiv(wrap, 'position:absolute;inset:0;background:#000;z-index:30;opacity:0;');
+    blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+    await wait(950, token);
+    [...wrap.children].forEach(c => { if (c !== blk) c.remove(); });
+    return release;
+  } catch (e) { release(); throw e; }
 }
