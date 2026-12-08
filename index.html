@@ -7,7 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1a0905">
-  <title>e Re:ゼロ 鬼がかり2 v7.1</title>
+  <title>リゼロ鬼がかり2 シミュレーター</title>
+  <meta name="description" content="e Re:ゼロから始める異世界生活 鬼がかり2 のパチンコシミュレーター。RUSH・6000・ウェディング・プレミア演出、みんなのランキングつき。">
+  <meta property="og:title" content="リゼロ鬼がかり2 シミュレーター">
+  <meta property="og:description" content="鬼がかりRUSH・6000・ウェディング・プレミア演出を、ブラウザで遊べるシミュレーター。みんなのランキングつき。">
+  <meta property="og:type" content="website">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@600;800&display=swap');
@@ -407,7 +411,6 @@
     #softSparkleCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1005; pointer-events: none; opacity: 0; transition: opacity 0.9s ease-in-out; }
     #softSparkleCanvas.sparkle-on { opacity: 1; }
     @keyframes slowGentleFadeIn { 0% { opacity: 0; transform: scale(0.96); filter: brightness(0.45); } 45% { opacity: 0.48; transform: scale(0.99); filter: brightness(0.88); } 100% { opacity: 1; transform: scale(1.03); filter: brightness(1.08); } }
-    .cutin-gentle-fade { animation: slowGentleFadeIn 2.35s cubic-bezier(0.37, 0, 0.63, 1) forwards; }
     @keyframes mysticAuroraSpin { 0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } 50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.12); } 100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); } }
     .mystic-prism-rays { position: absolute; top: 50%; left: 50%; width: 180vmax; height: 180vmax; pointer-events: none; opacity: 0; transition: opacity 1.15s ease-in-out; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.40) 0%, rgba(254,240,138,0.24) 20%, rgba(244,114,182,0.18) 38%, rgba(125,211,252,0.18) 58%, transparent 74%), repeating-conic-gradient(from 0deg, rgba(255,255,255,0.22) 0deg 8deg, rgba(254,240,138,0.26) 8deg 18deg, rgba(244,114,182,0.22) 18deg 28deg, rgba(125,211,252,0.26) 28deg 38deg, rgba(192,132,252,0.24) 38deg 48deg, rgba(110,231,183,0.20) 48deg 58deg, transparent 58deg 68deg); animation: mysticAuroraSpin 16s linear infinite; }
     .mystic-prism-rays.rays-on { opacity: 1; }
@@ -444,7 +447,6 @@
     .mode-despair-bg { background: radial-gradient(circle at 50% 40%, #0f172a 0%, #060914 60%, #020308 100%) !important; }
     @keyframes redBareFlash { 0% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); } 14% { box-shadow: inset 0 0 110px 36px rgba(239,68,68,0.98); } 60% { box-shadow: inset 0 0 44px 12px rgba(220,38,38,0.65); } 100% { box-shadow: inset 0 0 18px 4px rgba(185,28,28,0.35); } }
     .fx-redbare { animation: redBareFlash 0.9s ease-out forwards; }
-    @keyframes rainbowGlow { 0% { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); } 33% { box-shadow: inset 0 0 56px 14px rgba(125,211,252,0.75); } 66% { box-shadow: inset 0 0 56px 14px rgba(244,114,182,0.75); } 100% { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); } }
     /* 縁の発光：box-shadow自体を毎フレーム描き直さず、疑似要素を色相/不透明度だけで動かす（軽量化） */
     /* 最後のシ者：リザルトの「通常時へ戻る」ボタンの輪郭だけが虹色に光る */
     #btnCloseResult.kaworu-rainbow { border: 3px solid transparent !important; background-image: linear-gradient(90deg,#e11d48,#d97706,#eab308), linear-gradient(100deg,#f472b6,#fde68a,#4ade80,#38bdf8,#a78bfa,#f472b6,#fde68a); background-origin: border-box; background-clip: padding-box, border-box; background-size: 100% 100%, 300% 100%; animation: kwRainbow 2.4s linear infinite; box-shadow: 0 0 14px rgba(196,181,253,.7); }
@@ -452,7 +454,6 @@
     #lcdFrame.fx-rainbow::after, #lcdFrame.fx-gold::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 6; }
     #lcdFrame.fx-rainbow::after { box-shadow: inset 0 0 56px 14px rgba(254,240,138,0.75); will-change: filter; animation: rainbowGlowC 1.05s linear infinite; }
     @keyframes rainbowGlowC { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
-    @keyframes goldFlash { 0%, 100% { box-shadow: inset 0 0 28px 6px rgba(250,204,21,0.42); } 50% { box-shadow: inset 0 0 68px 18px rgba(254,240,138,0.85); } }
     #lcdFrame.fx-gold::before { box-shadow: inset 0 0 68px 18px rgba(254,240,138,0.85); will-change: opacity; animation: goldFlashC 0.8s ease-in-out infinite; }
     @keyframes goldFlashC { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
     @keyframes glitchJitter { 0% { transform: translate(0, 0) skew(0deg); } 25% { transform: translate(-5px, 2px) skew(-4deg); } 50% { transform: translate(5px, -2px) skew(5deg); } 75% { transform: translate(-4px, -2px) skew(-3deg); } 100% { transform: translate(0, 0) skew(0deg); } }
@@ -565,7 +566,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v9.29</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v10.00</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -629,6 +630,39 @@
           <button data-fx="t50" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
           <button data-fx="t80" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
           <button data-fx="t99" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🆕 v10.00 本家RUSH演出（タップで開く）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="n_atk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブルATTACK（超プレミア）</button>
+          <button data-fx="n_batk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 落ちブルATTACK</button>
+          <button data-fx="n_ochi" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">突発の落ちブル→6000</button>
+          <button data-fx="n_aru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（当たり）</button>
+          <button data-fx="n_arur" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（レムの顔）</button>
+          <button data-fx="n_arus" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">アルヒューマ（刺さって終わり）</button>
+          <button data-fx="n_aruf" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">アルヒューマ（溶ける）</button>
+          <button data-fx="n_cm0" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-orange-300/70 text-orange-100 active:scale-95">銅鬼（ハズレ）</button>
+          <button data-fx="n_cm1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">銀鬼（当たり）</button>
+          <button data-fx="n_cmg" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">金鬼3連続（3回転）</button>
+          <button data-fx="n_cmg6" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">金鬼→6000鬼（3回転）</button>
+          <button data-fx="n_cmgase" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">金鬼2回で途切れる</button>
+          <button data-fx="n_cm6" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">6000鬼（単発）</button>
+          <button data-fx="n_gen" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">言質とりました（プレミア）</button>
+          <button data-fx="n_swarm" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">6000群（プレミア）</button>
+          <button data-fx="n_akirame" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">諦め注意（ラスト3回転）</button>
+          <button data-fx="n_cd1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">カウント1で割れる</button>
+          <button data-fx="n_cdsmall" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント文字小（6000）</button>
+          <button data-fx="n_cd36" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント3→4→5→6</button>
+          <button data-fx="n_blinksp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">特殊点滅保留（6000）</button>
+          <button data-fx="n_restart" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">Re:Start→6000（回る）</button>
+          <button data-fx="n_rempuru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レムぷる</button>
+          <button data-fx="n_remsp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 特殊点滅</button>
+          <button data-fx="n_remsil" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 無音点灯</button>
+          <button data-fx="n_furu" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳「震える」保留</button>
+          <button data-fx="n_vibe" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 隠し先バイブ</button>
+          <button data-fx="n_select" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">RUSHセレクト画面</button>
+          <button data-fx="n_upd" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">更新情報</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
@@ -762,6 +796,7 @@
         <div class="mt-2.5 pt-2.5 border-t border-emerald-900/50 space-y-2">
           <p class="text-[10px] leading-relaxed text-emerald-100/80">演出確認用の別枠です。テスト中の出玉・履歴・差玉グラフ・ランキングには<strong>一切記録されず</strong>、終了すると開始前の状態にそのまま戻ります（開始できるのは通常時の待機中のみ）。</p>
           <div id="testModeState" class="text-[10px] font-black text-emerald-200">⚪ 通常：実戦データを記録しています</div>
+          <button id="btnUpdInfo" class="w-full mb-2 py-2.5 rounded-xl text-[11px] font-black bg-slate-900 border border-amber-400/70 text-amber-200 active:scale-95 transition">📢 更新情報</button>
           <button id="btnToggleTestMode" class="w-full py-2.5 rounded-xl text-[11px] font-black bg-slate-900 border border-emerald-500/70 text-emerald-300 active:scale-95 transition">🧪 テストモードに入る</button>
           <div class="rounded-xl bg-black/50 border border-sky-800/60 p-2 space-y-1.5">
             <div class="text-[11px] font-black text-sky-300">📤 分析用データの書き出し（AIに送って分析）</div>
@@ -1176,8 +1211,8 @@
   </script>
   <script src="sound.js?v=71"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=111"></script>
-  <script src="records.js?v=108"></script>
-  <script src="game.js?v=119"></script>
+  <script src="effects.js?v=113"></script>
+  <script src="records.js?v=109"></script>
+  <script src="game.js?v=121"></script>
 </body>
 </html>
