@@ -787,13 +787,13 @@ async function resolveNormalReach() {
     // 図柄は見せない：予告画面のまま一拍おいて、ロゴ役物が中央まで落下して当りを知らせる
     await wait(650, tok);
     // 着地の瞬間に虹色背景が同時に開き、一瞬だけ時間が止まる
-    await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 650, withSound: false, skipBurst: true,
+    await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
       onImpact: () => {
         // 鬼がかってますねの締めと同じ：落下音＋衝撃音＋当たり音
         StudioAudio.playOchiburu(false);
         setTimeout(() => StudioAudio.playSlash(), 45);
         setTimeout(() => StudioAudio.play1500Jackpot(false), 170);
-        fireRainbowBurst('大当り!!', { withBackNiziiro: true });
+        setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110);     // ★v12 着地の瞬間に処理が重ならないよう少しずらす
       }, token: tok });
 
     setActiveScene('bonus');
@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1620,15 +1620,17 @@ async function playOniHitYokoku({ is6000, tok }) {
   if (!pick) return { note: '' };
   if (pick === 'aru' || pick === 'aru_r') {
     const refl = pick === 'aru_r' || (!forced && Math.random() < 0.2);
-    const n = await playAruhyuma({ isHit: true, phase2: true, reflect: refl, token: tok });
+    const n = await playAruhyuma({ isHit: true, phase2: true, reflect: refl, onBreak: () => { if (window.__preAlign) window.__preAlign(); }, token: tok });
     if (refl && n.includes('レム')) pmNote('aru_r');
     return { note: n, confirm: true };
   }
-  if (pick === 'gen') { pmNote('gen'); return { note: await playGensituYokoku(tok), confirm: true }; }
-  if (pick === 'swarm') { pmNote('swarm'); return { note: await play6000Swarm(tok), reveal6000: true, confirm: true }; }
+  if (pick === 'gen') { pmNote('gen'); if (window.__preAlign) window.__preAlign(); return { note: await playGensituYokoku(tok), confirm: true }; }
+  if (pick === 'swarm') { pmNote('swarm'); if (window.__preAlign) window.__preAlign(7); return { note: await play6000Swarm(tok), reveal6000: true, confirm: true }; }
   return { note: '' };
 }
 
+// ★v12 演出が明けた時に図柄が揃っているように（鬼がかりRUSHのリール）
+function alignAfterFx(d) { if (state.rushMode !== 'onigakari') return; try { setOniReels(d, d, d, { spinning: false, hitLock: true }); if (d === 0 || d === 7) setPremiaFrame(true); } catch (e) {} }
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null } = {}) {
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
@@ -1669,7 +1671,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         if (prem === 'rainrem') await playRainbowRemPremium(tok);
         else if (prem === 'push') await playPushPremium(tok);
         else await playHikkomePremium(tok);
-        award6000AndContinue(); return;
+        alignAfterFx(7); award6000AndContinue(); return;
       }
     }
     // ★落ちブルATTACK（超プレミア）：6000の0.5%（全モード）。タイトル→長押し→落ちブル→拍手→6000
@@ -1693,7 +1695,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         if (forcedSurprise) kind = forcedSurprise.replace('_roll', '');
         if (kind === 'oniRem') {
           state.rushIwakanNotes.push('鬼レム接近'); state.pendingRushHit = null;
-          await playOniRemApproach6000(tok); award6000AndContinue(); return;
+          await playOniRemApproach6000(tok); alignAfterFx(7); award6000AndContinue(); return;
         }
         if (kind === 'ochi') {
           state.rushIwakanNotes.push('突発落ちブル警報'); state.pendingRushHit = null;
@@ -1714,7 +1716,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         }
         if (kind === 'freeze') {
           state.rushIwakanNotes.push('液晶暗転フリーズ'); state.pendingRushHit = null;
-          await runSudden3sFreeze6000(tok); award6000AndContinue(); return;
+          await runSudden3sFreeze6000(tok); alignAfterFx(7); award6000AndContinue(); return;
         }
         state.rushIwakanNotes.push('出玉カウントアップ突破'); state.pendingRushHit = null;
         await runCountUpBreak6000({ rushMode: state.rushMode, iwakanAnswer: '', token: tok });
@@ -1751,6 +1753,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       const sakiRainbow = fromRemSakibare && remPat && REM6_PATS.includes(remPat);     // レムの先バレ点灯が6000用（虹など）なら、そのまま6000
       plan = pick6000Plan({ allowDirect: !fromRemSakibare || sakiRainbow });
       if (sakiRainbow && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };
+      if ((cmHit || pTrust) && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };     // ★v12 鬼図柄・6000濃厚の信頼度のあとは、300や1500を挟まずそのまま6000
     }
 
     // ★v10 言質とりました・6000群は全モードで出る（鬼がかりは playOniHitYokoku の中で抽選）。出たら当たり確定なので、モードの演出は挟まない
@@ -1780,12 +1783,17 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       if (bRes.triggeredOchiburu) alarmAlreadyPlaying = true;
     } else {
       // ★本家の予告（当たり時）：鬼チャンス目／アルヒューマ／言質とりました／6000群
+      // ★v12 確定系の予告は、明けた時にはもう図柄が揃っているように（予告の中で揃える）
+      const preDig = is6000 ? (plan ? plan.dig : 7) : pickRushRuleDigit(bonusType, true);
+      window.__preAligned = null;
+      window.__preAlign = (d) => { const g = d == null ? preDig : d; window.__preAlign = null; window.__preAligned = g; try { setOniReels(g, g, g, { spinning: false, hitLock: true }); if (g === 0 || g === 7) setPremiaFrame(true); } catch (e) {} };
       const nt = await playOniHitYokoku({ is6000, tok });
+      window.__preAlign = null;
       if (nt.note) { if (!currentIwakan) currentIwakan = nt.note; state.rushIwakanNotes.push(nt.note); }
       if (nt.reveal6000 && plan && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };   // 6000濃厚の予告を見せたら、1500や300の画面は挟まない
       if (nt.confirm) {
         // 当たり確定の演出のあと：次の演出にはつながず、揃った図柄を出すだけ（鬼図柄はそれ自体が揃った図柄。6000濃厚ならそのまま6000のV）
-        if (!nt.oniAligned && !(is6000 && plan.kind === 'direct')) alignedDig = await playOniTotsuAtariPause({ is6000, bonusType, fixedDig: (is6000 && plan) ? plan.dig : null, hadNotice: true, token: tok });
+        if (!nt.oniAligned && !(is6000 && plan.kind === 'direct')) alignedDig = await playOniTotsuAtariPause({ is6000, bonusType, fixedDig: window.__preAligned != null ? window.__preAligned : (is6000 && plan) ? plan.dig : null, hadNotice: true, quick: window.__preAligned != null, token: tok });
       } else {
       const fHold = (TestMode.active && DevForce.hold) ? DevForce.hold : null; DevForce.hold = null;
       if (!fHold && is6000 && plan.kind === 'direct' && Math.random() < 0.28) { updateReserveSlots('NORMAL', 'BLINK_RED', 0); await wait(420, tok); }
@@ -2359,7 +2367,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v11', date: '2026/12/08 21:40', items: ['鬼図柄をパワーアップ（突発・大きく）', '裏ボタン（OK）の使い道を追加', 'オートのテンポを改善', '称号を追加', 'パソコンのキー操作に対応'] },
+  { v: 'v12', date: '2026/12/09 22:00', items: ['ウェディングの演出を強化', '一部のプレミア演出を強化', '当たり演出の流れを自然に', '振動のON/OFFを設定に追加', '最後の画面などを軽く'] },
 ];
 function showUpdateInfo(onClose) {
   const old = document.getElementById('updInfo'); if (old) old.remove();
@@ -3221,7 +3229,18 @@ window.addEventListener('resize', () => {
       .wed-final-rb { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .9s ease; padding: 4px; border-radius: 18px; background: linear-gradient(125deg, #fffbeb, #fef08a, #f472b6, #c084fc, #7dd3fc, #6ee7b7, #facc15, #fffbeb); background-size: 300% 300%; animation: wedRainbowBorderFlow 2.2s linear infinite; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
       .wed-final-glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .9s ease; border-radius: 18px; box-shadow: 0 0 28px rgba(254,240,138,0.85), 0 0 60px rgba(244,114,182,0.55), 0 0 90px rgba(125,211,252,0.45); }
       #wedStage.final .wed-final-rb, #wedStage.final .wed-final-glow { opacity: 1; }
+      #wedStage.final .wed-final-rb { animation: none; }     /* ★v12 軽量化：虹のふちは動かさない */
       .wed-sweep { position: absolute; inset: 0; z-index: 12; pointer-events: none; background: linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%); background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: screen; animation: wedSweep 1.6s ease-in-out .5s 1 forwards; }
+      #wedStage.pt-glitch #wedHole { animation: ptGlitch .22s steps(2) infinite; }
+      @keyframes ptGlitch { 0% { filter: hue-rotate(70deg) saturate(1.6) contrast(1.2); transform: translate(3px,-2px); } 50% { filter: hue-rotate(-30deg) saturate(2) contrast(1.4); transform: translate(-4px,2px); } 100% { filter: hue-rotate(90deg) saturate(1.4); transform: translate(2px,1px); } }
+      #wedStage.pt-shake #wedHole { animation: ptShake .12s linear infinite; }
+      @keyframes ptShake { 0% { transform: translate(0,0); } 25% { transform: translate(-6px,4px); } 50% { transform: translate(5px,-5px); } 75% { transform: translate(-4px,-3px); } 100% { transform: translate(0,0); } }
+      .pt-noise { position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen; opacity:.5; background: repeating-linear-gradient(0deg, rgba(163,230,53,.25) 0 2px, transparent 2px 5px); animation: ptNoise .18s steps(3) infinite; }
+      @keyframes ptNoise { 0% { background-position:0 0; } 100% { background-position:0 15px; } }
+      .pt-strobe { position:absolute; inset:0; pointer-events:none; background:#fff; animation: ptStrobe .5s steps(1) infinite; }
+      @keyframes ptStrobe { 0%,100% { opacity:0; } 40% { opacity:.35; } 60% { opacity:0; } }
+      .pt-line { animation: ptLine .1s linear infinite; }
+      @keyframes ptLine { 0% { transform: translate(0,0) rotate(-1deg); } 50% { transform: translate(3px,-2px) rotate(1deg); } 100% { transform: translate(-2px,1px) rotate(-.5deg); } }
       @keyframes wedSweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
       .aya-main { position: absolute; left: 50%; top: 40%; width: 118%; max-width: none !important; transform: translate(-50%,-50%); animation: ayaPull 9s cubic-bezier(.2,.6,.2,1) forwards; }
       @keyframes ayaPull { from { transform: translate(-50%,-50%) scale(1.18); filter: brightness(1.4); } to { transform: translate(-50%,-50%) scale(1); filter: brightness(1); } }
@@ -3353,18 +3372,82 @@ window.addEventListener('resize', () => {
     const bride = vi === 0 ? 'blue' : V.k;
     const tryEither = (a, b) => tryImg(a, 6000).then(v => v || tryImg(b, 6000));
     const ayaP = vi === 4 ? Promise.all(AYA_FILES.map(f => tryImg(f, 8000))) : Promise.resolve([]);
+    // ★v12 色ごとの素材：赤＝ラム、紫＝エミリアの1枚目（ボタンにも使う）／脳震え＝乗っ取りの6枚
+    const vk = WED_VARIANTS[vi] && WED_VARIANTS[vi].k;
+    const openP = (vk === 'red' || vk === 'purple') ? tryImg(`wd_open_${vk}.webp`, 8000).then(v => { if (v) WED_IMG_OK[`wd_open_${vk}.webp`] = v; return v; }) : Promise.resolve(null);
+    const ptP = vk === 'pete' ? Promise.all(PT_FILES.map(f => tryImg(f, 8000))) : Promise.resolve([]);
     const p = Promise.all([tryEither(`wd_bride_${bride}.webp`, `wed_bride_${bride}.jpg`), Promise.resolve(null), vi === 4 ? tryEither('aya_ep4.webp', 'ayanami_moon.jpg') : Promise.resolve(null), ayaP])
       .then(async ([b, bt, mo, aya]) => {
+        const [op, pt] = await Promise.all([openP, ptP]);
         // ★v10.01 軽量化：ウェディングで使う画像は先に全部「ぼかし背景」を作り、絵も先にデコードしておく（切り替えの瞬間に重い処理をしない）
         const more = [Assets.getWedding('bg1'), Assets.getWedding('stairs'), Assets.getWedding('arch'), Assets.getWedding('onigakari'), directWedBtn, b].concat(SCENE_FILES.map((c, i) => loadedScenes[i]));
-        const all = [b, bt, mo].concat(vi === 4 ? aya : more).filter(x => typeof x === 'string' && x);
+        const all = [b, bt, mo, op].concat(vi === 4 ? aya : more).concat(pt || []).filter(x => typeof x === 'string' && x);
         try { await Promise.race([Promise.all(all.map(x => SpBlur.make(x))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
         try { await Promise.race([Promise.all(all.filter(x => !/^data:/.test(x)).map(x => { const im = new Image(); im.src = x; return im.decode ? im.decode().catch(() => {}) : null; })), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-        return { b, bt, mo, aya };
+        return { b, bt, mo, aya, op, pt };
       });
     return (window.__wedPrep = { vi, p });
   };
   // ★綾波ウェディングのエピソード画像（後ろ姿・見上げる・影の顔・横顔とエヴァ・月・笑顔2枚）
+  // ★v12 ボタンの押し方：tap＝1回／twice＝2回（1回目はかわされる）／hold＝長押し1.6秒（氷が溶ける）／mash＝連打でゲージ満タン
+  function waitWedPress(mode, token) {
+    return new Promise((resolve, reject) => {
+      const hs = document.getElementById('weddingTapHotspot'), hint = document.getElementById('wedPressHint');
+      let fin = false, n = 0, gauge = 0, holdT0 = 0, raf = 0, decay = 0;
+      const done = () => { if (fin) return; fin = true; uniBotanTapResolver = null; cancelAnimationFrame(raf); clearInterval(decay); if (token !== seqToken) reject('CANCELLED'); else resolve(); };
+      const shellOf = () => hs && hs.closest('.wed-rainbow-shell');
+      const press = () => {
+        if (fin) return;
+        if (token !== seqToken) return done();
+        if (mode === 'tap') return done();
+        uniBotanTapResolver = press;     // Spaceで押した時は受け口が外れるので、つけ直す
+        if (mode === 'twice') {
+          n++;
+          if (n === 1) {
+            const sh = shellOf(); if (sh) sh.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-14%) rotate(-3deg)' }, { transform: 'translateX(8%) rotate(2deg)' }, { transform: 'translateX(0)' }], { duration: 520, easing: 'ease-out' });
+            if (hint) { hint.textContent = '……まだよ'; hint.style.color = '#fbcfe8'; hint.style.borderColor = '#f472b6'; }
+            try { WeddingAudio.playBell(1.6); } catch (e) {}
+            return;
+          }
+          return done();
+        }
+        if (mode === 'mash') {
+          gauge = Math.min(100, gauge + 12); const bar = document.getElementById('wedMashBar'); if (bar) bar.style.width = gauge + '%';
+          const sh = shellOf(); if (sh) sh.animate([{ transform: 'scale(1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 120 });
+          try { if (gauge % 24 === 0) StudioAudio.playCrackNoise(); } catch (e) {}
+          if (gauge >= 100) done();
+        }
+      };
+      if (mode === 'mash') decay = setInterval(() => { if (gauge > 0 && gauge < 100) { gauge = Math.max(0, gauge - 3); const bar = document.getElementById('wedMashBar'); if (bar) bar.style.width = gauge + '%'; } }, 160);
+      if (mode === 'hold') {
+        const HOLD = 1600; const frost = document.getElementById('wedFrost');
+        if (frost) frost.style.opacity = '1';
+        const tick = () => {
+          if (fin) return;
+          const k = holdT0 ? Math.min(1, (performance.now() - holdT0) / HOLD) : 0;
+          if (frost) frost.style.opacity = String(1 - k);
+          if (k >= 1) { done(); return; }
+          raf = requestAnimationFrame(tick);
+        };
+        const down = (e) => { if (e) e.preventDefault(); if (!holdT0) { holdT0 = performance.now(); try { StudioAudio.playCrackNoise(); } catch (er) {} } };
+        const up = () => { if (!fin) holdT0 = 0; };
+        if (hs) { hs.addEventListener('pointerdown', down); hs.addEventListener('pointerup', up); hs.addEventListener('pointerleave', up); hs.addEventListener('pointercancel', up); hs.addEventListener('contextmenu', e => e.preventDefault()); }
+        const kd = (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } };
+        const ku = (e) => { if (e.code === 'Space') up(); };
+        window.addEventListener('keydown', kd, true); window.addEventListener('keyup', ku, true);
+        const clean = () => { window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); };
+        const origDone = done;
+        raf = requestAnimationFrame(tick);
+        uniBotanTapResolver = () => {};     // 長押しは別に受ける（Spaceの1回押しでは成立しない）
+        const iv = setInterval(() => { if (fin) { clean(); clearInterval(iv); } }, 200);
+        return;
+      }
+      if (hs) hs.addEventListener('click', press);
+      uniBotanTapResolver = press;
+    });
+  }
+  const PT_FILES = ['wd_pt1.webp', 'wd_pt2.webp', 'wd_pt3.webp', 'wd_pt4.webp', 'wd_pt5.webp', 'wd_pt6.webp'];
+  const WED_IMG_OK = {};
   const AYA_FILES = ['aya_ep1.webp', 'aya_look.webp', 'aya_ep2.webp', 'aya_ep3.webp', 'aya_ep4.webp', 'aya_smile1.webp', 'aya_smile2.webp'];
   window.pickWedVariant = function () {
     let r = Math.random() * WED_VARIANTS.reduce((a, v) => a + v.w, 0);
@@ -3378,6 +3461,7 @@ window.addEventListener('resize', () => {
     const vi = prep.vi; window.lastWedVariant = vi;
     const V = WED_VARIANTS[vi];
     const got = await prep.p;
+    document.body.dataset.wed = '1';     // ★v12 ウェディング中はレールのRe:ゼロのロゴを隠す（重なり防止）
     const brideImg = got.b, botanImg = got.bt, moonPre = got.mo, AYA = got.aya || [];
     el.className = 'fixed inset-0 z-[1002] bg-black flex items-center justify-center overflow-hidden';
     el.innerHTML = `
@@ -3501,30 +3585,76 @@ window.addEventListener('resize', () => {
         try { WeddingAudio.playBell(1.0); } catch (e) {}
         { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1'; }
       } else {
+      // ★v12 脳震え：青のふり → 一瞬の割り込み → 色ずれとノイズ → 乗っ取り → 狂気の山場 → 発表
+      const peteHijack = async (PT) => {
+        const [P_STUN, P_HEAD, P_CHEEK, P_CRY, P_GRIN, P_EYE] = PT;
+        const st = document.getElementById('wedStage');
+        const img = (src, extra = '') => `<div class="relative w-full h-full overflow-hidden" style="background:#000">${SpBlur.get(src) ? `<div style="position:absolute;inset:-8%;background:#000 url(${SpBlur.get(src)}) center/cover no-repeat;opacity:.6"></div>` : ''}<img src="${src}" alt="" style="position:absolute;left:50%;top:46%;width:118%;max-width:none;transform:translate(-50%,-50%);object-fit:contain">${extra}</div>`;
+        const noise = '<div class="pt-noise"></div>';
+        // ③ 一瞬の割り込み（0.2秒）
+        if (P_STUN) { const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;z-index:40;background:#000;'; f.innerHTML = `<img src="${P_STUN}" alt="" style="width:100%;height:100%;object-fit:cover;filter:contrast(1.3)">`; flashHost.appendChild(f); await waitFreeze(200, token); f.remove(); }
+        await waitFreeze(900, token);
+        // ④ 乱れ始める：色ずれとノイズ → 頭を抱える → ほおに手
+        try { WeddingAudio.stopPad(.3); StudioAudio.playPuchun(); } catch (e) {}
+        if (st) st.classList.add('pt-glitch');
+        featherHost.style.opacity = '0';
+        if (P_HEAD) { crossfadeTo(img(P_HEAD, noise), { flash: true, strongFlash: false }); try { StudioAudio.playCrackNoise(); } catch (e) {} await waitFreeze(1500, token); }
+        if (P_CHEEK) { crossfadeTo(img(P_CHEEK, noise), { flash: false }); await waitFreeze(1300, token); }
+        // ⑤ 乗っ取り完了：ニヤリ＋「脳が……震えるぅ！」
+        if (st) { st.classList.remove('pt-glitch'); st.classList.add('pt-shake'); }
+        try { StudioAudio.playSlash(); } catch (e) {}
+        if (P_GRIN) crossfadeTo(img(P_GRIN), { flash: true, strongFlash: true });
+        topUiHost.innerHTML = `<div class="font-mincho font-black text-center pt-line" style="position:absolute;left:0;right:0;bottom:14%;font-size:min(10vw,54px);white-space:nowrap;color:#d9f99d;text-shadow:0 0 14px #65a30d,0 0 4px #000,0 3px 8px #000">脳が……震えるぅ！</div>`;
+        await waitFreeze(2400, token);
+        topUiHost.innerHTML = '';
+        // ⑥ 狂気の山場：泣き叫ぶ（心音と明滅）→ 目を指で広げる
+        if (P_CRY) { crossfadeTo(img(P_CRY, '<div class="pt-strobe"></div>'), { flash: true, strongFlash: true }); try { StudioAudio.playSoftHeartbeat(); setTimeout(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 260); } catch (e) {} await waitFreeze(1700, token); }
+        if (P_EYE) { crossfadeTo(img(P_EYE), { flash: false }); await waitFreeze(1500, token); }
+        if (st) st.classList.remove('pt-shake');
+        try { WeddingAudio.startHolyPad(); } catch (e) {}
+      };
       await waitFreeze(700, token);
       SoftSparkle.start(); WeddingAudio.startHolyPad(); await waitFreeze(950, token);
 
-      const bg1 = Assets.getWedding('bg1'), gensitu = Assets.getWedding('gensitu');
+      // ★v12 色ごとに展開を変える：赤＝ラムで始まる／紫＝エミリアで始まる／脳震え＝青のふりをして途中で乗っ取られる
+      const K = V.k, OPEN = K === 'red' ? 'wd_open_red.webp' : K === 'purple' ? 'wd_open_purple.webp' : null;
+      const bg1 = (OPEN && WED_IMG_OK[OPEN]) ? OPEN : Assets.getWedding('bg1'), gensitu = Assets.getWedding('gensitu');
+      const LINE = { red: ['特別に、祝ってあげるわ', '#fbcfe8', '#ec4899'], purple: ['来てくれて、ありがとう', '#ede9fe', '#a855f7'] }[K];
       WeddingAudio.playBell(1.0);
       setTimeout(() => { const st = document.getElementById('wedStage'); if (st) st.classList.add('gf-on'); }, 150);   // 金縁と金の背景はふわっと浮かび上がる
       crossfadeTo(bg1 ? buildSlideInnerHtml(bg1, { portrait: true, pan: 'zoomIn' }) : `<div class="w-full h-full overlay-wedding"></div>`, { flash: true, strongFlash: true });
       await waitFreeze(1350, token);
 
       fireSoftFlash(false);
-      topUiHost.innerHTML = gensitu
-        ? `<div class="logo-alive-wrap wed-gensitu-in px-3"><div class="logo-alive-halo"></div><img src="${gensitu}" class="logo-alive-img max-w-[90vw] sm:max-w-[540px] max-h-[38vh]" alt="言質、取りました"></div>`
-        : `<div class="font-mincho text-3xl sm:text-5xl font-black gold-grad-text wed-gensitu-in text-center px-4">言質、取りました<br>もう引っ込められませんよ？</div>`;
+      if (LINE && OPEN === bg1) {     // 赤・紫は専用の一言（綾波と同じ雰囲気の文字）
+        topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-3 wed-gensitu-in" style="position:absolute;left:0;right:0;bottom:16%;font-size:min(7vw,40px);letter-spacing:.06em;white-space:nowrap;color:${LINE[1]};text-shadow:0 0 16px ${LINE[2]},0 0 4px #000,0 3px 8px #000">${LINE[0]}</div>`;
+      } else {
+        topUiHost.innerHTML = gensitu
+          ? `<div class="logo-alive-wrap wed-gensitu-in px-3"><div class="logo-alive-halo"></div><img src="${gensitu}" class="logo-alive-img max-w-[90vw] sm:max-w-[540px] max-h-[38vh]" alt="言質、取りました"></div>`
+          : `<div class="font-mincho text-3xl sm:text-5xl font-black gold-grad-text wed-gensitu-in text-center px-4">言質、取りました<br>もう引っ込められませんよ？</div>`;
+      }
       await waitFreeze(3800, token);
 
       topUiHost.innerHTML = ''; featherHost.innerHTML = buildFeathersHtml(12); featherHost.style.opacity = '0.85';
-      for (let i = 0; i < SCENE_FILES.length; i++) {
+      featherHost.style.filter = K === 'red' ? 'sepia(1) saturate(5) hue-rotate(-40deg) brightness(1.1)' : K === 'purple' ? 'sepia(1) saturate(3) hue-rotate(220deg) brightness(1.15)' : '';
+      // 場面の順番：赤はラム、紫はエミリアで締める
+      let order = SCENE_FILES.map((c, i) => i);
+      const lastKey = K === 'red' ? 'ram' : K === 'purple' ? 'emi' : null;
+      if (lastKey) { const li = SCENE_FILES.findIndex(c => (c.name || '').includes(lastKey)); if (li >= 0) order = order.filter(i => i !== li).concat(li); }
+      const PT = K === 'pete' ? (got.pt || []) : [];
+      const HIJACK = K === 'pete' && PT.filter(Boolean).length >= 3;
+      let shown = 0;
+      for (const i of order) {
         const cfg = SCENE_FILES[i], src = loadedScenes[i] || null;     // 読み込めていない場面は飛ばす（待たない）
         if (!src) continue;
+        if (HIJACK && shown >= 2) break;     // 脳震え：2枚見せたところで乗っ取り
         if (cfg.bell) WeddingAudio.playBell(1.25);
         if (typeof cfg.harp === 'number') WeddingAudio.playHarpStep(cfg.harp);
-        crossfadeTo(buildSlideInnerHtml(src, { portrait: cfg.portrait, pan: cfg.pan }), { flash: true, strongFlash: i === 0 || i >= SCENE_FILES.length - 2 });
+        crossfadeTo(buildSlideInnerHtml(src, { portrait: cfg.portrait, pan: cfg.pan }), { flash: true, strongFlash: shown === 0 || i === order[order.length - 1] });
+        shown++;
         await waitFreeze(cfg.dur, token);
       }
+      if (HIJACK) await peteHijack(PT);
 
       // ★ウェディングの種類を明かす（ボタンの直前）：専用の花嫁絵があればそれを、無ければ文字カードで
       { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1';
@@ -3536,15 +3666,24 @@ window.addEventListener('resize', () => {
             : `<div class="relative w-full h-full overlay-wedding flex items-center justify-center">${banner.replace('bottom-[10%]', 'top-1/2 -translate-y-1/2')}</div>`, { flash: true, strongFlash: true });
           await waitFreeze(2600, token);
         } }
+      if (!HIJACK) {
       const stairs = Assets.getWedding('stairs');
       if (stairs) { WeddingAudio.playBell(1.12); crossfadeTo(buildSlideInnerHtml(stairs, { portrait: false, pan: 'panUp' }), { flash: true, strongFlash: true }); await waitFreeze(2100, token); }
       const arch = Assets.getWedding('arch');
       if (arch) { WeddingAudio.playHarpStep(6); crossfadeTo(buildSlideInnerHtml(arch, { portrait: false, pan: 'zoomIn' }), { flash: true, strongFlash: true }); await waitFreeze(2300, token); }
+      }
+      featherHost.style.filter = '';
 
       }   // ← 綾波以外のウェディングの共通演出ここまで
       if (vi === 4) { try { SoftSparkle.start(); } catch (e) {} }
       WeddingAudio.stopPad(1.2); StudioAudio.playSoftHeartbeat();
-      const wedBtn = vi === 4 ? (brideImg || 'wd_bride_ayanami.webp') : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const VK = WED_VARIANTS[vi] && WED_VARIANTS[vi].k;
+      const wedBtn = vi === 4 ? (brideImg || 'wd_bride_ayanami.webp')
+        : ((VK === 'red' || VK === 'purple') && got.op) ? got.op     // ★v12 ボタンの絵も色ごとに
+        : (VK === 'pete' && brideImg) ? brideImg
+        : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
+      const PRESS = VK === 'red' ? 'twice' : VK === 'purple' ? 'hold' : VK === 'pete' ? 'mash' : 'tap';
+      const PRESS_TXT = { twice: 'ボタンをタップ / Spaceで誓いを結べ!!', hold: 'ボタンを長押しして氷を溶かせ!!（Space長押しでもOK）', mash: 'ボタンを連打!!（Space連打でもOK）', tap: 'ボタンをタップ / Spaceで誓いを結べ!!' }[PRESS];
       crossfadeTo(`
         ${SpBlur.get(wedBtn) ? `<div class="absolute pointer-events-none" style="inset:-6%;opacity:.55;background:#000 url(${SpBlur.get(wedBtn)}) center/cover no-repeat"></div>` : ''}
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
@@ -3554,19 +3693,17 @@ window.addEventListener('resize', () => {
             <div class="wed-btn-visual-anchor">${vi === 4 ? '<span style="position:absolute;left:-6%;right:-6%;top:0;bottom:-10%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,250,225,.95),rgba(253,224,71,.45) 45%,transparent 72%);filter:blur(10px);"></span><img src="btn_gold.png" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(120,80,10,.45));animation:wedBtnPulse 1.1s ease-in-out infinite;" onerror="this.src=\'btn.png\'">' : ''}<span class="wed-btn-wave"></span><span class="wed-btn-wave wed-btn-wave-2"></span><span class="wed-btn-crystal-glow"></span><span class="wed-btn-push-text">PUSH</span></div>
           </button>
         </div></div>
-        <div class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-black/75 border border-yellow-200/90 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap shadow-xl">ボタンをタップ / Spaceで誓いを結べ!!</div>
+        <div id="wedPressHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-black/75 border border-yellow-200/90 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap shadow-xl">${PRESS_TXT}</div>
+        ${PRESS === 'hold' ? '<div id="wedFrost" class="pointer-events-none absolute inset-0 z-20" style="opacity:.0;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,.0) 20%,rgba(224,242,254,.55) 70%,rgba(255,255,255,.9));"></div>' : ''}
+        ${PRESS === 'mash' ? '<div class="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style="bottom:46px;width:min(70vw,320px);height:14px;border-radius:9px;background:rgba(0,0,0,.7);border:2px solid #d9f99d;overflow:hidden"><div id="wedMashBar" style="height:100%;width:0%;background:linear-gradient(90deg,#65a30d,#d9f99d);transition:width .08s"></div></div>' : ''}
       `, { flash: true, strongFlash: true });
 
-      await new Promise((resolve, reject) => {
-        const hs = document.getElementById('weddingTapHotspot');
-        const done = () => { uniBotanTapResolver = null; if (token !== seqToken) reject('CANCELLED'); else resolve(); };
-        if (hs) hs.addEventListener('click', done, { once: true });
-        uniBotanTapResolver = done;
-      });
+      await waitWedPress(PRESS, token);
 
       StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); WeddingAudio.playBell(1.5);
-      setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '12,000!!');
-      featherHost.innerHTML = buildFeathersHtml(18); featherHost.style.opacity = '1';
+      // ★v12 軽量化：ウェディングの画面は全画面を覆っているので、うしろの虹背景・サンバーストは描かない（見えないのに重い）
+      triggerLamp('rainbow', '12,000!!');
+      featherHost.innerHTML = buildFeathersHtml(10); featherHost.style.opacity = '1';
 
       if (vi === 4) {
         // ★綾波のウェディングボーナス：3,000・6,000・9,000で場面が変わり、12,000で笑顔。青白い光の粒
@@ -3627,11 +3764,11 @@ window.addEventListener('resize', () => {
       setTimeout(() => WeddingAudio.playBell(1.25), 420); setTimeout(() => WeddingAudio.playBell(1.50), 860);
       const wedLogo = Assets.getLogo('wedding');
       { const st = document.getElementById('wedStage'); if (st) st.classList.add('final'); }   // 最後の画面は元の虹枠に
-      const rbFrame = Assets.getPremiaFrame ? Assets.getPremiaFrame() : null;
-      const rbFrameHtml = rbFrame ? `<img src="${rbFrame}" class="pointer-events-none absolute inset-0 w-full h-full object-fill z-[16]" style="mix-blend-mode:screen;max-width:none;" alt="">` : '';
+      // ★v12 軽量化：回る巨大な光線と、重ね合わせの虹枠画像をやめて、止まった光と虹のふち（動かない）に。花びらとロゴの光は残す
+      try { SoftSparkle.stop(); } catch (e) {}
       crossfadeTo(`
         <div class="relative w-full h-full overlay-wedding flex flex-col items-center justify-center text-center p-4 overflow-hidden">
-          <div class="mystic-prism-rays rays-on"></div>${rbFrameHtml}
+          <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.55),rgba(254,240,138,.3) 30%,rgba(244,114,182,.16) 55%,transparent 75%)"></div>
           <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] text-rose-600 mb-2">PREMIUM WEDDING BONUS${vi !== 0 || brideImg ? ` ・ ${V.name}` : ''}</div>
           ${wedLogo ? `<div class="relative z-10 logo-alive-wrap"><div class="logo-alive-halo"></div><img src="${wedLogo}" class="logo-alive-img max-w-[94vw] sm:max-w-[580px] max-h-[48vh]" alt="WEDDING 12000"></div>` : `<div class="relative z-10 font-mincho text-4xl sm:text-6xl font-black text-rose-700 pop-in">WEDDING 12,000 BONUS!!</div>`}
           <div class="relative z-10 mt-4 text-sm sm:text-base font-black text-rose-900 bg-white/80 px-5 py-2 rounded-full border-2 border-amber-300 shadow-lg">鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!</div>
@@ -3641,7 +3778,7 @@ window.addEventListener('resize', () => {
       }   // ← 綾波以外の12,000画面ここまで
     } finally {
       WeddingAudio.stopPad(0.6); SoftSparkle.stop();
-      el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null;
+      el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null; delete document.body.dataset.wed;
     }
   };
 })();

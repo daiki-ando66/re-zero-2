@@ -1480,7 +1480,8 @@ const Yakumono = (() => {
       if (!dropped) return;
       if (withNiziiroBack) setLcdNiziiroBack(true, { instant: true });
       if (onImpact) { try { onImpact(); } catch (e) { console.error('onImpact', e); } }
-      if (timeStop > 0) setTimeout(() => holdTime(timeStop), 90);
+      // ★v12 タメは落ちきってから（落下とバウンドが終わったあと）。画面全体は止めず、図柄と粒だけ一瞬止める
+      if (timeStop > 0) setTimeout(() => { window.__timeStopUntil = performance.now() + timeStop; }, Math.max(0, DUR - IMPACT_MS) + 20);
       impactFx(color);
       // ★v10.01：筐体の揺れは impactFx の1つだけ（クラスでの揺れを重ねない）
       if (color === 'rainbow') vibe([65, 30, 95]);     // 虹（確定）のときだけ
@@ -3449,17 +3450,17 @@ async function playOniTenpaiAori({ isHit, is6000, bonusType, fixedDig = null, to
   return { note, winDig: dig };
 }
 
-async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = null, hadNotice = false, token }) {
+async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = null, hadNotice = false, quick = false, token }) {
   BgmEngine.cut();
   const bType = bonusType || (state.pendingRushHit && state.pendingRushHit.type) || (is6000 ? 'BONUS_6000' : 'BONUS_1500');
   const winDig = fixedDig !== null ? fixedDig : pickRushRuleDigit(bType, hadNotice);
   setOniReels(winDig, winDig, winDig, { spinning: false, hitLock: true });
 
   if (winDig === 0 || winDig === 7) setPremiaFrame(true);
-  StudioAudio.playSoftHeartbeat();
+  if (!quick) StudioAudio.playSoftHeartbeat();     // quick：予告の中でもう揃っている時は、止まる間を置かない
   const ringCol = (winDig === 7 || winDig === 3 || winDig === 0) ? '#fef08a' : (winDig % 2 === 1 ? '#fb7185' : '#38bdf8');
   FxCanvas.spawnRing(ringCol, 260, 8);
-  await wait(550, token);
+  await wait(quick ? 120 : 550, token);
 
   if (winDig === 7 || winDig === 3 || winDig === 0) {
     try { OniFx.radiate(winDig === 7 ? '254,240,138' : winDig === 3 ? '253,164,175' : '255,255,255', winDig === 0); } catch (e) {}
@@ -4323,7 +4324,7 @@ async function showMiniRemPuru(token, { strong = true, buzz = false } = {}) {   
 //   冷気 → 氷が飛んできて刺さる（ここで終わればハズレ）→ 大きくなる → ひび → 一瞬止まって砕ける＝当たり／ハズレは曇って溶ける
 //   氷は ice.webp（背景透明）。氷の形で後ろの画面をぼかして青くし、表面に光を走らせて透明感を出す
 //   reflect：氷にレムの顔がうっすら映る（当たりの時だけ・大当り濃厚）
-async function playAruhyuma({ isHit, phase2 = true, reflect = false, token }) {
+async function playAruhyuma({ isHit, phase2 = true, reflect = false, onBreak = null, token }) {
   const src = SpImg.get('ice.webp');
   if (!lcdFrame || !src) return '';
   const wrap = v9Layer(49, 'transparent');
@@ -4414,6 +4415,7 @@ async function playAruhyuma({ isHit, phase2 = true, reflect = false, token }) {
     // 砕ける：氷を14個のとがった破片に割って、回りながら外へ飛ばし、落ちながら消す
     try { StudioAudio.playCrackNoise(); StudioAudio.playPokyun(true); } catch (e) {}
     [ice, glass, shine, crk, refl, refl2].forEach(el => { if (el) el.style.visibility = 'hidden'; });
+    if (onBreak) { try { onBreak(); } catch (e) {} }     // ★v12 割れた瞬間、うしろの図柄はもう揃っている
     const N = 14;
     const angs = Array.from({ length: N }, (_, i) => (i + Math.random() * .6) / N * Math.PI * 2).sort((x, y) => x - y);
     const edge = (a) => {
