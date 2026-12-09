@@ -264,8 +264,72 @@ const ExtraAudioV70 = (() => {
     o.connect(g).connect(c.destination); o.start(now); o.stop(now + 0.30);
   }
 
+  // ★v15 応急の効果音（キュイン・プチュンの使いすぎを差し替え）
+  function bus(k, wet = 0) {     // 出力：音量＋（任意で）短い残響
+    const c = ctx, m = c.createGain(); m.gain.value = vol * k; m.connect(c.destination);
+    if (wet > 0) { const d = c.createDelay(0.6); d.delayTime.value = 0.13; const fb = c.createGain(); fb.gain.value = 0.38; const w = c.createGain(); w.gain.value = wet; m.connect(d); d.connect(fb).connect(d); d.connect(w).connect(c.destination); }
+    return m;
+  }
+  function tone(out, t, type, f0, f1, dur, g0, att = 0.004) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function nz(out, t, dur, type, hz, q, g0, hz1 = 0, att = 0.003) {
+    const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(hz, t); if (hz1) f.frequency.exponentialRampToValueAtTime(hz1, t + dur); f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(g0, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(f).connect(g).connect(out); n.start(t); n.stop(t + dur + 0.02);
+  }
+  // ドンッ：重い低音の衝撃
+  function playDon() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.01, o = bus(0.85, 0.18);
+    tone(o, t, 'sine', 95, 34, 0.55, 1.0);
+    tone(o, t, 'triangle', 190, 60, 0.18, 0.35);
+    nz(o, t, 0.16, 'lowpass', 520, 0.8, 0.55);
+  }
+  // ジャキーン：金属の揃い音（澄んだ高音の余韻つき）
+  function playJakin() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.01, o = bus(0.55, 0.32);
+    nz(o, t, 0.07, 'highpass', 4200, 0.7, 0.7);
+    tone(o, t, 'sine', 120, 55, 0.22, 0.7);
+    [[1175, 0.9], [1763, 0.7], [2350, 0.55], [3127, 0.35], [4400, 0.2]].forEach(([f, d], i) => tone(o, t + 0.005, i % 2 ? 'triangle' : 'sine', f, f * 0.995, d, 0.22 - i * 0.03));
+  }
+  // シャラーン：鈴が上へ流れる（神秘・感動の場面）
+  function playShara() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.01, o = bus(0.42, 0.45);
+    [1318.5, 1661.2, 1975.5, 2637.0, 3322.4].forEach((f, i) => { const st = t + i * 0.07; tone(o, st, 'sine', f, f, 1.5, 0.2); tone(o, st, 'sine', f * 2.76, f * 2.76, 0.5, 0.05); });
+    nz(o, t, 1.3, 'highpass', 6500, 0.5, 0.09, 0, 0.25);
+  }
+  // ヒュオォォ：低い風切り（遠くから迫る）。dur 秒かけて強くなる
+  function playWhoosh(dur = 1.45) {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.01, o = bus(0.7, 0.12);
+    const n = c.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(1300, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + dur * 0.85); g.gain.linearRampToValueAtTime(0.9, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+    n.connect(f).connect(g).connect(o); n.start(t); n.stop(t + dur + 0.12);
+    const r = c.createOscillator(), rg = c.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(42, t); r.frequency.exponentialRampToValueAtTime(70, t + dur);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
+    rg.gain.setValueAtTime(0.0001, t); rg.gain.exponentialRampToValueAtTime(0.35, t + dur); rg.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+    r.connect(lp).connect(rg).connect(o); r.start(t); r.stop(t + dur + 0.14);
+  }
+  // ガシャン：ボタンがせり出す機械の音
+  function playGashan() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.01, o = bus(0.6, 0.15);
+    tone(o, t, 'sine', 140, 48, 0.3, 0.9);
+    nz(o, t, 0.12, 'bandpass', 1900, 1.2, 0.6);
+    tone(o, t + 0.06, 'square', 640, 600, 0.09, 0.08); tone(o, t + 0.11, 'square', 910, 880, 0.12, 0.06);
+  }
+  // コッ：カーソルの小さな操作音
+  function playCursor() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.005, o = bus(0.35);
+    tone(o, t, 'triangle', 980, 760, 0.05, 0.5, 0.002);
+  }
+
   return {
     playYakumonoDrop, play1500, play300, playGlassBreak, playVImpact, playMiniPokyun,
+    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor,
     setMuted: (m) => { muted = !!m; },
     setVolume: (v) => { vol = Math.max(0, Math.min(1, v)); }
   };
@@ -278,6 +342,7 @@ if (typeof StudioAudio !== 'undefined') {
   StudioAudio.playGlassBreak = () => ExtraAudioV70.playGlassBreak();
   StudioAudio.playVImpact = (isRed = false) => ExtraAudioV70.playVImpact(isRed);
   StudioAudio.playMiniPokyun = () => ExtraAudioV70.playMiniPokyun();
+  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
   const _origToggleMute = StudioAudio.toggleMute;
   StudioAudio.toggleMute = function () { const m = _origToggleMute(); ExtraAudioV70.setMuted(m); return m; };
   const _origSetVol = StudioAudio.setVolume;
@@ -2449,7 +2514,7 @@ async function playRainbowRemPremium(token) {
     const sc = spScene(wrap, 'sp_rainrem.jpg', '虹色のレム', { bg: 'rainbow', frame: 'rainbow', glow: 'rgba(255,255,255,.95)' });
     sc.root.animate([{ transform: 'scale(.2) rotate(-140deg)', opacity: 0, filter: 'brightness(2)' }, { transform: 'scale(1.05) rotate(4deg)', opacity: 1, filter: 'brightness(1.3)', offset: .75 }, { transform: 'scale(1) rotate(0)', opacity: 1, filter: 'brightness(1)' }], { duration: 1100, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     sc.main.style.opacity = '0';
-    try { StudioAudio.playKyuin(); } catch (e) {}
+    try { StudioAudio.playShara(); } catch (e) {}
     await wait(900, token);
     sc.main.animate([{ transform: 'translateY(40%) scale(.5)', opacity: 0, filter: 'brightness(2.6)' }, { transform: 'translateY(-3%) scale(1.06)', opacity: 1, filter: 'brightness(1.4)', offset: .6 }, { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 1000, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     await wait(450, token);
@@ -2482,7 +2547,7 @@ async function playHikkomePremium(token) {
     const sc = spScene(wrap, 'sp_hikkome.jpg', 'もう引っ込められませんよ？', { bg: 'rainbow', frame: 'rainbow', glow: 'rgba(186,230,253,.9)' });
     sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
     sc.main.animate([{ transform: 'translateX(45%) rotate(6deg) scale(.7)', opacity: 0 }, { transform: 'translateX(-2%) rotate(-1deg) scale(1.03)', opacity: 1, offset: .75 }, { transform: 'translateX(0) rotate(0) scale(1)', opacity: 1 }], { duration: 950, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
-    try { StudioAudio.playPuchun(); } catch (e) {}
+    try { StudioAudio.playShara(); } catch (e) {}
     await wait(1000, token);
     sc.main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }], { duration: 3600, easing: 'ease-in-out', fill: 'forwards' });
     await wait(1200, token);
@@ -2546,7 +2611,7 @@ async function playPushPremium(token) {
     const jit = sc.main.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-2px,1px) scale(1.012)' }, { transform: 'translate(2px,-1px) scale(1)' }, { transform: 'translate(-1px,-2px) scale(1.01)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, iterations: Infinity });   // 鎖が軋む
     const b = spMakeButton(wrap, host, { label: 'PUSH', size: 0.42 });
     b.box.animate([{ opacity: 0, transform: 'translateX(-50%) translateY(60%) scale(.4)' }, { opacity: 1, transform: 'translateX(-50%) translateY(0) scale(1)' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.3,1)', fill: 'forwards' });
-    try { StudioAudio.playPuchun(); } catch (e) {}
+    try { StudioAudio.playGashan(); } catch (e) {}
     if (sc.sb) sc.sb.anim.playbackRate = 1.6;
     await spWaitPress(b.box, token);
     b.press(); try { jit.cancel(); } catch (e) {}
@@ -2587,7 +2652,7 @@ async function spHoldChallenge(token) {
     const fs = Math.round((host.offsetWidth || 320) * 0.15);
     t.innerHTML = `<div style="font-family:'Noto Serif JP','Hiragino Mincho ProN',serif;font-weight:900;font-size:${fs}px;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#fde68a 45%,#d97706 55%,#fff7d1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #78350f) drop-shadow(0 0 14px rgba(251,191,36,.9));">長押し</div><div style="margin-top:4px;font-weight:900;font-size:${Math.round(fs * .3)}px;color:#fff7d1;text-shadow:0 0 8px #000,0 0 14px #f59e0b;">ボタンを押し続けろ!!</div>`;
     t.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'blur(6px)' }, { transform: 'scale(.95)', opacity: 1, filter: 'blur(0)', offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
-    try { StudioAudio.playPuchun(); StudioAudio.playOchiburu(true); } catch (e) {}
+    try { StudioAudio.playOchiburu(true); } catch (e) {}
     spShake(host, 7);
     const b = spMakeButton(wrap, host, { label: '', size: 0.52 });
     b.box.style.bottom = '13%';
@@ -3095,7 +3160,7 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     if (!hasFurueruLogo) setBrainTextSwarm(4, { isGoldButtonGa: false, customWord: '震える!' });
     setBrainButtonState('mid', 'red'); lcdFrame.classList.add('shake-mid', 'fx-gold');
     vibe([70, 30, 70, 30, 120]);
-    if (is6000 && planDirect === false && plan.kind === '300') StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#e879f9', 280, 8);
+    if (is6000 && planDirect === false && plan.kind === '300') StudioAudio.play300Sound(); else StudioAudio.playJakin(); FxCanvas.spawnRing('#e879f9', 280, 8);
     await wait(680, token); lcdFrame.classList.remove('shake-mid');
   } else {
     note = note || '脳が震える・弱';
@@ -3156,7 +3221,7 @@ async function playRemTougaiBurst({ is6000, bonusType, fromSakibare = false, for
     setRemLampVisual(is6000 ? 'rainbow' : 'lit', { bringFront: true });
     setRemReels(winDig, winDig, winDig, { hitLock: true });
     if (winDig === 0 || rainbowOk) { setPremiaFrame(true); setAmbientBg('rainbow');   /* 先バレ音は入賞時に鳴らし済み：当該保留の消化では再度鳴らさない */ setSunburst(true); FxCanvas.burstRainbow(64); }
-    else { if (winDig !== 0 && winDig % 2 === 0) StudioAudio.play300Sound(); else StudioAudio.playKyuin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
+    else { if (winDig !== 0 && winDig % 2 === 0) StudioAudio.play300Sound(); else StudioAudio.playJakin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
     await wait(780, token);
     setRemLampVisual('idle', { bringFront: false });
     return winDig === 0 ? '0揃い特別違和感' : 'レム先バレ点灯';
@@ -3329,7 +3394,7 @@ const OniFx = (() => {
       if (n === 3) StudioAudio.playSoftHeartbeat();
       if (n === 1) { FxCanvas.burstGold(24); beat(el, 200, 1.07); }
       if (n === 0 && withZero) { FxCanvas.burstRainbow(56); FxCanvas.spawnLightning('#fef08a', 4); rays('255,255,255', true); beat(el, 220, 1.08); }
-      else if (n === 0) { FxCanvas.burstGold(40); rays('254,240,138'); beat(el, 220, 1.09); StudioAudio.playKyuin(); }
+      else if (n === 0) { FxCanvas.burstGold(40); rays('254,240,138'); beat(el, 220, 1.09); StudioAudio.playDon(); }
       prev = el;
       await wait(n === 1 || n === 0 ? 430 : 290, token);
     }
@@ -3368,7 +3433,7 @@ const OniFx = (() => {
       const el = countShow(String(n), { tone: n >= 4 ? '1' : '3', dur: n === 3 ? 170 : 120, from: n === 3 ? 1.9 : 1.5 });
       FxCanvas.spawnRing(n >= 4 ? '#fef08a' : '#7dd3fc', 180 + n * 26, n >= 4 ? 7 : 5);
       if (n === 3) StudioAudio.playSoftHeartbeat();
-      if (n === 4) { StudioAudio.playKyuin(); FxCanvas.spawnLightning('#fef08a', 3); }
+      if (n === 4) { StudioAudio.playDon(); FxCanvas.spawnLightning('#fef08a', 3); }
       if (n >= 4) setPremiaFrame(true);
       prev = el;
       await wait(n === 3 ? 330 : 210, token);
@@ -3468,7 +3533,7 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
   } else if (winDig % 2 === 0) {
     StudioAudio.play300Sound();                 // 偶数揃い＝300の音（本物の300でも、300から昇格する6000でも同じ。ここで6000の音は鳴らさない）
   } else {
-    StudioAudio.playKyuin(); FxCanvas.burstGold(52);
+    StudioAudio.playJakin(); FxCanvas.burstGold(52);
   }
   await wait(340, token);
   return winDig;
@@ -3901,7 +3966,7 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
     bonusDesc.textContent = '止まらない…!!'; await wait(520, token);
 
     for (const st of [
-      { val: '3,000', snd: () => StudioAudio.playKyuin(), desc: '限界突破 3,000!!', color: '#fef08a' },
+      { val: '3,000', snd: () => { StudioAudio.playDon(); StudioAudio.playJakin(); }, desc: '限界突破 3,000!!', color: '#fef08a' },
       { val: '4,500', snd: () => StudioAudio.playPokyun(true), desc: 'さらに上乗せ 4,500!!', color: '#7dd3fc' }
     ]) {
       st.snd();
@@ -4367,7 +4432,7 @@ async function playAruhyuma({ isHit, phase2 = true, reflect = false, onBreak = n
     if (!phase2) { await melt(); return ''; }
 
     // 大きくなる
-    try { StudioAudio.playPuchun(); } catch (e) {}
+    try { StudioAudio.playDon(); } catch (e) {}
     dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
     box.animate([{ transform: 'rotate(-4deg) scale(.5)' }, { transform: 'rotate(2deg) scale(1.06)', offset: .7 }, { transform: 'rotate(0) scale(1)' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     v9Flash(wrap, 320, '#ffffff', 20, .8); spShake(lcdFrame, 10);
@@ -4384,7 +4449,7 @@ async function playAruhyuma({ isHit, phase2 = true, reflect = false, onBreak = n
         refl2 = spDiv(box, `position:absolute;inset:0;${M}overflow:hidden;opacity:0;z-index:3;`);     // 色も少し乗せて、はっきり映す
         v9Img(refl2, rl, 'v9-abs', 'left:58%;top:62%;height:190%;width:auto;transform:translate(-50%,-50%) scaleX(-1);filter:saturate(.7) brightness(1.1) hue-rotate(-10deg);');
         refl2.animate([{ opacity: 0 }, { opacity: .42, offset: .6 }, { opacity: .36 }], { duration: 1500, fill: 'forwards' });
-        try { StudioAudio.playKyuin(); } catch (e) {}
+        try { StudioAudio.playShara(); } catch (e) {}
         note = 'アルヒューマ（氷にレムの顔）';
         await wait(1600, token);
       }
@@ -4494,7 +4559,7 @@ const OniCM = (() => {
     im.animate([{ filter: `brightness(2.6) drop-shadow(0 0 16px rgba(${glowRgb},1))` }, { filter: `brightness(1) drop-shadow(0 0 10px rgba(${glowRgb},.95)) drop-shadow(0 6px 8px rgba(0,0,0,.7))` }], { duration: 420 });
     try {
       // 先バレ音（ポキュン）は大当り濃厚の時だけ：当たりの鬼図柄の一部（sb）で1個ごとに鳴る。ガセがある時は別の音
-      if (sb) StudioAudio.playPokyun(true); else if (kind === '6000' || kind === 'gold') StudioAudio.playKyuin(); else StudioAudio.play300Sound();
+      if (sb) StudioAudio.playPokyun(true); else if (kind === '6000' || kind === 'gold') StudioAudio.playJakin(); else StudioAudio.play300Sound();
       StudioAudio.playSlash();
     } catch (e) {}
     spShake(lcdFrame, kind === '6000' || kind === 'gold' ? 8 : 4);
@@ -4563,7 +4628,7 @@ async function playOchiburuAttack(token) {
     sensor.dataset.sensor = 'atk';
     const gauge = spDiv(ov, 'position:absolute;left:25%;right:25%;bottom:2%;height:10px;border:2px solid #fbcfe8;border-radius:8px;background:rgba(0,0,0,.6);z-index:7;overflow:hidden;box-shadow:0 0 10px rgba(244,114,182,.7);');
     const bar = spDiv(gauge, 'height:100%;width:0%;background:linear-gradient(90deg,#f472b6,#fde68a,#a78bfa);');
-    try { StudioAudio.playPuchun(); } catch (e) {}
+    try { StudioAudio.playGashan(); } catch (e) {}
     try {
       await new Promise((resolve, reject) => {
         let prog = 0, down = false, last = performance.now(), ringT = 0, done = false;
@@ -4609,7 +4674,7 @@ async function playOchiburuAttack(token) {
     S.sc.main.animate([{ transform: 'scale(1.15)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     if (S.grid) S.grid.animate([{ translate: '0 0' }, { translate: '0 -1.2%' }, { translate: '0 0' }], { duration: 240, iterations: 6, delay: 520 });   // 拍手に合わせて小さく弾む
     spImpact(host, S.w, '#fde68a', { px: 6, sound: false });
-    try { StudioAudio.playKyuin(); FxCanvas.burstGold(60); FxCanvas.burstRainbow(40); } catch (e) {}
+    try { StudioAudio.playShara(); StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60); FxCanvas.burstRainbow(40); } catch (e) {}
     await wait(2000, token);
   } finally { S.w.remove(); }
   return '落ちブルATTACK';
@@ -4629,7 +4694,7 @@ async function playGensituYokoku(token) {
     const box = v10Box(wrap, 576 / 1024, 4, .98);
     if (bride) v9Img(box, bride, 'v9-abs', 'left:0;top:0;width:100%;height:100%;border-radius:6px;box-shadow:0 0 26px rgba(253,224,71,.85);');
     box.animate([{ transform: 'scale(1.25)', opacity: 0, filter: 'brightness(2.2)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
-    try { StudioAudio.playKyuin(); FxCanvas.burstGold(50); } catch (e) {}
+    try { StudioAudio.playShara(); FxCanvas.burstGold(50); } catch (e) {}
     v9Flash(wrap, 380);
     await wait(950, token);
     const tw = Math.round(Math.min(W * 0.96, 560));
@@ -4720,7 +4785,7 @@ const RushSelect = (() => {
         el.alt = c.n;
         return el;
       });
-      function tick() { try { StudioAudio.playPuchun(); } catch (e) {} }
+      function tick() { try { StudioAudio.playCursor(); } catch (e) {} }
       function layout() {
         els.forEach((el, i) => {
           let d = i - idx; if (d > 1) d -= 3; if (d < -1) d += 3;
@@ -4836,7 +4901,7 @@ async function playTonariScene(wrap, token) {
   const sc = spScene(wrap, 'sp_tonari.jpg', 'これからも、レムを隣においてくれますか？', { bg: 'rainbow', frame: 'rainbow', glow: 'rgba(255,240,250,.95)', pad: '2%' });
   sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: 'forwards' });
   sc.main.animate([{ transform: 'scale(1.08)', filter: 'brightness(1.6)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 1400, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
-  try { StudioAudio.playKyuin(); } catch (e) {}
+  try { StudioAudio.playShara(); } catch (e) {}
   setTimeout(() => { try { spSweep(wrap, 0); FxCanvas.burstGold(30); } catch (e) {} }, 1200);
   await wait(1500, token);
   sc.main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }], { duration: 2400, easing: 'ease-in-out', fill: 'forwards' });
@@ -4961,9 +5026,9 @@ async function playLonginusIntro(token) {
     const mid = `translate(-50%,0) translate(${W * .22}px,${-H * .22}px) rotate(${ang}deg) scale(.55)`;
     const hit = `translate(-50%,0) translate(0px,0px) rotate(${ang}deg) scale(1)`;
     lp.style.transform = far; lp.style.opacity = '0';
+    try { StudioAudio.playWhoosh(1.47); } catch (e) {}     // ★v15 風切りが強くなって、刺さる瞬間で切れる
     lp.animate([{ transform: far, opacity: 0, filter: 'blur(3px)' }, { transform: mid, opacity: 1, filter: 'blur(1px)' }], { duration: 1300, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
     await wait(1300, token);
-    try { StudioAudio.playKyuin(); } catch (e) {}
     lp.animate([{ transform: mid, opacity: 1, filter: 'blur(1px)' }, { transform: hit, opacity: 1, filter: 'blur(0)' }], { duration: 170, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' });
     await wait(170, token);
 

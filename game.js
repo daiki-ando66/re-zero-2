@@ -721,7 +721,7 @@ btnSecretOk.addEventListener('click', () => {
       reachYokokuBadge.textContent = '鬼がかり3,000濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/95 border border-yellow-200 text-yellow-200 shadow pop-in';
       pushHintText.textContent = 'タップ / Spaceで3,000BONUSへ!!';
     } else {
-      pmNote('ippatsu'); StudioAudio.playKyuin(); setLcdNiziiroBack(true); setAmbientBg('rainbow'); setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow', 'shake-burst');
+      pmNote('ippatsu'); StudioAudio.playDon(); StudioAudio.playJakin(); setLcdNiziiroBack(true); setAmbientBg('rainbow'); setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow', 'shake-burst');
       setReachBotanState({ vibe: 'mid', color: 'rainbow' }); triggerLamp('rainbow', '一発告知!!');
       FxCanvas.spawnLightning('#fef08a', 5); FxCanvas.burstRainbow(58);
       reachYokokuBadge.textContent = '大当り濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-black/95 border border-amber-300 rainbow-grad-text shadow pop-in';
@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v15';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2367,6 +2367,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v15', date: '2026/12/09 21:00', items: ['称号の色・名前を見直しました', '新しい称号を追加しました', '一部の効果音を変更しました'] },
   { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
 ];
 function showUpdateInfo(onClose) {
@@ -2963,6 +2964,7 @@ document.getElementById('btnTestPokyun').addEventListener('click', () => {
 document.getElementById('btnTest1500').addEventListener('click', () => StudioAudio.play1500Jackpot(true));
 document.getElementById('btnTestOchiburu').addEventListener('click', () => StudioAudio.playOchiburu(true));
 document.getElementById('btnTestPuchun').addEventListener('click', () => { BgmEngine.cut(); StudioAudio.playPuchun(); });
+[['Don', 'playDon'], ['Jakin', 'playJakin'], ['Shara', 'playShara'], ['Whoosh', 'playWhoosh'], ['Gashan', 'playGashan'], ['Cursor', 'playCursor']].forEach(([id, fn]) => { const b = document.getElementById('btnTest' + id); if (b) b.addEventListener('click', () => { try { StudioAudio[fn](); } catch (e) {} }); });     // ★v15 新しい効果音の試し聞き
 
 document.getElementById('btnToggleBgm').addEventListener('click', e => {
   const on = BgmEngine.toggle();
