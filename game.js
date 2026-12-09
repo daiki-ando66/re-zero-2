@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v12';
+const APP_VERSION = 'v13';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2367,7 +2367,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v12', date: '2026/12/09 22:00', items: ['ウェディングの演出を強化', '一部のプレミア演出を強化', '当たり演出の流れを自然に', '振動のON/OFFを設定に追加', '最後の画面などを軽く'] },
+  { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
 ];
 function showUpdateInfo(onClose) {
   const old = document.getElementById('updInfo'); if (old) old.remove();
@@ -3012,6 +3012,10 @@ const DataPanel = (() => {
         + (on ? 'bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow'
               : 'bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60')
         + ((b.dataset.dtab === 'sim' && !TestMode.active) ? ' hidden' : '');
+      if (b.dataset.dtab === 'titles') {     // ★v13 新しく取った称号があれば NEW の印
+        let nw = false; try { nw = tab !== 'titles' && Records.hasNewTitle(); } catch (e) {}
+        b.innerHTML = '🎖 称号' + (nw ? '<span style="display:inline-block;margin-left:3px;font-size:8px;line-height:12px;padding:0 4px;border-radius:6px;background:#e11d48;color:#fff;vertical-align:middle">NEW</span>' : '');
+      }
     });
     document.querySelectorAll('.data-pane').forEach(p => p.classList.toggle('hidden', p.id !== `dataPane-${tab}`));
   }
@@ -3045,6 +3049,7 @@ const DataPanel = (() => {
     if (tab === 'stats') { renderStats(); if (histOpen()) renderHistoryTable(); }
     else if (tab === 'records') Records.render();
     else if (tab === 'life') Records.lifeRender();
+    else if (tab === 'titles') Records.titlesRender();
   }
 
   function setTab(t) {
@@ -3055,6 +3060,7 @@ const DataPanel = (() => {
     if (t === 'stats') { renderStats(); if (histOpen()) renderHistoryTable(); timer = setInterval(renderStats, 1000); }
     else if (t === 'records') { Records.mount(document.getElementById('recordsRoot')); }
     else if (t === 'life') { lifeSync(); Records.mountLife(document.getElementById('lifeRoot')); }
+    else if (t === 'titles') { lifeSync(); Records.mountTitles(document.getElementById('titlesRoot')); paintTabs(); }
     else if (t === 'sim') { if (lastSimPoints.length === 0) runSim100(); else setTimeout(() => drawSlumpChart(lastSimPoints), 30); }
   }
   function open(t) {
@@ -3073,6 +3079,8 @@ document.getElementById('btnOpenData').addEventListener('click', () => DataPanel
 document.getElementById('btnCloseData').addEventListener('click', () => DataPanel.close());
 dataModal.addEventListener('click', (e) => { if (e.target === dataModal) DataPanel.close(); });
 document.querySelectorAll('.data-tab').forEach(b => b.addEventListener('click', () => DataPanel.setTab(b.dataset.dtab)));
+window.addEventListener('rec-goto', (e) => { try { DataPanel.setTab(e.detail); } catch (er) {} });     // ★v13 マイデータ→称号タブ
+setTimeout(() => { try { Records.syncServerTime(); } catch (e) {} }, 3000);     // ★v13 日付はサーバーの時刻で
 { const lb = document.getElementById('btnLiteToggle'); if (lb) lb.textContent = FxLite.on ? '表示：軽量版' : '表示：従来版'; }
 { const hd = document.getElementById('histDetails'); if (hd) hd.addEventListener('toggle', () => { if (hd.open) renderHistoryTable(); }); }
 document.getElementById('btnRunSim100').addEventListener('click', runSim100);
@@ -3254,7 +3262,6 @@ window.addEventListener('resize', () => {
       .wed-btn-tap-zone:active .wed-btn-visual-anchor { transform: translate(-50%, -50%) scale(0.94); }
       .wed-btn-visual-anchor.wed-btn-small { width: 43%; top: 62%; }     /* ★v12.1 金のボタンは今の約60%（青は絵の中のボタンなのでそのまま） */
       .wed-btn-tap-zone:active .wed-btn-visual-anchor.wed-btn-small { transform: translate(-50%, -50%) scale(0.9); }
-      #wedFrost { transition: opacity .15s linear; }
       .wed-btn-crystal-glow { position: absolute; top: 50%; left: 50%; width: 72%; aspect-ratio: 1.45 / 1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.95) 0%, rgba(254,249,195,0.62) 45%, rgba(250,204,21,0.18) 72%, transparent 100%); mix-blend-mode: screen; pointer-events: none; animation: wedCrystalPulse 1.1s ease-in-out infinite; }
       .wed-btn-wave { position: absolute; top: 50%; left: 50%; width: 78%; aspect-ratio: 1.35 / 1; border-radius: 50%; border: 3px solid rgba(254, 249, 195, 0.95); box-shadow: 0 0 18px rgba(253, 224, 71, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.6); pointer-events: none; animation: wedShockRing 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
       @keyframes wedBtnPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(120,80,10,.45)) brightness(1); } 50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(255,236,170,.95)) brightness(1.15); } }
@@ -3422,26 +3429,33 @@ window.addEventListener('resize', () => {
         }
       };
       if (mode === 'mash') decay = setInterval(() => { if (gauge > 0 && gauge < 100) { gauge = Math.max(0, gauge - 3); const bar = document.getElementById('wedMashBar'); if (bar) bar.style.width = gauge + '%'; } }, 160);
-      if (mode === 'hold') {
-        const HOLD = 1600; const frost = document.getElementById('wedFrost');
-        if (frost) frost.style.opacity = '1';
+      if (mode === 'hold') {     // ★v13 長押し：ボタンのまわりの光の輪が一周すると成立（離すと0に戻る）
+        const HOLD = 1600, anc = hs && hs.querySelector('.wed-btn-visual-anchor');
+        let ring = null;
+        if (anc) {
+          ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ring.setAttribute('viewBox', '0 0 100 100');
+          ring.style.cssText = 'position:absolute;left:50%;top:50%;width:118%;height:auto;aspect-ratio:1/1;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(253,224,71,.9));';
+          ring.innerHTML = '<circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="5"/><circle id="wedHoldArc" cx="50" cy="50" r="46" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>';
+          anc.appendChild(ring);
+        }
+        const arc = ring && ring.querySelector('#wedHoldArc');
         const tick = () => {
           if (fin) return;
           const k = holdT0 ? Math.min(1, (performance.now() - holdT0) / HOLD) : 0;
-          if (frost) { frost.style.opacity = String(1 - k * .95); frost.style.clipPath = k > 0 ? `circle(${(100 - k * 100).toFixed(1)}% at 50% 62%)` : ''; }
-          if (k >= 1) { done(); return; }
+          if (arc) arc.setAttribute('stroke-dashoffset', String(100 - k * 100));
+          if (anc) anc.style.transform = holdT0 ? 'translate(-50%,-50%) scale(.92)' : '';
+          if (k >= 1) { if (ring) ring.animate([{ opacity: 1, filter: 'drop-shadow(0 0 6px #fde68a)' }, { opacity: 0, filter: 'drop-shadow(0 0 30px #fff)' }], { duration: 400, fill: 'forwards' }); try { WeddingAudio.playBell(1.6); } catch (e) {} done(); return; }
           raf = requestAnimationFrame(tick);
         };
-        const down = (e) => { if (e) e.preventDefault(); if (!holdT0) { holdT0 = performance.now(); try { StudioAudio.playCrackNoise(); } catch (er) {} } };
+        const down = (e) => { if (e && e.cancelable) e.preventDefault(); if (!holdT0) holdT0 = performance.now(); };
         const up = () => { if (!fin) holdT0 = 0; };
         if (hs) { hs.addEventListener('pointerdown', down); hs.addEventListener('pointerup', up); hs.addEventListener('pointerleave', up); hs.addEventListener('pointercancel', up); hs.addEventListener('contextmenu', e => e.preventDefault()); }
-        const kd = (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } };
-        const ku = (e) => { if (e.code === 'Space') up(); };
+        const kd = (e) => { if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) down(); } };
+        const ku = (e) => { if (e.code === 'Space') { e.preventDefault(); up(); } };
         window.addEventListener('keydown', kd, true); window.addEventListener('keyup', ku, true);
         const clean = () => { window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); };
-        const origDone = done;
         raf = requestAnimationFrame(tick);
-        uniBotanTapResolver = () => {};     // 長押しは別に受ける（Spaceの1回押しでは成立しない）
+        uniBotanTapResolver = () => {};
         const iv = setInterval(() => { if (fin) { clean(); clearInterval(iv); } }, 200);
         return;
       }
@@ -3652,11 +3666,12 @@ window.addEventListener('resize', () => {
         const cfg = SCENE_FILES[i], src = loadedScenes[i] || null;     // 読み込めていない場面は飛ばす（待たない）
         if (!src) continue;
         if (HIJACK && shown >= 2) break;     // 脳震え：2枚見せたところで乗っ取り
-        if (cfg.bell) WeddingAudio.playBell(1.25);
-        if (typeof cfg.harp === 'number') WeddingAudio.playHarpStep(cfg.harp);
+        const pc = SCENE_FILES[Math.min(shown, SCENE_FILES.length - 1)];     // ★v13 音程と長さは「何枚目か」で決める（入れ替えても音の上がり方は崩れない）
+        if (pc.bell) WeddingAudio.playBell(1.25);
+        if (typeof pc.harp === 'number') WeddingAudio.playHarpStep(pc.harp);
         crossfadeTo(buildSlideInnerHtml(src, { portrait: cfg.portrait, pan: cfg.pan }), { flash: true, strongFlash: shown === 0 || i === order[order.length - 1] });
         shown++;
-        await waitFreeze(cfg.dur, token);
+        await waitFreeze(pc.dur, token);
       }
       if (HIJACK) await peteHijack(PT);
 
@@ -3686,8 +3701,8 @@ window.addEventListener('resize', () => {
         : ((VK === 'red' || VK === 'purple') && got.op) ? got.op     // ★v12 ボタンの絵も色ごとに
         : (VK === 'pete' && brideImg) ? brideImg
         : botanImg || directWedBtn || Assets.getWedding('btn') || 'wed_botan.jpg';
-      const PRESS = VK === 'red' ? 'twice' : VK === 'purple' ? 'hold' : VK === 'pete' ? 'mash' : 'tap';
-      const PRESS_TXT = { twice: 'ボタンをタップ / Spaceで誓いを結べ!!', hold: 'ボタンを長押しして氷を溶かせ!!（Space長押しでもOK）', mash: 'ボタンを連打!!（Space連打でもOK）', tap: 'ボタンをタップ / Spaceで誓いを結べ!!' }[PRESS];
+      const PRESS = VK === 'red' ? 'twice' : (VK === 'purple' || VK === 'pete') ? 'hold' : 'tap';     // ★v13 紫・脳震えはシンプルな長押し
+      const PRESS_TXT = { twice: 'ボタンをタップ / Spaceで誓いを結べ!!', hold: 'ボタンを長押し!!（Space長押しでもOK）', tap: 'ボタンをタップ / Spaceで誓いを結べ!!' }[PRESS];
       crossfadeTo(`
         ${SpBlur.get(wedBtn) ? `<div class="absolute pointer-events-none" style="inset:-6%;opacity:.55;background:#000 url(${SpBlur.get(wedBtn)}) center/cover no-repeat"></div>` : ''}
         <div class="absolute inset-0 bg-gradient-to-b from-amber-300/15 via-transparent to-amber-300/20 pointer-events-none"></div>
@@ -3698,11 +3713,6 @@ window.addEventListener('resize', () => {
           </button>
         </div></div>
         <div id="wedPressHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-black/75 border border-yellow-200/90 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap shadow-xl">${PRESS_TXT}</div>
-        ${PRESS === 'hold' ? `<div id="wedFrost" class="pointer-events-none absolute inset-0 z-20" style="opacity:0;">
-            <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 62%,rgba(224,242,254,.15) 14%,rgba(186,230,253,.55) 34%,rgba(240,249,255,.85) 70%,rgba(255,255,255,.95));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)"></div>
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #7dd3fc)">${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2 + Math.random() * .3; let x = 50, y = 62, d = 'M50 62'; for (let k = 0; k < 4; k++) { const rr = 9 + k * 12; x = 50 + Math.cos(a + (Math.random() - .5) * .3) * rr; y = 62 + Math.sin(a + (Math.random() - .5) * .3) * rr * 1.2; d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1); } return '<path d="' + d + '" fill="none" stroke="#fff" stroke-width=".5" vector-effect="non-scaling-stroke" stroke-opacity=".9"/>'; }).join('')}</svg>
-          </div>` : ''}
-        ${PRESS === 'mash' ? '<div class="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style="bottom:46px;width:min(70vw,320px);height:14px;border-radius:9px;background:rgba(0,0,0,.7);border:2px solid #d9f99d;overflow:hidden"><div id="wedMashBar" style="height:100%;width:0%;background:linear-gradient(90deg,#65a30d,#d9f99d);transition:width .08s"></div></div>' : ''}
       `, { flash: true, strongFlash: true });
 
       await waitWedPress(PRESS, token);

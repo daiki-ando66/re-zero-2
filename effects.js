@@ -2728,7 +2728,7 @@ async function playKaworuSequence(token, opts = {}) {
       cap.style.opacity = '1'; capStars.style.opacity = '1';
       const src = lineImgs[t];
       if (src) {     // 画像：左から右へスーッと出る→光の筋
-        cap.innerHTML = `<div style="position:relative;display:inline-block;max-width:94vw"><img src="${src}" alt="" style="display:block;height:min(13vw,62px);width:auto;max-width:94vw;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))"></div>`;
+        cap.innerHTML = `<div style="position:relative;display:inline-block;max-width:94vw"><img src="${src}" alt="" style="display:block;height:min(7.8vw,37px);width:auto;max-width:94vw;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))"></div>`;
         const box = cap.firstChild, im = box.firstChild;
         const dur = Math.min(1800, Math.max(700, [...t].length * ms * .75));
         im.animate([{ clipPath: 'inset(0 100% 0 0)', filter: 'brightness(2.2) drop-shadow(0 3px 6px rgba(0,0,0,.7))' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1) drop-shadow(0 3px 6px rgba(0,0,0,.7))' }], { duration: dur, easing: 'linear', fill: 'forwards' });
@@ -2879,7 +2879,7 @@ const TitlePop = (() => {
         } else {
           const anySec = list.some(t => t.secret);
           const rows = list.slice(0, 8).map(t => `<div class="row">${t.secret ? '✨' : '🏆'}<span class="${t.secret ? 'rainbow-grad-text' : ''}">${esc(t.n)}</span></div>`).join('') + (list.length > 8 ? `<div class="d">ほか ${list.length - 8} 個</div>` : '');
-          await card(`<div class="h">🏆 称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div><div class="d">タップで閉じる／記録タブの称号図鑑で確認</div>`, anySec, 5200);
+          await card(`<div class="h">🏆 称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div><div class="d">タップで閉じる／台データの「称号」タブで確認</div>`, anySec, 5200);
         }
       }
     } finally { busy = false; }

@@ -568,7 +568,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v12</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v13</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -877,9 +877,10 @@
         <button id="btnCloseData" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
       <div class="flex gap-1.5">
-        <button data-dtab="stats" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow">📈 データ</button>
-        <button data-dtab="life" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">💰 通算</button>
-        <button data-dtab="records" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏆 記録</button>
+        <button data-dtab="stats" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow">⏱ 直近</button>
+        <button data-dtab="life" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">💰 マイデータ</button>
+        <button data-dtab="records" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏆 ランキング</button>
+        <button data-dtab="titles" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🎖 称号</button>
         <button data-dtab="sim" class="data-tab hidden flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🚀 100回</button>
       </div>
 
@@ -919,6 +920,7 @@
       <div id="dataPane-life" class="data-pane hidden space-y-2.5"><div id="lifeRoot" class="space-y-2.5"></div></div>
 
       <div id="dataPane-records" class="data-pane hidden space-y-2.5"><div id="recordsRoot" class="space-y-2.5"></div></div>
+      <div id="dataPane-titles" class="data-pane hidden space-y-2.5"><div id="titlesRoot" class="space-y-2.5"></div></div>
 
       <div id="dataPane-sim" class="data-pane hidden space-y-3">
       <section class="rounded-2xl bg-[#1a0a07]/95 border border-amber-700/60 p-3.5 shadow-xl space-y-3.5">
@@ -1253,8 +1255,8 @@
   </script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=123"></script>
-  <script src="records.js?v=112"></script>
-  <script src="game.js?v=130"></script>
+  <script src="effects.js?v=124"></script>
+  <script src="records.js?v=113"></script>
+  <script src="game.js?v=131"></script>
 </body>
 </html>
