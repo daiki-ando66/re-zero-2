@@ -3252,6 +3252,9 @@ window.addEventListener('resize', () => {
       .wed-btn-tap-zone { position: absolute; bottom: 0; left: 0; right: 0; height: 55%; border: none; background: transparent; padding: 0; z-index: 25; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
       .wed-btn-visual-anchor { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); width: 72%; aspect-ratio: 1.25 / 1; pointer-events: none; transition: transform 0.08s ease; }
       .wed-btn-tap-zone:active .wed-btn-visual-anchor { transform: translate(-50%, -50%) scale(0.94); }
+      .wed-btn-visual-anchor.wed-btn-small { width: 43%; top: 62%; }     /* ★v12.1 金のボタンは今の約60%（青は絵の中のボタンなのでそのまま） */
+      .wed-btn-tap-zone:active .wed-btn-visual-anchor.wed-btn-small { transform: translate(-50%, -50%) scale(0.9); }
+      #wedFrost { transition: opacity .15s linear; }
       .wed-btn-crystal-glow { position: absolute; top: 50%; left: 50%; width: 72%; aspect-ratio: 1.45 / 1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.95) 0%, rgba(254,249,195,0.62) 45%, rgba(250,204,21,0.18) 72%, transparent 100%); mix-blend-mode: screen; pointer-events: none; animation: wedCrystalPulse 1.1s ease-in-out infinite; }
       .wed-btn-wave { position: absolute; top: 50%; left: 50%; width: 78%; aspect-ratio: 1.35 / 1; border-radius: 50%; border: 3px solid rgba(254, 249, 195, 0.95); box-shadow: 0 0 18px rgba(253, 224, 71, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.6); pointer-events: none; animation: wedShockRing 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
       @keyframes wedBtnPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(120,80,10,.45)) brightness(1); } 50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(255,236,170,.95)) brightness(1.15); } }
@@ -3425,7 +3428,7 @@ window.addEventListener('resize', () => {
         const tick = () => {
           if (fin) return;
           const k = holdT0 ? Math.min(1, (performance.now() - holdT0) / HOLD) : 0;
-          if (frost) frost.style.opacity = String(1 - k);
+          if (frost) { frost.style.opacity = String(1 - k * .95); frost.style.clipPath = k > 0 ? `circle(${(100 - k * 100).toFixed(1)}% at 50% 62%)` : ''; }
           if (k >= 1) { done(); return; }
           raf = requestAnimationFrame(tick);
         };
@@ -3577,10 +3580,7 @@ window.addEventListener('resize', () => {
         await waitFreeze(1000, token);
         await typeLine('おめでとう', false); await waitFreeze(1500, token);
         topUiHost.innerHTML = '';
-        crossfadeTo(scene(A_SMILE2 || A_SMILE1, { tint: WARM, extra: SPK + '<div class="wed-sweep" style="animation-delay:.8s;z-index:6"></div>' }), { flash: true, strongFlash: false }); kbRun(['scale(1.0)', 'scale(1.1)'], 6000);
-        await waitFreeze(1200, token);
-        await typeLine('ありがとう', false); await waitFreeze(1800, token);
-        topUiHost.innerHTML = '';
+        // ★v12.1 笑顔2枚目（ありがとう）はなくして、そのまま花嫁とボタンへ
         // ⑧ 鐘 → 花嫁へ
         try { WeddingAudio.playBell(1.0); } catch (e) {}
         { const th = document.getElementById('wedTintHost'); if (th) th.style.opacity = '1'; }
@@ -3589,11 +3589,15 @@ window.addEventListener('resize', () => {
       const peteHijack = async (PT) => {
         const [P_STUN, P_HEAD, P_CHEEK, P_CRY, P_GRIN, P_EYE] = PT;
         const st = document.getElementById('wedStage');
-        const img = (src, extra = '') => `<div class="relative w-full h-full overflow-hidden" style="background:#000">${SpBlur.get(src) ? `<div style="position:absolute;inset:-8%;background:#000 url(${SpBlur.get(src)}) center/cover no-repeat;opacity:.6"></div>` : ''}<img src="${src}" alt="" style="position:absolute;left:50%;top:46%;width:118%;max-width:none;transform:translate(-50%,-50%);object-fit:contain">${extra}</div>`;
+        const img = (src, extra = '') => `<div class="relative w-full h-full overflow-hidden" style="background:#000">${SpBlur.get(src) ? `<div style="position:absolute;inset:-8%;background:#000 url(${SpBlur.get(src)}) center/cover no-repeat;opacity:.6"></div>` : ''}<img src="${src}" alt="" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 35%">${extra}</div>`;
         const noise = '<div class="pt-noise"></div>';
         // ③ 一瞬の割り込み（0.2秒）
         if (P_STUN) { const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;z-index:40;background:#000;'; f.innerHTML = `<img src="${P_STUN}" alt="" style="width:100%;height:100%;object-fit:cover;filter:contrast(1.3)">`; flashHost.appendChild(f); await waitFreeze(200, token); f.remove(); }
-        await waitFreeze(900, token);
+        // ★v12.1 すぐ乗っ取らず、普通の場面をもう1枚（「今の何？」と思わせる）→ BGMが止まって1秒の静寂
+        { const nx = order.slice(2).map(i => loadedScenes[i]).find(Boolean); if (nx) { crossfadeTo(buildSlideInnerHtml(nx, { portrait: true, pan: 'zoomIn' }), { flash: true, strongFlash: false }); await waitFreeze(2500, token); } }
+        try { WeddingAudio.stopPad(.2); } catch (e) {}
+        featherHost.style.transition = 'opacity .4s'; featherHost.style.opacity = '0';
+        await waitFreeze(1000, token);
         // ④ 乱れ始める：色ずれとノイズ → 頭を抱える → ほおに手
         try { WeddingAudio.stopPad(.3); StudioAudio.playPuchun(); } catch (e) {}
         if (st) st.classList.add('pt-glitch');
@@ -3604,7 +3608,7 @@ window.addEventListener('resize', () => {
         if (st) { st.classList.remove('pt-glitch'); st.classList.add('pt-shake'); }
         try { StudioAudio.playSlash(); } catch (e) {}
         if (P_GRIN) crossfadeTo(img(P_GRIN), { flash: true, strongFlash: true });
-        topUiHost.innerHTML = `<div class="font-mincho font-black text-center pt-line" style="position:absolute;left:0;right:0;bottom:14%;font-size:min(10vw,54px);white-space:nowrap;color:#d9f99d;text-shadow:0 0 14px #65a30d,0 0 4px #000,0 3px 8px #000">脳が……震えるぅ！</div>`;
+        topUiHost.innerHTML = `<div class="font-mincho font-black text-center pt-line" style="position:absolute;left:0;right:0;bottom:14%;font-size:min(10vw,54px);white-space:nowrap;color:#f3e8ff;-webkit-text-stroke:1px #3b0764;text-shadow:0 0 16px #a855f7,0 0 4px #000,0 3px 8px #000">脳が……震えるぅ！</div>`;
         await waitFreeze(2400, token);
         topUiHost.innerHTML = '';
         // ⑥ 狂気の山場：泣き叫ぶ（心音と明滅）→ 目を指で広げる
@@ -3627,7 +3631,7 @@ window.addEventListener('resize', () => {
 
       fireSoftFlash(false);
       if (LINE && OPEN === bg1) {     // 赤・紫は専用の一言（綾波と同じ雰囲気の文字）
-        topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-3 wed-gensitu-in" style="position:absolute;left:0;right:0;bottom:16%;font-size:min(7vw,40px);letter-spacing:.06em;white-space:nowrap;color:${LINE[1]};text-shadow:0 0 16px ${LINE[2]},0 0 4px #000,0 3px 8px #000">${LINE[0]}</div>`;
+        topUiHost.innerHTML = `<div class="wed-gensitu-in" style="position:absolute;left:0;right:0;bottom:13%;padding:10px 0 12px;background:linear-gradient(90deg,transparent,rgba(20,6,12,.62) 15%,rgba(20,6,12,.62) 85%,transparent)"><div class="font-mincho font-black text-center px-3" style="font-size:min(7vw,40px);letter-spacing:.06em;white-space:nowrap;color:#fff;-webkit-text-stroke:1px ${LINE[2]};paint-order:stroke fill;text-shadow:0 0 12px ${LINE[2]},0 0 3px #000,0 2px 6px #000">${LINE[0]}</div></div>`;
       } else {
         topUiHost.innerHTML = gensitu
           ? `<div class="logo-alive-wrap wed-gensitu-in px-3"><div class="logo-alive-halo"></div><img src="${gensitu}" class="logo-alive-img max-w-[90vw] sm:max-w-[540px] max-h-[38vh]" alt="言質、取りました"></div>`
@@ -3690,11 +3694,14 @@ window.addEventListener('resize', () => {
         <div class="wed-rainbow-shell wed-shell-portrait"><div class="wed-rainbow-inner">
           <img src="${wedBtn}" class="w-full h-full object-cover" alt="ウェディングボタン">${buildPremiaLayerHtml()}
           <button id="weddingTapHotspot" class="wed-btn-tap-zone" aria-label="ウェディングボタンを押す">
-            <div class="wed-btn-visual-anchor">${vi === 4 ? '<span style="position:absolute;left:-6%;right:-6%;top:0;bottom:-10%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,250,225,.95),rgba(253,224,71,.45) 45%,transparent 72%);filter:blur(10px);"></span><img src="btn_gold.png" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(120,80,10,.45));animation:wedBtnPulse 1.1s ease-in-out infinite;" onerror="this.src=\'btn.png\'">' : ''}<span class="wed-btn-wave"></span><span class="wed-btn-wave wed-btn-wave-2"></span><span class="wed-btn-crystal-glow"></span><span class="wed-btn-push-text">PUSH</span></div>
+            <div class="wed-btn-visual-anchor${(vi === 4 || PRESS !== 'tap') ? ' wed-btn-small' : ''}">${(vi === 4 || PRESS !== 'tap') ? '<span style="position:absolute;left:-6%;right:-6%;top:0;bottom:-10%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,250,225,.95),rgba(253,224,71,.45) 45%,transparent 72%);filter:blur(10px);"></span><img src="btn_gold.png" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(120,80,10,.45));animation:wedBtnPulse 1.1s ease-in-out infinite;" onerror="this.src=\'btn.png\'">' : ''}<span class="wed-btn-wave"></span><span class="wed-btn-wave wed-btn-wave-2"></span><span class="wed-btn-crystal-glow"></span><span class="wed-btn-push-text">PUSH</span></div>
           </button>
         </div></div>
         <div id="wedPressHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1 rounded-full bg-black/75 border border-yellow-200/90 text-[11px] sm:text-xs font-black text-amber-200 whitespace-nowrap shadow-xl">${PRESS_TXT}</div>
-        ${PRESS === 'hold' ? '<div id="wedFrost" class="pointer-events-none absolute inset-0 z-20" style="opacity:.0;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,.0) 20%,rgba(224,242,254,.55) 70%,rgba(255,255,255,.9));"></div>' : ''}
+        ${PRESS === 'hold' ? `<div id="wedFrost" class="pointer-events-none absolute inset-0 z-20" style="opacity:0;">
+            <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 62%,rgba(224,242,254,.15) 14%,rgba(186,230,253,.55) 34%,rgba(240,249,255,.85) 70%,rgba(255,255,255,.95));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)"></div>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #7dd3fc)">${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2 + Math.random() * .3; let x = 50, y = 62, d = 'M50 62'; for (let k = 0; k < 4; k++) { const rr = 9 + k * 12; x = 50 + Math.cos(a + (Math.random() - .5) * .3) * rr; y = 62 + Math.sin(a + (Math.random() - .5) * .3) * rr * 1.2; d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1); } return '<path d="' + d + '" fill="none" stroke="#fff" stroke-width=".5" vector-effect="non-scaling-stroke" stroke-opacity=".9"/>'; }).join('')}</svg>
+          </div>` : ''}
         ${PRESS === 'mash' ? '<div class="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style="bottom:46px;width:min(70vw,320px);height:14px;border-radius:9px;background:rgba(0,0,0,.7);border:2px solid #d9f99d;overflow:hidden"><div id="wedMashBar" style="height:100%;width:0%;background:linear-gradient(90deg,#65a30d,#d9f99d);transition:width .08s"></div></div>' : ''}
       `, { flash: true, strongFlash: true });
 
@@ -3766,19 +3773,22 @@ window.addEventListener('resize', () => {
       { const st = document.getElementById('wedStage'); if (st) st.classList.add('final'); }   // 最後の画面は元の虹枠に
       // ★v12 軽量化：回る巨大な光線と、重ね合わせの虹枠画像をやめて、止まった光と虹のふち（動かない）に。花びらとロゴの光は残す
       try { SoftSparkle.stop(); } catch (e) {}
+      // ★v12.1 最後の画面も色ごとに（赤＝ピンク／紫＝白と紫／脳震え＝紫）
+      const FT = { red: ['rgba(251,207,232,.45)', 'rgba(244,114,182,.3)', '#be185d', 'sepia(1) saturate(5) hue-rotate(-40deg) brightness(1.1)'], purple: ['rgba(255,255,255,.6)', 'rgba(196,181,253,.35)', '#6d28d9', 'sepia(1) saturate(3) hue-rotate(220deg) brightness(1.15)'], pete: ['rgba(233,213,255,.45)', 'rgba(147,51,234,.32)', '#7e22ce', 'sepia(1) saturate(4) hue-rotate(230deg) brightness(1)'] }[VK] || ['rgba(254,240,138,.3)', 'rgba(244,114,182,.16)', '#e11d48', ''];
+      featherHost.style.filter = FT[3];
       crossfadeTo(`
         <div class="relative w-full h-full overlay-wedding flex flex-col items-center justify-center text-center p-4 overflow-hidden">
-          <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.55),rgba(254,240,138,.3) 30%,rgba(244,114,182,.16) 55%,transparent 75%)"></div>
-          <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] text-rose-600 mb-2">PREMIUM WEDDING BONUS${vi !== 0 || brideImg ? ` ・ ${V.name}` : ''}</div>
+          <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.55),${FT[0]} 30%,${FT[1]} 55%,transparent 75%)"></div>
+          <div class="relative z-10 text-xs sm:text-base font-black tracking-[0.28em] mb-2" style="color:${FT[2]}">PREMIUM WEDDING BONUS${vi !== 0 || brideImg ? ` ・ ${V.name}` : ''}</div>
           ${wedLogo ? `<div class="relative z-10 logo-alive-wrap"><div class="logo-alive-halo"></div><img src="${wedLogo}" class="logo-alive-img max-w-[94vw] sm:max-w-[580px] max-h-[48vh]" alt="WEDDING 12000"></div>` : `<div class="relative z-10 font-mincho text-4xl sm:text-6xl font-black text-rose-700 pop-in">WEDDING 12,000 BONUS!!</div>`}
-          <div class="relative z-10 mt-4 text-sm sm:text-base font-black text-rose-900 bg-white/80 px-5 py-2 rounded-full border-2 border-amber-300 shadow-lg">鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!</div>
+          <div class="relative z-10 mt-4 text-sm sm:text-base font-black bg-white/80 px-5 py-2 rounded-full border-2 border-amber-300 shadow-lg" style="color:${FT[2]}">鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!</div>
         </div>
       `, { flash: true, strongFlash: true });
       await waitFreeze(5000, token);
       }   // ← 綾波以外の12,000画面ここまで
     } finally {
       WeddingAudio.stopPad(0.6); SoftSparkle.stop();
-      el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null; delete document.body.dataset.wed;
+      el.classList.add('hidden'); el.innerHTML = ''; uniBotanTapResolver = null; delete document.body.dataset.wed; featherHost.style.filter = '';
     }
   };
 })();
