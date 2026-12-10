@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v16.02';
+const APP_VERSION = 'v16.03';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1660,6 +1660,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     state.vPromoNow = false;
     if (window.NewFx && NewFx.pending() && state.rushMode === 'onigakari') {     // ★v16.02 新演出プレビュー（テストモードで予約した時だけ）
       const nr = await NewFx.onHit(tok); if (nr && nr.note) { currentIwakan = nr.note; state.rushIwakanNotes.push(nr.note); }
+      if (nr && nr.done6000) { clearIwakanEffects(); state.pendingRushHit = null; alignAfterFx(7); award6000AndContinue(); return; }     // レムが迫る：そのまま6000
     }
     // ★超プレミア（RUSH中の6000獲得時だけ）：虹レム1.0%／ボタン長押し1.0%／PUSH0.4%／引っ込められません0.3%（6000当選ごと。Excellent0.4%と合わせて1日回して2個見られるくらい）
     const forcing = (TestMode.active && !!(DevForce.hitFx || DevForce.hold || DevForce.cdMode || DevForce.surprise)) || (!!state.cmStreak && state.rushMode === 'onigakari');   // 金鬼の連続中は、ほかの抽選で横取りしない   // テスト：演出を指定した時は、ほかの抽選で横取りしない
@@ -2429,7 +2430,7 @@ function nfTest(k) {
   if (!NewFx.isOn()) NewFx.setOn(true);
   if (k === 'nf_kanji') { NewFx.queue('kanji'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_vanish') { NewFx.queue('vanish'); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
-  if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari', setup: () => { DevForce.surprise = 'oniRem'; } }); return; }
+  if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_pass') { (async () => { devReturnToNormal(); await new Promise(r => setTimeout(r, 300)); await NewFx.playPass(); devForceInitialHit('1500R'); })(); return; }
   if (k === 'nf_oni' || k === 'nf_brain' || k === 'nf_rem') { runRushFxTest({ mode: k === 'nf_oni' ? 'onigakari' : k.slice(3) }); return; }
   if (k === 'nf_normal') { devReturnToNormal(); showToast('通常時の背景（初当たり後・300回転ごとに切り替わります）', 2400); return; }
@@ -2542,7 +2543,7 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       else if (k === 'rv1500' || k === 'rv300') {     // ★v16.02 新演出プレビュー：リザルト死に戻りの1500／300（見た目だけ）
         if (window.NewFx && !NewFx.isOn()) NewFx.setOn(true);
         await runResultRevivalSequence(tok, k === 'rv1500' ? 'BONUS_1500' : 'BONUS_300');
-        if (prev !== 'RUSH') setActiveScene('normal');
+        setActiveScene(prev === 'RUSH' ? 'rush-idle' : 'normal');     // 演出のあと元の画面へ（RUSH中に押すと紫の画面のまま残っていた）
       }
       else if (k === 'n_rempuru') await showMiniRemPuru(tok);
       else if (k === 'n_remsp' || k === 'n_remsil') {          // レム告知：特殊点滅／無音点灯（先バレ点灯→当該）

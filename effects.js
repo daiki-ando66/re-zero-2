@@ -2650,20 +2650,22 @@ async function spHoldChallenge(token) {
     // ヒビ→暗転気味に
     try { StudioAudio.playCrackNoise(); FxCanvas.spawnRedCracks(); } catch (e) {}
     spShake(host, 6);
-    const veil = spDiv(wrap, 'position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 50% 55%,rgba(60,35,5,.55),rgba(0,0,0,.88) 75%);opacity:0;');
+    const nfOn = !!(window.NewFx && NewFx.isOn());     // ★プレビュー：絵をしっかり見せる・文字を本家風に・脳が震えるRUSHだけペテルギウス
+    const veil = spDiv(wrap, `position:absolute;inset:0;z-index:1;background:${nfOn ? 'radial-gradient(circle at 50% 55%,rgba(0,0,0,.15),rgba(0,0,0,.6) 80%)' : 'radial-gradient(circle at 50% 55%,rgba(60,35,5,.55),rgba(0,0,0,.88) 75%)'};opacity:0;`);
     veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
     await wait(700, token);
     try { FxCanvas.clearCracks(); } catch (e) {}
     const bgG = spDiv(wrap, 'z-index:2;opacity:0;', 'sp-goldbg');
-    const nfH = window.NewFx && NewFx.img('hold');     // ★v16.02 プレビュー：ペテルギウスの見えざる手
+    const nfH = nfOn && state.rushMode === 'brain' && NewFx.img('hold');
     const gsrc = nfH || SpImg.get('gold_bg.jpg'); if (gsrc) bgG.innerHTML = `<img src="${gsrc}" alt="">`;
-    bgG.animate([{ opacity: 0 }, { opacity: nfH ? .9 : .55 }], { duration: 600, fill: 'forwards' });
-    const sb = spSunburst(wrap, { tint: '253,224,71', speed: 16000, alpha: .28, z: 3 });
+    bgG.animate([{ opacity: 0 }, { opacity: nfH ? 1 : nfOn ? .8 : .55 }], { duration: 600, fill: 'forwards' });
+    const sb = spSunburst(wrap, { tint: '253,224,71', speed: 16000, alpha: nfOn ? .1 : .28, z: 3 });
     spDiv(wrap, 'z-index:4;', 'sp-sparkle');
     // 「長押し」ロゴ風の文字
     const t = spDiv(wrap, `position:absolute;left:0;right:0;top:12%;text-align:center;z-index:10;line-height:1.2;`);
     const fs = Math.round((host.offsetWidth || 320) * 0.15);
-    t.innerHTML = `<div style="font-family:'Noto Serif JP','Hiragino Mincho ProN',serif;font-weight:900;font-size:${fs}px;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#fde68a 45%,#d97706 55%,#fff7d1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #78350f) drop-shadow(0 0 14px rgba(251,191,36,.9));">長押し</div><div style="margin-top:4px;font-weight:900;font-size:${Math.round(fs * .3)}px;color:#fff7d1;text-shadow:0 0 8px #000,0 0 14px #f59e0b;">ボタンを押し続けろ!!</div>`;
+    if (nfOn) t.innerHTML = `<div class="nf-hold-band" style="position:relative;top:auto;left:auto;right:auto;margin:0 -4%;"><div class="h1" style="font-size:${Math.round(fs * 1.05)}px">長押し</div><div class="h2" style="font-size:${Math.round(fs * .3)}px">ボタンを押し続けろ!!</div></div>`;
+    else t.innerHTML = `<div style="font-family:'Noto Serif JP','Hiragino Mincho ProN',serif;font-weight:900;font-size:${fs}px;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#fde68a 45%,#d97706 55%,#fff7d1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #78350f) drop-shadow(0 0 14px rgba(251,191,36,.9));">長押し</div><div style="margin-top:4px;font-weight:900;font-size:${Math.round(fs * .3)}px;color:#fff7d1;text-shadow:0 0 8px #000,0 0 14px #f59e0b;">ボタンを押し続けろ!!</div>`;
     t.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'blur(6px)' }, { transform: 'scale(.95)', opacity: 1, filter: 'blur(0)', offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
     try { StudioAudio.playOchiburu(true); } catch (e) {}
     spShake(host, 7);
@@ -2683,7 +2685,8 @@ async function spHoldChallenge(token) {
         if (down) prog += dt; else prog = Math.max(0, prog - dt * 0.5);
         const r = Math.min(1, prog / NEED);
         bar.style.width = (r * 100) + '%';
-        sb.anim.playbackRate = 1 + r * 7; sb.el.style.opacity = String(.6 + r * .4);
+        sb.anim.playbackRate = 1 + r * 7; sb.el.style.opacity = String(nfOn ? .35 + r * .3 : .6 + r * .4);
+        if (nfOn) { bgG.style.transform = `scale(${1 + r * .12})`; bgG.style.filter = `brightness(${.9 + r * .45})`; }
         if (down) {
           const amp = 1 + r * 5;
           b.img.style.transform = `translate(${(Math.random() - .5) * amp}px,${8 + (Math.random() - .5) * amp}%) scale(${1.03 + r * .03},${.9 + r * .04})`;
@@ -4026,12 +4029,14 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
     StudioAudio.playReStart(); FxCanvas.burstFlames(40);
     await waitFreeze(980, token);
 
-    if (bonusType === 'BONUS_1500') {            // 1500：金色（虹は使わない）
+    const nfRv = (bonusType === 'BONUS_1500' || bonusType === 'BONUS_300') && window.NewFx && NewFx.img(bonusType === 'BONUS_1500' ? 'last1500' : 's300');
+    if (nfRv) {     // ★プレビュー：全画面で絵をじっくり見せてから、復活の文字
+      await NewFx.revival(bonusType === 'BONUS_1500' ? '1500' : '300', token);
+    } else if (bonusType === 'BONUS_1500') {            // 1500：金色（虹は使わない）
       StudioAudio.playPokyun(false); StudioAudio.playSlash(); fireImageRipSlash('restart');
       setAmbientBg('rush'); setSunburst(true); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'gold', sub: '死に戻り復活', main: '鬼がかり 1,500 BONUS!!', logoKey: 'rezeroChain', premia: false,
         extra: '絶望からの逆転!! 払出 1,500個（純増 1,400発）＋ ST144回復活!!' });
-      if (window.NewFx) NewFx.fsBg('last1500');     // ★v16.02 プレビュー
       await wait(950, token); StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60);
       await wait(2100, token);
     } else if (bonusType === 'BONUS_300') {      // 300：青白（控えめに、でも復活の喜び）
@@ -4039,7 +4044,6 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
       setSunburst(false); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'blackout', sub: '死に戻り復活', main: '鬼がかり 300 BONUS', logoKey: 'rezeroPurple', premia: false,
         extra: '首の皮一枚でつながった!! 払出 300個（純増 280発）＋ ST144回復活!!' });
-      if (window.NewFx) NewFx.fsBg('s300');     // ★v16.02 プレビュー
       await wait(950, token); StudioAudio.play300Sound(); FxCanvas.spawnRing('#38bdf8', 320, 9); FxCanvas.burstGold(32);
       await wait(2000, token);
     } else {
@@ -4071,16 +4075,25 @@ async function runReRewind(token) {
     <div class="rw-sub" style="position:relative;font-weight:900;font-size:clamp(11px,2.6vw,14px);letter-spacing:.35em;color:#e9d5ff;opacity:.9">REWIND</div>
     <div class="rw-num" style="position:relative;font-weight:900;font-size:clamp(46px,15vw,96px);line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(196,181,253,.9),0 2px 0 #000">0</div>
     <div class="rw-lab" style="position:relative;font-weight:900;font-size:clamp(11px,2.8vw,15px);color:#fde68a;margin-top:4px">ST 回転数</div>`;
-  const nfRe = window.NewFx && NewFx.img('re');     // ★v16.02 プレビュー：エミリアと時計の絵（描いた時計は消す）
-  if (nfRe) { ov.style.background = `linear-gradient(rgba(10,4,24,.55),rgba(0,0,0,.72)),url(${nfRe}) center/cover`; const sv = ov.querySelector('svg'); if (sv) sv.style.display = 'none'; }
+  const nfRe = window.NewFx && NewFx.img('re');     // ★プレビュー：暗転の全画面（上のロゴまで覆う）。白黒のエミリアと時計 → 「Re:」でカラーに
+  let rwBg = null, fullHost = null;
+  if (nfRe) {
+    const sv = ov.querySelector('svg'); if (sv) sv.style.display = 'none';
+    fullHost = NewFx.fullOpen();
+    ov.style.background = '#000'; ov.style.zIndex = '1';
+    rwBg = document.createElement('div');
+    rwBg.style.cssText = `position:absolute;inset:0;background:url(${nfRe}) center/cover;filter:grayscale(1) brightness(.55) contrast(1.1);transition:filter .5s ease`;
+    const rwShade = document.createElement('div'); rwShade.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.55),rgba(0,0,0,.15) 60%,rgba(0,0,0,.5))';
+    ov.insertBefore(rwShade, ov.firstChild); ov.insertBefore(rwBg, ov.firstChild);
+    rwBg.animate([{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 4200, easing: 'ease-out', fill: 'forwards' });
+  }
   const keepPos = getComputedStyle(host).position === 'static'; if (keepPos) host.style.position = 'relative';
-  host.appendChild(ov);
+  (fullHost || host).appendChild(ov);
   const scene = host.querySelector('#lcdScenes') || null;
   const oldF = host.style.filter;
   try {
     BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none');
     host.style.transition = 'filter .25s'; host.style.filter = 'grayscale(1) contrast(1.15)';
-    if (nfRe) ov.animate([{ backgroundPosition: '50% 50%', backgroundSize: '115%' }, { backgroundSize: '100%' }], { duration: 3600 });
     const m = ov.querySelector('.rw-m'), hh = ov.querySelector('.rw-h'), num = ov.querySelector('.rw-num'), lab = ov.querySelector('.rw-lab');
     m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
@@ -4099,14 +4112,14 @@ async function runReRewind(token) {
     host.style.filter = oldF || '';
     try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
     try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
-    ov.style.background = nfRe ? `linear-gradient(rgba(60,20,120,.25),rgba(0,0,0,.45)),url(${nfRe}) center/cover` : 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
+    if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
     ov.querySelector('.rw-sub').textContent = 'Re:';
     ov.querySelector('.rw-sub').style.cssText += ';font-size:clamp(28px,8vw,52px);letter-spacing:.05em;color:#fff;text-shadow:0 0 16px #a78bfa';
     num.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
     lab.textContent = 'ST144回 完全復活!!'; lab.style.fontSize = 'clamp(15px,4vw,22px)';
     await wait(1700, token);
   } finally {
-    host.style.filter = oldF || ''; ov.remove(); if (keepPos) host.style.position = '';
+    host.style.filter = oldF || ''; ov.remove(); if (fullHost) NewFx.fullClose(fullHost); if (keepPos) host.style.position = '';
   }
 }
 
