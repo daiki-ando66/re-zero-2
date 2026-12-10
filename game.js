@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v16.01';
+const APP_VERSION = 'v16.02';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1549,6 +1549,7 @@ async function showTrustBadge(txt, { prem = false, cls = '', tok } = {}) {
   await wait(prem ? 900 : TRUST_PAUSE, tok);                       // 一拍の間
   if (prem) {
     try { StudioAudio.playPokyun(true); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
+    if (window.NewFx && NewFx.img('ci77')) { rushTopBadge.classList.add('hidden'); await NewFx.cutin(/^6000/.test(txt) ? 'ci6000' : 'ci77', 1400, tok, txt); }     // ★v16.02 プレビュー：カットイン
     await wait(700, tok);
   }
   rushTopBadge.classList.add('hidden');
@@ -1657,6 +1658,9 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
+    if (window.NewFx && NewFx.pending() && state.rushMode === 'onigakari') {     // ★v16.02 新演出プレビュー（テストモードで予約した時だけ）
+      const nr = await NewFx.onHit(tok); if (nr && nr.note) { currentIwakan = nr.note; state.rushIwakanNotes.push(nr.note); }
+    }
     // ★超プレミア（RUSH中の6000獲得時だけ）：虹レム1.0%／ボタン長押し1.0%／PUSH0.4%／引っ込められません0.3%（6000当選ごと。Excellent0.4%と合わせて1日回して2個見られるくらい）
     const forcing = (TestMode.active && !!(DevForce.hitFx || DevForce.hold || DevForce.cdMode || DevForce.surprise)) || (!!state.cmStreak && state.rushMode === 'onigakari');   // 金鬼の連続中は、ほかの抽選で横取りしない   // テスト：演出を指定した時は、ほかの抽選で横取りしない
     if (is6000 && !infiniteRushMode && !forcing) {     // ★v10 全モード（レム告知の先バレ当たりも）で出る
@@ -1737,7 +1741,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     }
 
     const iwakanChance = state.rushCustIwakan ? 0.68 : 0.24;
-    if (!fromRemSakibare && !cmHit && !fromLong && Math.random() < iwakanChance) {
+    if (!currentIwakan && !fromRemSakibare && !cmHit && !fromLong && Math.random() < iwakanChance) {
       currentIwakan = await playIwakanEffect({ is6000, rushMode: state.rushMode, token: tok });
       if (currentIwakan) state.rushIwakanNotes.push(currentIwakan);
     }
@@ -1824,7 +1828,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     if (is6000) {
       if (direct6000AlreadyAnnounced) {
         await triggerYakumonoDrop({ color: 'rainbow', holdMs: 650, withNiziiroBack: true, withSound: !alarmAlreadyPlaying, token: tok });
-        await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: alarmAlreadyPlaying, token: tok });
+        await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: alarmAlreadyPlaying, iwakanAnswer: currentIwakan, token: tok });     // ★v16.02 6000直撃でも違和感の答え合わせを出す
         award6000AndContinue();
       } else if (plan.kind === '300') {
         await runRush6000Sequence({ forceFake: '300', iwakanAnswer: currentIwakan });
@@ -2389,7 +2393,7 @@ function showUpdateInfo(onClose) {
   document.getElementById('updInfoOk').addEventListener('click', close);
 }
 (() => {
-  try { const k = 'rezero-oni2:seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(() => showUpdateInfo(() => { try { Records.askTitleOnce(); } catch (e) {} }), 1400); } } catch (e) {}   // ★v10 更新情報のあとに一度だけ「称号を設定できます」（称号が無い人には出さない）
+  try { const k = 'rezero-oni2:seenVer', LV = CHANGELOG[0].v; if (localStorage.getItem(k) !== LV) { localStorage.setItem(k, LV); setTimeout(() => showUpdateInfo(() => { try { Records.askTitleOnce(); } catch (e) {} }), 1400); } } catch (e) {}   // ★v10 更新情報のあとに一度だけ「称号を設定できます」（称号が無い人には出さない）
   const b = document.getElementById('btnUpdInfo'); if (b) b.addEventListener('click', () => { settingsModal.classList.add('hidden'); showUpdateInfo(); });
 })();
 
@@ -2417,6 +2421,18 @@ async function runRushFxTest({ hit = null, mode = 'onigakari', setup = null } = 
   showToast('🧪 TEST', 900);
   handleRushEvent(spinRushOnce(), { fromAuto: false });
   handleLocked = false; handleActive = false;
+}
+// ★v16.02 新演出プレビュー（テストモード専用）。押すとプレビューもONになる
+function nfTest(k) {
+  if (!window.NewFx) return;
+  if (k === 'nf_toggle') { NewFx.setOn(!NewFx.isOn()); showToast(NewFx.isOn() ? '🆕 新演出プレビューON（テスト中だけ）' : '新演出プレビューOFF', 1800); return; }
+  if (!NewFx.isOn()) NewFx.setOn(true);
+  if (k === 'nf_kanji') { NewFx.queue('kanji'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
+  if (k === 'nf_vanish') { NewFx.queue('vanish'); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
+  if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari', setup: () => { DevForce.surprise = 'oniRem'; } }); return; }
+  if (k === 'nf_pass') { (async () => { devReturnToNormal(); await new Promise(r => setTimeout(r, 300)); await NewFx.playPass(); devForceInitialHit('1500R'); })(); return; }
+  if (k === 'nf_oni' || k === 'nf_brain' || k === 'nf_rem') { runRushFxTest({ mode: k === 'nf_oni' ? 'onigakari' : k.slice(3) }); return; }
+  if (k === 'nf_normal') { devReturnToNormal(); showToast('通常時の背景（初当たり後・300回転ごとに切り替わります）', 2400); return; }
 }
 const NEW_FX_TESTS = {
   n_ochi:     { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi'; } },
@@ -2498,6 +2514,7 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
     if (k === 'n_ttl') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); try { Records.openTitlePicker({ intro: '称号を設定できます' }); } catch (e) {} return; }
     if (k === 'n_select') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); RushSelect.open(state.rushMode || 'onigakari').then(m => { if (state.phase === 'RUSH' || state.phase === 'ANIMATING') setRushModeUI(m); showToast(`選択：${m}`, 1200); }); return; }
     if (k === 'n_upd') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); showUpdateInfo(); return; }
+    if (k.startsWith('nf_')) { promoTestMenu.classList.add('hidden'); nfTest(k); return; }     // ★v16.02 新演出プレビュー
     if (NEW_FX_TESTS[k]) { promoTestMenu.classList.add('hidden'); runRushFxTest(NEW_FX_TESTS[k]); return; }
     if (k === 'lite') {     // 軽量版／従来版の見比べ（この端末だけ）
       FxLite.set(!FxLite.on); const b = document.getElementById('btnLiteToggle'); if (b) b.textContent = FxLite.on ? '表示：軽量版' : '表示：従来版';
@@ -2522,6 +2539,11 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       else if (k === 't99') await showTrustBadge('99%!!', { cls: 'border-amber-300 text-amber-200', tok });
       else if (k === 't77') await showTrustBadge('77%!!', { prem: true, tok });
       else if (k === 't6000') await showTrustBadge('6000%!!', { prem: true, tok });
+      else if (k === 'rv1500' || k === 'rv300') {     // ★v16.02 新演出プレビュー：リザルト死に戻りの1500／300（見た目だけ）
+        if (window.NewFx && !NewFx.isOn()) NewFx.setOn(true);
+        await runResultRevivalSequence(tok, k === 'rv1500' ? 'BONUS_1500' : 'BONUS_300');
+        if (prev !== 'RUSH') setActiveScene('normal');
+      }
       else if (k === 'n_rempuru') await showMiniRemPuru(tok);
       else if (k === 'n_remsp' || k === 'n_remsil') {          // レム告知：特殊点滅／無音点灯（先バレ点灯→当該）
         const was = state.rushMode; state.rushMode = 'rem'; remTestOverride = true;
@@ -3439,7 +3461,7 @@ window.addEventListener('resize', () => {
       if (mode === 'hold') {     // ★v13 長押し：ボタンのまわりの光の輪が一周すると成立（離すと0に戻る）
         const HOLD = 1600, anc = hs && hs.querySelector('.wed-btn-visual-anchor');
         let ring = null;
-        if (anc) {
+        if (false && anc) {     // ★v16.02 まわりの円は出さない（目立ってダサいため）。押している間はボタンが沈んで光が強まる
           ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ring.setAttribute('viewBox', '0 0 100 100');
           ring.style.cssText = 'position:absolute;left:50%;top:50%;width:118%;height:auto;aspect-ratio:1/1;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(253,224,71,.9));';
           ring.innerHTML = '<circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="5"/><circle id="wedHoldArc" cx="50" cy="50" r="46" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>';
@@ -3450,7 +3472,7 @@ window.addEventListener('resize', () => {
           if (fin) return;
           const k = holdT0 ? Math.min(1, (performance.now() - holdT0) / HOLD) : 0;
           if (arc) arc.setAttribute('stroke-dashoffset', String(100 - k * 100));
-          if (anc) anc.style.transform = holdT0 ? 'translate(-50%,-50%) scale(.92)' : '';
+          if (anc) { anc.style.transform = holdT0 ? 'translate(-50%,-50%) scale(.92)' : ''; anc.style.filter = holdT0 ? `brightness(${1 + k * .6}) drop-shadow(0 0 ${6 + k * 22}px rgba(253,224,71,${.35 + k * .55}))` : ''; }
           if (k >= 1) { if (ring) ring.animate([{ opacity: 1, filter: 'drop-shadow(0 0 6px #fde68a)' }, { opacity: 0, filter: 'drop-shadow(0 0 30px #fff)' }], { duration: 400, fill: 'forwards' }); try { WeddingAudio.playBell(1.6); } catch (e) {} done(); return; }
           raf = requestAnimationFrame(tick);
         };

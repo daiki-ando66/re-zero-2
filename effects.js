@@ -2055,13 +2055,24 @@ function showIwakanAnswer(text, isBrainWhisper = false) {
   if (!text) { hideIwakanAnswer(); return; }
   subtleWhisperText.textContent = text;
   // 違和感解説と「これから脳が震える…」は同じ見た目（小さくても読める濃さ・太さ）に揃える
-  subtleWhisperSlot.className = 'absolute top-1 right-1 px-2.5 py-1 rounded-md bg-black/92 border border-amber-400/80 shadow-lg max-w-[88%] z-20';
-  subtleWhisperText.className = 'font-mincho text-[12px] sm:text-sm font-black text-amber-100 tracking-wider';
+  subtleWhisperSlot.className = 'absolute top-1 right-1 px-3 py-1 rounded-md bg-black/95 border border-amber-400/85 shadow-lg max-w-[90%] z-20';
+  subtleWhisperText.className = 'font-mincho text-[13.5px] sm:text-base font-black text-amber-50 tracking-wider';     // ★v16.02 少し大きく
   subtleWhisperText.style.textShadow = '0 0 6px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9)';
   void subtleWhisperSlot.offsetWidth;
   subtleWhisperSlot.classList.add('fx-whisper-in');
   subtleWhisperSlot.classList.remove('hidden');
 }
+// ★v16.02 全画面（6000直撃など）の上に出す違和感の答え合わせ。液晶の中の札は全画面に隠れるため
+function showFsIwakanAnswer(text) {
+  if (!fullscreenOverlay || !text) return;
+  let el = document.getElementById('fsIwakanAns');
+  if (!el) { el = document.createElement('div'); el.id = 'fsIwakanAns'; fullscreenOverlay.appendChild(el); }
+  el.style.cssText = 'position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;z-index:30;max-width:92%;padding:5px 12px;border-radius:8px;background:rgba(0,0,0,.9);border:1px solid rgba(251,191,36,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);';
+  el.innerHTML = '<div style="font-size:10px;font-weight:900;color:#fbbf24;letter-spacing:.12em;line-height:1.2">違和感の正体</div><div class="font-mincho" style="font-size:14px;font-weight:900;color:#fef3c7;letter-spacing:.06em;line-height:1.35;text-shadow:0 1px 3px #000"></div>';
+  el.lastChild.textContent = text;
+  el.animate([{ opacity: 0, marginTop: '-6px' }, { opacity: 1, marginTop: '0px' }], { duration: 320, easing: 'ease-out' });
+}
+function hideFsIwakanAnswer() { const el = document.getElementById('fsIwakanAns'); if (el) el.remove(); }
 function hideIwakanAnswer() { subtleWhisperSlot.classList.add('hidden'); subtleWhisperSlot.classList.remove('fx-whisper-in'); }
 
 function setActiveScene(sceneName) {
@@ -2147,6 +2158,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
 function hideFullscreenOverlay() {
   fullscreenOverlay.classList.add('hidden');
   { const d = document.getElementById('fsDia'); if (d) d.remove(); }
+  hideFsIwakanAnswer(); if (window.NewFx) NewFx.clearFsBg();
   crtScanLayer.classList.add('hidden');
   if (fsLogoWrap) fsLogoWrap.classList.add('hidden');
   const niziLayer = document.getElementById('fsNiziiroBgLayer');
@@ -2643,8 +2655,9 @@ async function spHoldChallenge(token) {
     await wait(700, token);
     try { FxCanvas.clearCracks(); } catch (e) {}
     const bgG = spDiv(wrap, 'z-index:2;opacity:0;', 'sp-goldbg');
-    const gsrc = SpImg.get('gold_bg.jpg'); if (gsrc) bgG.innerHTML = `<img src="${gsrc}" alt="">`;
-    bgG.animate([{ opacity: 0 }, { opacity: .55 }], { duration: 600, fill: 'forwards' });
+    const nfH = window.NewFx && NewFx.img('hold');     // ★v16.02 プレビュー：ペテルギウスの見えざる手
+    const gsrc = nfH || SpImg.get('gold_bg.jpg'); if (gsrc) bgG.innerHTML = `<img src="${gsrc}" alt="">`;
+    bgG.animate([{ opacity: 0 }, { opacity: nfH ? .9 : .55 }], { duration: 600, fill: 'forwards' });
     const sb = spSunburst(wrap, { tint: '253,224,71', speed: 16000, alpha: .28, z: 3 });
     spDiv(wrap, 'z-index:4;', 'sp-sparkle');
     // 「長押し」ロゴ風の文字
@@ -3046,6 +3059,7 @@ function fireBrainEvoFlash() { brainEvoFlash.classList.remove('flash-fire'); voi
 function setBrainPeteLevel(lv = 0, { withFlash = false } = {}) {
   const src = Assets.getPeteFrame(lv); if (!src) return;
   const idx = Math.max(0, Math.min(5, lv));
+  try { brainRushStage.dataset.lv = idx; } catch (e) {}
   const prevSlot = brainPeteSlot, nextSlot = 1 - brainPeteSlot;
   if (withFlash) fireBrainEvoFlash();
   brainPeteImgs[nextSlot].src = src;
@@ -4017,6 +4031,7 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
       setAmbientBg('rush'); setSunburst(true); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'gold', sub: '死に戻り復活', main: '鬼がかり 1,500 BONUS!!', logoKey: 'rezeroChain', premia: false,
         extra: '絶望からの逆転!! 払出 1,500個（純増 1,400発）＋ ST144回復活!!' });
+      if (window.NewFx) NewFx.fsBg('last1500');     // ★v16.02 プレビュー
       await wait(950, token); StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60);
       await wait(2100, token);
     } else if (bonusType === 'BONUS_300') {      // 300：青白（控えめに、でも復活の喜び）
@@ -4024,6 +4039,7 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
       setSunburst(false); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'blackout', sub: '死に戻り復活', main: '鬼がかり 300 BONUS', logoKey: 'rezeroPurple', premia: false,
         extra: '首の皮一枚でつながった!! 払出 300個（純増 280発）＋ ST144回復活!!' });
+      if (window.NewFx) NewFx.fsBg('s300');     // ★v16.02 プレビュー
       await wait(950, token); StudioAudio.play300Sound(); FxCanvas.spawnRing('#38bdf8', 320, 9); FxCanvas.burstGold(32);
       await wait(2000, token);
     } else {
@@ -4055,6 +4071,8 @@ async function runReRewind(token) {
     <div class="rw-sub" style="position:relative;font-weight:900;font-size:clamp(11px,2.6vw,14px);letter-spacing:.35em;color:#e9d5ff;opacity:.9">REWIND</div>
     <div class="rw-num" style="position:relative;font-weight:900;font-size:clamp(46px,15vw,96px);line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(196,181,253,.9),0 2px 0 #000">0</div>
     <div class="rw-lab" style="position:relative;font-weight:900;font-size:clamp(11px,2.8vw,15px);color:#fde68a;margin-top:4px">ST 回転数</div>`;
+  const nfRe = window.NewFx && NewFx.img('re');     // ★v16.02 プレビュー：エミリアと時計の絵（描いた時計は消す）
+  if (nfRe) { ov.style.background = `linear-gradient(rgba(10,4,24,.55),rgba(0,0,0,.72)),url(${nfRe}) center/cover`; const sv = ov.querySelector('svg'); if (sv) sv.style.display = 'none'; }
   const keepPos = getComputedStyle(host).position === 'static'; if (keepPos) host.style.position = 'relative';
   host.appendChild(ov);
   const scene = host.querySelector('#lcdScenes') || null;
@@ -4062,6 +4080,7 @@ async function runReRewind(token) {
   try {
     BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none');
     host.style.transition = 'filter .25s'; host.style.filter = 'grayscale(1) contrast(1.15)';
+    if (nfRe) ov.animate([{ backgroundPosition: '50% 50%', backgroundSize: '115%' }, { backgroundSize: '100%' }], { duration: 3600 });
     const m = ov.querySelector('.rw-m'), hh = ov.querySelector('.rw-h'), num = ov.querySelector('.rw-num'), lab = ov.querySelector('.rw-lab');
     m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
@@ -4080,7 +4099,7 @@ async function runReRewind(token) {
     host.style.filter = oldF || '';
     try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
     try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
-    ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
+    ov.style.background = nfRe ? `linear-gradient(rgba(60,20,120,.25),rgba(0,0,0,.45)),url(${nfRe}) center/cover` : 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
     ov.querySelector('.rw-sub').textContent = 'Re:';
     ov.querySelector('.rw-sub').style.cssText += ';font-size:clamp(28px,8vw,52px);letter-spacing:.05em;color:#fff;text-shadow:0 0 16px #a78bfa';
     num.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
@@ -4108,7 +4127,7 @@ async function runWhale3000Direct(token) {
   } finally { clearGlobalChaosEffects(); hideFullscreenOverlay(); }
 }
 
-async function runSuddenOchiburu6000({ sub = '鬼がかりRUSH', extra = '払出 6,000個（実質純増 5,600発）獲得!!', rushMode = null, skipAlarm = false, scroll = false, token }) {
+async function runSuddenOchiburu6000({ sub = '鬼がかりRUSH', extra = '払出 6,000個（実質純増 5,600発）獲得!!', rushMode = null, skipAlarm = false, scroll = false, iwakanAnswer = '', token }) {
   try {
     BgmEngine.cut();
     if (scroll) { await playOchiburuScroll(token, { alarm: !skipAlarm }); skipAlarm = true; }   // ★v9.30「落ちブル」の縦文字が流れてから6000
@@ -4117,6 +4136,7 @@ async function runSuddenOchiburu6000({ sub = '鬼がかりRUSH', extra = '払出
     triggerLamp('rainbow', '6,000!!'); lcdFrame.classList.add('fx-rainbow', 'shake-intense'); 
     FxCanvas.spawnLightning('#fef08a', 6); FxCanvas.burstRainbow(72);
     showFullscreenOverlay({ mode: 'rainbow', sub, main: '超・鬼がかり 6,000 BONUS!!', logoKey: get6000LogoKey(rushMode), premia: true, extra });
+    if (iwakanAnswer) showFsIwakanAnswer(iwakanAnswer);
     await wait(scroll ? 150 : skipAlarm ? 300 : 1250, token);
     setPageMegaShake(false); lcdFrame.classList.remove('shake-intense');
     StudioAudio.play6000Fanfare(false); FxCanvas.burstRainbow(64);
@@ -4894,6 +4914,8 @@ async function play6000Swarm(token) {
   const wrap = v9Layer(49, 'transparent');
   try {
     const dim = spDiv(wrap, 'position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.45);opacity:0;');
+    const nfS = window.NewFx && NewFx.img('swarm');     // ★v16.02 プレビュー：鬼レムと金の嵐
+    if (nfS) dim.style.background = `linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45)),url(${nfS}) center/cover`;
     dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
     try { StudioAudio.playPuchun(); } catch (e) {}
     const W = lcdFrame.clientWidth || 360, H = lcdFrame.clientHeight || 300;
