@@ -2939,12 +2939,14 @@ const TitlePop = (() => {
         if (list.length <= 2) {
           for (const t of list) {
             const sec = !!t.secret;
-            await card(`<div class="h">${sec ? '✨ 隠し称号 解放 ✨' : '🏆 称号獲得'}</div><div class="n ${sec ? 'rainbow-grad-text' : ''}">${esc(t.n)}</div><div class="d">${esc(t.d)}</div>`, sec, sec ? 4200 : 3000);
+            const bk = t.book === 'tower' ? `<div class="d" style="color:#fde68a;font-weight:900">🗻 頂への道 +1${t.left ? `（あと${t.left}個）` : '（頂に到達!!）'}</div>` : t.book === 'yari' ? '<div class="d" style="color:#fca5a5;font-weight:900">🔥 やりこみ称号</div>' : '';
+            await card(`<div class="h">${sec ? '✨ 隠し称号 解放 ✨' : '🏆 称号獲得'}</div><div class="n ${sec ? 'rainbow-grad-text' : ''}">${esc(t.n)}</div><div class="d">${esc(t.d)}</div>${bk}`, sec, sec ? 4200 : 3000);
           }
         } else {
           const anySec = list.some(t => t.secret);
           const rows = list.slice(0, 8).map(t => `<div class="row">${t.secret ? '✨' : '🏆'}<span class="${t.secret ? 'rainbow-grad-text' : ''}">${esc(t.n)}</span></div>`).join('') + (list.length > 8 ? `<div class="d">ほか ${list.length - 8} 個</div>` : '');
-          await card(`<div class="h">🏆 称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div><div class="d">タップで閉じる／台データの「称号」タブで確認</div>`, anySec, 5200);
+          const nT = list.filter(t => t.book === 'tower').length, lastT = list.filter(t => t.book === 'tower').slice(-1)[0];
+          await card(`<div class="h">🏆 称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div>${nT ? `<div class="d" style="color:#fde68a;font-weight:900">🗻 頂への道 +${nT}${lastT && lastT.left ? `（あと${lastT.left}個）` : ''}</div>` : ''}<div class="d">タップで閉じる／台データの「称号」タブで確認</div>`, anySec, 5200);
         }
       }
     } finally { busy = false; }
@@ -4037,6 +4039,56 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
       await wait(2200, token);
     }
   } finally { setBonusSceneBackdrop(null); clearGlobalChaosEffects(); hideFullscreenOverlay(); }
+}
+
+// ★v16 「Re:」：ST最終回転（144回転目）のRe:Start。巻き戻しでSTが 1→144 まで数え上がって完全復活
+async function runReRewind(token) {
+  const host = lcdFrame; if (!host) return;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:absolute;inset:0;z-index:95;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,rgba(28,10,40,.95),rgba(0,0,0,.98));border-radius:inherit';
+  ov.innerHTML = `<svg viewBox="0 0 200 200" style="position:absolute;width:min(78%,300px);opacity:.5">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#e9d5ff" stroke-width="3"/>
+      ${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${100 + 76 * Math.sin(a)}" y1="${100 - 76 * Math.cos(a)}" x2="${100 + 86 * Math.sin(a)}" y2="${100 - 86 * Math.cos(a)}" stroke="#e9d5ff" stroke-width="${i % 3 ? 2 : 4}"/>`; }).join('')}
+      <line class="rw-m" x1="100" y1="100" x2="100" y2="26" stroke="#fff" stroke-width="4" stroke-linecap="round" style="transform-origin:100px 100px"/>
+      <line class="rw-h" x1="100" y1="100" x2="100" y2="50" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round" style="transform-origin:100px 100px"/>
+      <circle cx="100" cy="100" r="5" fill="#fff"/></svg>
+    <div class="rw-sub" style="position:relative;font-weight:900;font-size:clamp(11px,2.6vw,14px);letter-spacing:.35em;color:#e9d5ff;opacity:.9">REWIND</div>
+    <div class="rw-num" style="position:relative;font-weight:900;font-size:clamp(46px,15vw,96px);line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(196,181,253,.9),0 2px 0 #000">0</div>
+    <div class="rw-lab" style="position:relative;font-weight:900;font-size:clamp(11px,2.8vw,15px);color:#fde68a;margin-top:4px">ST 回転数</div>`;
+  const keepPos = getComputedStyle(host).position === 'static'; if (keepPos) host.style.position = 'relative';
+  host.appendChild(ov);
+  const scene = host.querySelector('#lcdScenes') || null;
+  const oldF = host.style.filter;
+  try {
+    BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none');
+    host.style.transition = 'filter .25s'; host.style.filter = 'grayscale(1) contrast(1.15)';
+    const m = ov.querySelector('.rw-m'), hh = ov.querySelector('.rw-h'), num = ov.querySelector('.rw-num'), lab = ov.querySelector('.rw-lab');
+    m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    await wait(500, token);
+    // 1→144：はじめはゆっくり、だんだん速く（約3秒）
+    const T = 3000, t0 = performance.now();
+    let shown = 0;
+    while (shown < 144) {
+      await wait(16, token);
+      const k = Math.min(1, (performance.now() - t0) / T), v = Math.max(1, Math.min(144, Math.round(144 * k * k)));
+      if (v !== shown) {
+        if (Math.floor(v / 6) !== Math.floor(shown / 6) || shown === 0) { try { StudioAudio.playCursor(); } catch (e) {} }
+        shown = v; num.textContent = String(v);
+      }
+    }
+    host.style.filter = oldF || '';
+    try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
+    try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
+    ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
+    ov.querySelector('.rw-sub').textContent = 'Re:';
+    ov.querySelector('.rw-sub').style.cssText += ';font-size:clamp(28px,8vw,52px);letter-spacing:.05em;color:#fff;text-shadow:0 0 16px #a78bfa';
+    num.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    lab.textContent = 'ST144回 完全復活!!'; lab.style.fontSize = 'clamp(15px,4vw,22px)';
+    await wait(1700, token);
+  } finally {
+    host.style.filter = oldF || ''; ov.remove(); if (keepPos) host.style.position = '';
+  }
 }
 
 async function runWhale3000Direct(token) {

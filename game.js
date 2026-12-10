@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1212,8 +1212,8 @@ const PlayLog = (() => {
   return { add, simulate, analyze, pack, exportFile, counts, clear, dayStr, _simN: 10000 };
 })();
 
-function notifyHamari(spins, rush = false) {
-  try { Records.noteFirstHit(spins, rush); } catch (e) {}     // ★v10 称号：連続RUSH突入・連続ハマり・連続早当たり
+function notifyHamari(spins, rush = false, is3000 = false) {
+  try { Records.noteFirstHit(spins, rush, is3000); } catch (e) {}     // ★v10 称号：連続RUSH突入・連続ハマり・連続早当たり
   try { const r = Records.noteHamari(spins); if (r > 0) showToast(`🕳️ ハマり ${Number(spins).toLocaleString()}回転 → 歴代${r}位に記録`, 3200); } catch (e) {}
 }
 // ★称号獲得の通知：演出中は出さず、通常時／RUSH待機に戻ってから表示（テスト中・結果画面中は出さない）
@@ -1227,7 +1227,7 @@ setInterval(() => {
 }, 1500);
 const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} try { if (state.rushOpen && Array.isArray(state.rushPrem)) state.rushPrem.push(id); } catch (e) {} };   // プレミア演出を見た記録（称号用）＋そのRUSHで出たプレミア（みんなの履歴用）   // プレミア演出を見た記録（称号用）
 function enterOnigakariRush(hitSpin, is3000) {
-  notifyHamari(hitSpin, true);
+  notifyHamari(hitSpin, true, !!is3000);
   state.rushHits++; state.rushChains = 1; state.rushOpen = true;
   state.rushDisp = is3000 ? SPEC.DISP_3000 : SPEC.DISP_1500;
   state.rushNet = is3000 ? SPEC.NET_3000 : SPEC.NET_1500;
@@ -1466,7 +1466,8 @@ function spinRushOnce() {
   if (slot && slot.hit) {
     state.stLookaheadQueue = [];
     const fromSakibare = !!slot.remSakibare; state.remSakibareActive = false;
-    return { type: slot.bonusType, fromRemSakibare: fromSakibare, remPat: slot.remPat, cmSudden: slot.cmSudden || null };
+    const lastRe = !infiniteRushMode && state.stRemaining <= 0 && slot.bonusType === 'RESTART';     // ★v16 ST最終回転のRe:Start（称号「Re:」）
+    return { type: slot.bonusType, fromRemSakibare: fromSakibare, remPat: slot.remPat, cmSudden: slot.cmSudden || null, lastRe };
   }
 
   if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END' };
@@ -1631,7 +1632,7 @@ async function playOniHitYokoku({ is6000, tok }) {
 
 // ★v12 演出が明けた時に図柄が揃っているように（鬼がかりRUSHのリール）
 function alignAfterFx(d) { if (state.rushMode !== 'onigakari') return; try { setOniReels(d, d, d, { spinning: false, hitLock: true }); if (d === 0 || d === 7) setPremiaFrame(true); } catch (e) {} }
-async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null } = {}) {
+async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null, lastRe = false } = {}) {
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
   const is6000 = bonusType === 'BONUS_6000';
@@ -1646,6 +1647,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
   try {
     if (bonusType === 'RESTART') {
       clearIwakanEffects(); state.pendingRushHit = null;
+      if (lastRe) { pmNote('lastRestart'); try { await runReRewind(tok); } catch (e) { if (e === 'CANCELLED') throw e; } }     // ★v16 「Re:」巻き戻し 1→144
       await runNormalRushBonusSequence('RESTART', '');
       return;
     }
@@ -1859,8 +1861,9 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
   }
   stopAuto(); stopHandleHold(true);
   try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null, kw: ev.kaworu ? 1 : 0 }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
-  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null, !!ev.kaworu); return; }
-  handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null });
+  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null, !!ev.kaworu); return; }
+  if (!infiniteRushMode) { try { Records.noteRushHit(ev.type); } catch (e) {} }     // ★v16 6000・Re:Start・300 の連続
+  handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: !!ev.lastRe });
 }
 
 async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '', crash = null, remainRoll = false } = {}) {
@@ -2367,7 +2370,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v15', date: '2026/12/09 21:00', items: ['称号の色・名前を見直しました', '新しい称号を追加しました', '一部の効果音を変更しました'] },
+  { v: 'v16', date: '2026/12/10 21:00', items: ['称号を大きく見直し、たくさん追加しました（プラチナ称号も登場）', '称号の画面を「頂への道」と「やりこみ称号」に分けました', '一部の称号が取れない不具合を直しました'] },
   { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
 ];
 function showUpdateInfo(onClose) {
