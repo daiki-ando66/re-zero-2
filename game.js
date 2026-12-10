@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v16.01';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2346,11 +2346,11 @@ async function runRealFlowTest() {
 
 // ★テストツール用：RUSH突入→6000当選を強制→（超プレミア／最後のシ者）の本番どおりの流れ。記録・ランキングには一切残らない
 //   最後のシ者は「ST残り10回転・累計払出3万発超え」の状態から開始（最初の1回転が潜伏する6000。あと9回転回すとリザルト→虹ボタン）
-async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
+async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } = {}) {
   if (!TestMode.active) { if (!(await askTestPass())) return; if (!TestMode.enter()) return; }
   settingsModal.classList.add('hidden'); promoTestMenu.classList.add('hidden');
   devReturnToNormal();
-  DevForce.cleanReserve = true; DevForce.nextRushHit = 'BONUS_6000';
+  DevForce.cleanReserve = true; DevForce.nextRushHit = reLast ? 'RESTART' : 'BONUS_6000';
   if (prem) DevForce.prem = prem;
   if (kaworu) DevForce.kaworu = true;
   showToast('🧪 TEST', 1400);
@@ -2362,6 +2362,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
     state.stRemaining = SPEC.KAWORU_LAST; state.rushDisp = 36000; state.rushNet = 33600; state.rushChains = 7; state.rush6000Count = 5;
     updateStatsUI(); showToast('🧪 ラスト10回転・累計3万発超えから開始。最初の1回転で6000が潜伏します（あと9回転回してください）', 4200);
   }
+  if (reLast) { state.stRemaining = 1; updateStatsUI(); showToast('🧪 ST最終回転でRe:Start（記録には残りません）', 2600); }     // ★v16.01 テスト：「Re:」
   await new Promise(r => setTimeout(r, 900));
   if (state.phase !== 'RUSH') return;
   handleRushEvent(spinRushOnce(), { fromAuto: false });
@@ -2370,7 +2371,7 @@ async function runRushFlowTest({ prem = null, kaworu = false } = {}) {
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v16', date: '2026/12/10 21:00', items: ['称号を大きく見直し、たくさん追加しました（プラチナ称号も登場）', '称号の画面を「頂への道」と「やりこみ称号」に分けました', '一部の称号が取れない不具合を直しました'] },
+  { v: 'v16.01', date: '2026/12/10 21:00', items: ['「頂への道」の称号を少し見直しました', '称号を大きく見直し、たくさん追加しました（プラチナ称号も登場）', '称号の画面を「頂への道」と「やりこみ称号」に分けました', '一部の称号が取れない不具合を直しました'] },
   { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
 ];
 function showUpdateInfo(onClose) {
@@ -2493,6 +2494,7 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
       promoTestMenu.classList.add('hidden'); runRushFlowTest({ prem: k === 'hold' ? 'holdbtn' : k }); return;
     }
     if (k === 'kaworu') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ kaworu: true }); return; }
+    if (k === 're_last') { promoTestMenu.classList.add('hidden'); runRushFlowTest({ reLast: true }); return; }     // ★v16.01
     if (k === 'n_ttl') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); try { Records.openTitlePicker({ intro: '称号を設定できます' }); } catch (e) {} return; }
     if (k === 'n_select') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); RushSelect.open(state.rushMode || 'onigakari').then(m => { if (state.phase === 'RUSH' || state.phase === 'ANIMATING') setRushModeUI(m); showToast(`選択：${m}`, 1200); }); return; }
     if (k === 'n_upd') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); showUpdateInfo(); return; }
