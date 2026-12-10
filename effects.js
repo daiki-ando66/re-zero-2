@@ -4097,6 +4097,19 @@ async function runReRewind(token) {
     const m = ov.querySelector('.rw-m'), hh = ov.querySelector('.rw-h'), num = ov.querySelector('.rw-num'), lab = ov.querySelector('.rw-lab');
     m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+    let stTag = null;
+    if (rwBg) {     // ★プレビュー：まず「ST最終回転」を大きく（オート中は回転数を見ていないため）
+      num.style.opacity = '0'; lab.style.opacity = '0'; ov.querySelector('.rw-sub').style.opacity = '0';
+      stTag = document.createElement('div'); stTag.className = 'nf-big';
+      stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(40px,13vw,80px);z-index:3';
+      stTag.textContent = 'ST最終回転'; ov.appendChild(stTag);
+      stTag.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' });
+      try { StudioAudio.playDon(); vibe([60]); } catch (e) {}
+      await wait(1300, token);
+      // 巻き戻し中は上に小さく残す
+      await stTag.animate([{ top: '44%', fontSize: getComputedStyle(stTag).fontSize }, { top: '16%', fontSize: 'clamp(22px,7vw,40px)' }], { duration: 380, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      num.style.opacity = ''; lab.style.opacity = ''; ov.querySelector('.rw-sub').style.opacity = '';
+    }
     await wait(500, token);
     // 1→144：はじめはゆっくり、だんだん速く（約3秒）
     const T = 3000, t0 = performance.now();
@@ -4113,11 +4126,23 @@ async function runReRewind(token) {
     try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
     try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
     if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
+    if (rwBg) {     // ★プレビュー：「ST最終回転で Re:Start!!」を大きく
+      if (stTag) stTag.remove();
+      ov.querySelector('.rw-sub').className = 'rw-sub nf-mid'; ov.querySelector('.rw-sub').style.cssText = 'position:relative;font-size:clamp(22px,7.5vw,40px);letter-spacing:.06em;color:#fff';
+      ov.querySelector('.rw-sub').textContent = 'ST最終回転で';
+      num.className = 'rw-num nf-big purple'; num.style.cssText = 'position:relative;font-size:clamp(52px,17vw,110px);margin:6px 0';
+      num.textContent = 'Re:Start!!';
+      num.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
+      lab.style.cssText = 'position:relative;font-weight:900;font-size:clamp(16px,5vw,24px);color:#fff7ed;background:rgba(0,0,0,.78);border:1px solid rgba(216,180,254,.7);padding:6px 16px;border-radius:12px;margin-top:6px';
+      lab.textContent = 'ST144回 完全復活!!';
+      await wait(2600, token);
+    } else {
     ov.querySelector('.rw-sub').textContent = 'Re:';
     ov.querySelector('.rw-sub').style.cssText += ';font-size:clamp(28px,8vw,52px);letter-spacing:.05em;color:#fff;text-shadow:0 0 16px #a78bfa';
     num.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
     lab.textContent = 'ST144回 完全復活!!'; lab.style.fontSize = 'clamp(15px,4vw,22px)';
     await wait(1700, token);
+    }
   } finally {
     host.style.filter = oldF || ''; ov.remove(); if (fullHost) NewFx.fullClose(fullHost); if (keepPos) host.style.position = '';
   }
