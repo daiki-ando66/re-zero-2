@@ -77,7 +77,9 @@ const NewFx = (() => {
   .nf-full { position:fixed; inset:0; z-index:1002; pointer-events:none; overflow:hidden; background:#000; }
   .nf-full .nf-fimg { position:absolute; inset:0; background-position:center; background-size:cover; }
   .nf-full .nf-ftxt { position:absolute; left:0; right:0; bottom:calc(7% + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 16px; text-align:center; }
-  .nf-full .nf-fst { font-size:clamp(22px,7.5vw,40px); letter-spacing:.06em; }
+  .nf-full .nf-fst { font-size:clamp(26px,8.5vw,46px); }
+  .nf-full .nf-row { display:flex; align-items:flex-end; justify-content:center; gap:.08em; }
+  .nf-full .nf-dake { font-size:.3em; padding-bottom:.12em; }
   .nf-full .nf-fbig { font-size:clamp(60px,21vw,128px); }
   .nf-full .nf-fsub { font-weight:900; font-size:13px; letter-spacing:.35em; color:#fde68a; text-shadow:0 0 6px #000, 0 2px 3px #000; }
   .nf-full .nf-flogo { width:min(34%,170px); opacity:.95; filter:drop-shadow(0 0 3px #000) drop-shadow(0 6px 14px rgba(0,0,0,.9)); }
@@ -87,10 +89,25 @@ const NewFx = (() => {
 
   /* 長押し（プレビュー） */
   .nf-hold-band { position:absolute; left:-4%; right:-4%; top:11%; padding:8px 0 10px; text-align:center; background:linear-gradient(180deg, rgba(0,0,0,.0), rgba(0,0,0,.82) 18%, rgba(0,0,0,.82) 82%, rgba(0,0,0,0)); border-top:2px solid rgba(250,204,21,.75); border-bottom:2px solid rgba(250,204,21,.75); transform:skewY(-3deg); z-index:10; }
-  .nf-hold-band .h1 { font-family:'Noto Serif JP','Hiragino Mincho ProN',serif; font-weight:900; font-size:clamp(42px,15cqw,84px); line-height:1; letter-spacing:.06em; font-style:italic;
-    background:linear-gradient(180deg,#fffbeb 0%,#fde047 40%,#b45309 62%,#fde68a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:2px #1c0a00;
-    filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 12px rgba(250,204,21,.7)); }
-  .nf-hold-band .h2 { margin-top:4px; font-weight:900; font-size:clamp(13px,4cqw,18px); color:#fff; letter-spacing:.12em; text-shadow:0 0 4px #000, 0 2px 3px #000; }
+  .nf-hold-band .h1 { line-height:1; }
+  .nf-hold-band .h2 { margin-top:8px; }
+  /* ★パチ文字：4枚重ね（外の暗い縁＋光／色の縁／白い細縁／金属や虹の中身）＋光の筋。グラデーション文字に縁や影を直接付けない */
+  .pz{display:inline-grid;font-family:'Noto Sans JP','Noto Sans CJK JP','Hiragino Sans',sans-serif;font-weight:900;line-height:1;letter-spacing:-.02em;transform:skewX(-7deg);position:relative}
+  .pz>span{grid-area:1/1;white-space:nowrap;position:relative}
+  .pz .o3{color:var(--o3);text-shadow:var(--ring);filter:drop-shadow(0 .07em 0 rgba(0,0,0,.55)) drop-shadow(0 0 .22em var(--glow))}
+  .pz .o2{color:var(--o2);-webkit-text-stroke:.1em var(--o2)}
+  .pz .o1{color:var(--o1);-webkit-text-stroke:.045em var(--o1)}
+  .pz .f{background:var(--fill);background-size:var(--fsz,100% 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:var(--fanim,none)}
+  .pz .sh{background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pzShine 1.8s linear infinite}
+  @keyframes pzShine{from{background-position:130% 0}to{background-position:-130% 0}}
+  @keyframes pzRb{from{background-position:0 0,0 0}to{background-position:0 0,200% 0}}
+  .pz.gold{--o1:#fffbe0;--o2:#7a2e00;--o3:#140400;--glow:rgba(255,170,0,.85);--fill:linear-gradient(180deg,#fffef2 0%,#fff3a0 20%,#ffd23a 40%,#e08600 52%,#ffe27a 64%,#fff6c8 80%,#c27200 100%)}
+  .pz.rb{--o1:#ffffff;--o2:#5b21b6;--o3:#0a0018;--glow:rgba(255,80,220,.9);--fill:linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,0) 48%),linear-gradient(90deg,#ff3b3b,#ffb000,#fff200,#2ee66b,#19c3ff,#7a5cff,#ff3bd4,#ff3b3b);--fsz:100% 100%,200% 100%;--fanim:pzRb 2.2s linear infinite}
+  .pz.red{--o1:#ffe066;--o2:#3a0000;--o3:#000;--glow:rgba(255,40,40,.9);--fill:linear-gradient(180deg,#ffffff 0%,#ffe0e0 22%,#ff4040 55%,#b00000 82%,#ff7070 100%)}
+  .pz.pur{--o1:#fff;--o2:#3b0764;--o3:#05000c;--glow:rgba(217,70,239,.95);--fill:linear-gradient(180deg,#ffffff 0%,#f5d0fe 25%,#c026d3 58%,#5b0a8a 85%,#e879f9 100%)}
+  .pz.wht{--o1:#fff;--o2:#1e293b;--o3:#000;--glow:rgba(0,0,0,.6);--fill:linear-gradient(180deg,#fff,#e2e8f0)}
+  
+  .pz { --ring:0.130em 0.000em 0 var(--o3),0.120em 0.050em 0 var(--o3),0.092em 0.092em 0 var(--o3),0.050em 0.120em 0 var(--o3),0.000em 0.130em 0 var(--o3),-0.050em 0.120em 0 var(--o3),-0.092em 0.092em 0 var(--o3),-0.120em 0.050em 0 var(--o3),-0.130em 0.000em 0 var(--o3),-0.120em -0.050em 0 var(--o3),-0.092em -0.092em 0 var(--o3),-0.050em -0.120em 0 var(--o3),-0.000em -0.130em 0 var(--o3),0.050em -0.120em 0 var(--o3),0.092em -0.092em 0 var(--o3),0.120em -0.050em 0 var(--o3),0.085em 0.000em 0 var(--o3),0.079em 0.033em 0 var(--o3),0.060em 0.060em 0 var(--o3),0.033em 0.079em 0 var(--o3),0.000em 0.085em 0 var(--o3),-0.033em 0.079em 0 var(--o3),-0.060em 0.060em 0 var(--o3),-0.079em 0.033em 0 var(--o3),-0.085em 0.000em 0 var(--o3),-0.079em -0.033em 0 var(--o3),-0.060em -0.060em 0 var(--o3),-0.033em -0.079em 0 var(--o3),-0.000em -0.085em 0 var(--o3),0.033em -0.079em 0 var(--o3),0.060em -0.060em 0 var(--o3),0.079em -0.033em 0 var(--o3); }
   /* パチンコらしい太文字：単色の文字に黒の縁＋色の外縁（グラデーション文字は使わない） */
   .nf-big { font-family:'Noto Sans JP',sans-serif; font-weight:900; line-height:1; letter-spacing:.01em; color:#fff8dc; text-shadow:-2px -2px 0 #000,0px -2px 0 #000,2px -2px 0 #000,-2px 0px 0 #000,2px 0px 0 #000,-2px 2px 0 #000,0px 2px 0 #000,2px 2px 0 #000,0px 3px 0 #000,-4px -4px 0 #b91c1c,0px -5px 0 #b91c1c,4px -4px 0 #b91c1c,-5px 0px 0 #b91c1c,5px 0px 0 #b91c1c,-4px 4px 0 #b91c1c,0px 5px 0 #b91c1c,4px 4px 0 #b91c1c,0px 7px 0 #b91c1c,0 0 22px rgba(255,80,80,.65); }
   .nf-big.gold { color:#ffe680; text-shadow:-2px -2px 0 #000,0px -2px 0 #000,2px -2px 0 #000,-2px 0px 0 #000,2px 0px 0 #000,-2px 2px 0 #000,0px 2px 0 #000,2px 2px 0 #000,0px 3px 0 #000,-4px -4px 0 #7c2d12,0px -5px 0 #7c2d12,4px -4px 0 #7c2d12,-5px 0px 0 #7c2d12,5px 0px 0 #7c2d12,-4px 4px 0 #7c2d12,0px 5px 0 #7c2d12,4px 4px 0 #7c2d12,0px 7px 0 #7c2d12,0 0 24px rgba(253,224,71,.7); }
@@ -99,14 +116,21 @@ const NewFx = (() => {
   .nf-mid { font-family:'Noto Sans JP',sans-serif; font-weight:900; color:#fff; text-shadow:-2px -2px 0 #000,0px -2px 0 #000,2px -2px 0 #000,-2px 0px 0 #000,2px 0px 0 #000,-2px 2px 0 #000,0px 2px 0 #000,2px 2px 0 #000,0px 3px 0 #000,0 0 12px rgba(0,0,0,.8); }
   /* カットイン：液晶の真ん中に横長の帯で差し込む */
   .nf-cut { position:absolute; inset:0; z-index:60; pointer-events:none; overflow:hidden; }
-  .nf-cut .nf-cdim { position:absolute; inset:0; background:rgba(0,0,0,.72); }
+  .nf-cut .nf-cdim { position:absolute; inset:0; overflow:hidden; }
+  .nf-cut .nf-cdim.rb { background:linear-gradient(120deg,#ff3b3b,#ffb000,#fff200,#2ee66b,#19c3ff,#7a5cff,#ff3bd4,#ff3b3b); background-size:300% 300%; animation:nfRbBg 2.4s linear infinite; }
+  .nf-cut .nf-cdim.gd { background:radial-gradient(ellipse at 50% 50%,#fff7cc 0%,#ffd84a 30%,#d88a00 65%,#6b3a00 100%); }
+  @keyframes nfRbBg { from { background-position:0% 50%; } to { background-position:300% 50%; } }
+  .nf-cut .nf-cdim .ry { position:absolute; left:50%; top:50%; width:260%; aspect-ratio:1/1; transform:translate(-50%,-50%); border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.55) 0 6deg, transparent 6deg 16deg); -webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.6) 30%,transparent 60%); mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.6) 30%,transparent 60%); animation:nfRot 8s linear infinite; }
+  @keyframes nfRot { to { transform:translate(-50%,-50%) rotate(360deg); } }
+  .nf-cut.rb .nf-band { border-top:6px solid transparent; border-bottom:6px solid transparent; border-image:linear-gradient(90deg,#ff3b3b,#ffb000,#fff200,#2ee66b,#19c3ff,#7a5cff,#ff3bd4) 1; box-shadow:0 0 0 2px #000, 0 0 34px 8px rgba(255,255,255,.7); }
+  .nf-cut.gd .nf-band { border-top:6px solid #ffe066; border-bottom:6px solid #ffe066; box-shadow:0 0 0 2px #6b2e00, 0 0 34px 8px rgba(255,230,140,.75); }
   .nf-cut .nf-band { position:absolute; left:-8%; right:-8%; top:50%; height:46%; transform:translateY(-50%) rotate(-7deg); overflow:hidden; border-top:4px solid #fde047; border-bottom:4px solid #fde047; box-shadow:0 0 0 2px #000, 0 0 30px rgba(0,0,0,.9); background:#000; }
   .nf-cut .nf-band img { position:absolute; inset:-6% 0; width:100%; height:112%; object-fit:cover; object-position:72% 40%; transform:rotate(7deg) scale(1.12); filter:saturate(.82) contrast(1.08) brightness(.92); }
   .nf-cut .nf-lines { position:absolute; inset:0; background:repeating-linear-gradient(97deg, rgba(255,255,255,0) 0 16px, rgba(255,255,255,.16) 16px 18px, rgba(255,255,255,0) 18px 44px); mix-blend-mode:screen; animation:nfLines .35s linear infinite; }
   @keyframes nfLines { from { background-position:0 0; } to { background-position:-88px 0; } }
   .nf-cut .nf-bshade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 42%, transparent 62%); }
   .nf-cut .nf-ccap { position:absolute; left:6%; top:50%; transform:translateY(-50%) rotate(-7deg); text-align:left; }
-  .nf-cut .nf-ccap .s { font-size:clamp(13px,4vw,18px); letter-spacing:.2em; margin-bottom:4px; }
+  .nf-cut .nf-ccap .s { font-size:clamp(15px,4.6vw,22px); margin-bottom:4px; }
   .nf-cut .nf-ccap .b { font-size:clamp(44px,15vw,86px); }
   body.nf-cutting #railRem { opacity:0 !important; transition:opacity .2s; }
   #fsNfBg { position:absolute; inset:0; z-index:0; pointer-events:none; }
@@ -183,6 +207,10 @@ const NewFx = (() => {
     const b = $('btnNfToggle'); if (b) b.textContent = on ? '🆕 新演出プレビュー：ON' : '🆕 新演出プレビュー：OFF';
   }
 
+  // ---------------- パチ文字（4枚重ね）
+  const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function pz(text, cls) { const t = esc(text); return `<span class="pz ${cls}"><span class="o3">${t}</span><span class="o2">${t}</span><span class="o1">${t}</span><span class="f">${t}</span><span class="sh">${t}</span></span>`; }
+
   // ---------------- A：既存演出の絵
   function img(k) { return isOn() ? (IMG[k] || null) : null; }
   function fsBg(k) {      // 全画面演出の背景に絵を敷く（hideFullscreenOverlay で消える）
@@ -194,10 +222,13 @@ const NewFx = (() => {
   function clearFsBg() { const el = $('fsNfBg'); if (el) el.remove(); }
   async function cutin(k, ms, tok, cap = '') {      // 6000%・77%：液晶の真ん中に横長の帯で差し込む（キャラの顔まで入る）
     const src = img(k), lcd = $('lcdFrame'); if (!src || !lcd) return;
-    const is6000 = /^6000/.test(cap), col = is6000 ? 'gold' : 'blue';
-    const d = document.createElement('div'); d.className = 'nf-cut';
-    d.innerHTML = `<div class="nf-cdim"></div><div class="nf-band"><img src="${src}" alt=""><div class="nf-lines"></div><div class="nf-bshade"></div></div><div class="nf-ccap"><div class="s nf-mid">信頼度</div><div class="b nf-big ${col}"></div></div>`;
-    d.querySelector('.b').textContent = cap.replace(/!!$/, '') + '!!';
+    const is6000 = /^6000/.test(cap), col = is6000 ? 'rb' : 'gd';     // 6000%は虹の背景、77%は金の背景
+    const d = document.createElement('div'); d.className = 'nf-cut ' + col;
+    // 背景はゲームの虹背景（niziiro.jpg）と金背景（gold_bg.jpg）。読めない時はグラデーションのまま
+    let bgSrc = '';
+    try { bgSrc = is6000 ? ((typeof Assets !== 'undefined' && Assets.getVStock && Assets.getVStock('niziiro')) || 'niziiro.jpg') : ((typeof SpImg !== 'undefined' && SpImg.get('gold_bg.jpg')) || 'gold_bg.jpg'); } catch (e) {}
+    const bgStyle = bgSrc ? ` style="background-image:url('${bgSrc}');background-size:cover;background-position:center;animation:none"` : '';
+    d.innerHTML = `<div class="nf-cdim ${col}"${bgStyle}><div class="ry"></div></div><div class="nf-band"><img src="${src}" alt=""><div class="nf-lines"></div><div class="nf-bshade"></div></div><div class="nf-ccap"><div class="s">${pz('信頼度', 'wht')}</div><div class="b">${pz(cap.replace(/!!$/, '') + '!!', is6000 ? 'rb' : 'gold')}</div></div>`;
     lcd.appendChild(d); document.body.classList.add('nf-cutting');
     const band = d.querySelector('.nf-band'), capEl = d.querySelector('.nf-ccap');
     try {
@@ -262,7 +293,7 @@ const NewFx = (() => {
     if (!isOn()) return;
     const lcd = $('lcdFrame'); if (!lcd) return;
     const d = document.createElement('div'); d.className = 'nf-pass nf-lcd';
-    d.innerHTML = '<div class="nf-pbg"></div><div class="nf-glow"></div><div class="nf-walk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div><div class="nf-reach"><div class="t2">RUSH</div><div class="t1"><span class="nf-big purple">鬼がかりリーチ</span></div></div>';
+    d.innerHTML = '<div class="nf-pbg"></div><div class="nf-glow"></div><div class="nf-walk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div><div class="nf-reach"><div class="t2">RUSH</div><div class="t1">' + pz('鬼がかりリーチ', 'pur') + '</div></div>';
     lcd.appendChild(d); lcd.classList.add('nf-passing');
     const w = d.querySelector('.nf-walk'), rc = d.querySelector('.nf-reach');
     let f = 0; const iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, 760);     // RUSH中と同じ足の速さ
@@ -296,8 +327,8 @@ const NewFx = (() => {
     const d = fullOpen(); if (!d || !src) { fullClose(d); return false; }
     const logoK = is300 ? 'rezeroPurple' : 'rezeroChain';
     let logo = null; try { logo = Assets.getLogo(logoK); } catch (e) {}
-    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}<div class="nf-fst nf-mid">ST最終回転で</div><div class="nf-fbig nf-big ${is300 ? 'blue' : 'gold'}">${is300 ? '300!!' : '1,500!!'}</div><div class="nf-fext"></div></div>`;
-    d.querySelector('.nf-fext').textContent = is300 ? '首の皮一枚でつながった!!　ST144回 復活!!' : '絶望からの逆転!!　ST144回 復活!!';
+    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}${is300 ? `<div class="nf-fst">${pz('おめでとう!!', 'gold')}</div>` : ''}<div class="nf-fst">${pz('ST最終回転', 'red')}</div>${is300 ? `<div class="nf-fbig nf-row">${pz('300', 'rb')}<span class="nf-dake">${pz('だけどね', 'wht')}</span></div>` : `<div class="nf-fbig">${pz('1,500!!', 'gold')}</div>`}<div class="nf-fext"></div></div>`;
+    d.querySelector('.nf-fext').textContent = is300 ? '払出は300個…でも ST144回 復活!!' : '絶望からの逆転!!　ST144回 復活!!';
     const im = d.querySelector('.nf-fimg'), veil = d.querySelector('.nf-fveil'), tx = d.querySelector('.nf-ftxt');
     try {
       if (is300) {     // 暗転：黒の中から双子が浮かび上がる
@@ -328,6 +359,6 @@ const NewFx = (() => {
     return true;
   }
 
-  return { setOn, isOn, img, fsBg, clearFsBg, cutin, queue, pending, onHit, playPass, sync, revival, fullOpen, fullClose };
+  return { pz, setOn, isOn, img, fsBg, clearFsBg, cutin, queue, pending, onHit, playPass, sync, revival, fullOpen, fullClose };
 })();
 window.NewFx = NewFx;

@@ -1031,7 +1031,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v16.04';
+const APP_VERSION = 'v16.05';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -3469,10 +3469,18 @@ window.addEventListener('resize', () => {
           anc.appendChild(ring);
         }
         const arc = ring && ring.querySelector('#wedHoldArc');
+        let gFill = null;     // ★v16.05 目立たない細いゲージ（ボタンの下）。円をやめたら進み具合がわかりにくくなったため
+        if (anc) {
+          const g = document.createElement('div');
+          g.style.cssText = 'position:absolute;left:22%;right:22%;top:calc(100% + 6px);height:4px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.35)';
+          gFill = document.createElement('div'); gFill.style.cssText = 'height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#fde68a,#fff7d6);box-shadow:0 0 6px rgba(253,224,71,.7)';
+          g.appendChild(gFill); anc.appendChild(g);
+        }
         const tick = () => {
           if (fin) return;
           const k = holdT0 ? Math.min(1, (performance.now() - holdT0) / HOLD) : 0;
           if (arc) arc.setAttribute('stroke-dashoffset', String(100 - k * 100));
+          if (gFill) gFill.style.width = (k * 100) + '%';
           if (anc) { anc.style.transform = holdT0 ? 'translate(-50%,-50%) scale(.92)' : ''; anc.style.filter = holdT0 ? `brightness(${1 + k * .6}) drop-shadow(0 0 ${6 + k * 22}px rgba(253,224,71,${.35 + k * .55}))` : ''; }
           if (k >= 1) { if (ring) ring.animate([{ opacity: 1, filter: 'drop-shadow(0 0 6px #fde68a)' }, { opacity: 0, filter: 'drop-shadow(0 0 30px #fff)' }], { duration: 400, fill: 'forwards' }); try { WeddingAudio.playBell(1.6); } catch (e) {} done(); return; }
           raf = requestAnimationFrame(tick);

@@ -2664,7 +2664,7 @@ async function spHoldChallenge(token) {
     // 「長押し」ロゴ風の文字
     const t = spDiv(wrap, `position:absolute;left:0;right:0;top:12%;text-align:center;z-index:10;line-height:1.2;`);
     const fs = Math.round((host.offsetWidth || 320) * 0.15);
-    if (nfOn) t.innerHTML = `<div class="nf-hold-band" style="position:relative;top:auto;left:auto;right:auto;margin:0 -4%;"><div class="h1" style="font-size:${Math.round(fs * 1.05)}px">長押し</div><div class="h2" style="font-size:${Math.round(fs * .3)}px">ボタンを押し続けろ!!</div></div>`;
+    if (nfOn) t.innerHTML = `<div class="nf-hold-band" style="position:relative;top:auto;left:auto;right:auto;margin:0 -4%;"><div class="h1" style="font-size:${Math.round(fs * 1.1)}px">${NewFx.pz('長押し', 'gold')}</div><div class="h2" style="font-size:${Math.round(fs * .3)}px">${NewFx.pz('ボタンを押し続けろ!!', 'red')}</div></div>`;
     else t.innerHTML = `<div style="font-family:'Noto Serif JP','Hiragino Mincho ProN',serif;font-weight:900;font-size:${fs}px;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#fde68a 45%,#d97706 55%,#fff7d1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #78350f) drop-shadow(0 0 14px rgba(251,191,36,.9));">長押し</div><div style="margin-top:4px;font-weight:900;font-size:${Math.round(fs * .3)}px;color:#fff7d1;text-shadow:0 0 8px #000,0 0 14px #f59e0b;">ボタンを押し続けろ!!</div>`;
     t.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'blur(6px)' }, { transform: 'scale(.95)', opacity: 1, filter: 'blur(0)', offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
     try { StudioAudio.playOchiburu(true); } catch (e) {}
@@ -2686,7 +2686,7 @@ async function spHoldChallenge(token) {
         const r = Math.min(1, prog / NEED);
         bar.style.width = (r * 100) + '%';
         sb.anim.playbackRate = 1 + r * 7; sb.el.style.opacity = String(nfOn ? .35 + r * .3 : .6 + r * .4);
-        if (nfOn) { bgG.style.transform = `scale(${1 + r * .12})`; bgG.style.filter = `brightness(${.9 + r * .45})`; }
+        if (nfOn) { bgG.style.transform = `scale(${1 + r * .12})`; bgG.style.filter = nfH ? `brightness(${.9 + r * .45})` : `brightness(${.42 + r * .4}) saturate(.85) blur(2px)`; }
         if (down) {
           const amp = 1 + r * 5;
           b.img.style.transform = `translate(${(Math.random() - .5) * amp}px,${8 + (Math.random() - .5) * amp}%) scale(${1.03 + r * .03},${.9 + r * .04})`;
@@ -4100,9 +4100,9 @@ async function runReRewind(token) {
     let stTag = null;
     if (rwBg) {     // ★プレビュー：まず「ST最終回転」を大きく（オート中は回転数を見ていないため）
       num.style.opacity = '0'; lab.style.opacity = '0'; ov.querySelector('.rw-sub').style.opacity = '0';
-      stTag = document.createElement('div'); stTag.className = 'nf-big';
-      stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(40px,13vw,80px);z-index:3';
-      stTag.textContent = 'ST最終回転'; ov.appendChild(stTag);
+      stTag = document.createElement('div');
+      stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(44px,14vw,84px);z-index:3';
+      stTag.innerHTML = NewFx.pz('ST最終回転', 'red'); ov.appendChild(stTag);
       stTag.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' });
       try { StudioAudio.playDon(); vibe([60]); } catch (e) {}
       await wait(1300, token);
@@ -4128,10 +4128,10 @@ async function runReRewind(token) {
     if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
     if (rwBg) {     // ★プレビュー：「ST最終回転で Re:Start!!」を大きく
       if (stTag) stTag.remove();
-      ov.querySelector('.rw-sub').className = 'rw-sub nf-mid'; ov.querySelector('.rw-sub').style.cssText = 'position:relative;font-size:clamp(22px,7.5vw,40px);letter-spacing:.06em;color:#fff';
-      ov.querySelector('.rw-sub').textContent = 'ST最終回転で';
-      num.className = 'rw-num nf-big purple'; num.style.cssText = 'position:relative;font-size:clamp(52px,17vw,110px);margin:6px 0';
-      num.textContent = 'Re:Start!!';
+      ov.querySelector('.rw-sub').className = 'rw-sub'; ov.querySelector('.rw-sub').style.cssText = 'position:relative;font-size:clamp(28px,9vw,48px)';
+      ov.querySelector('.rw-sub').innerHTML = NewFx.pz('ST最終回転', 'red');
+      num.className = 'rw-num'; num.style.cssText = 'position:relative;font-size:clamp(56px,18vw,116px);margin:8px 0';
+      num.innerHTML = NewFx.pz('Re:Start!!', 'rb');
       num.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
       lab.style.cssText = 'position:relative;font-weight:900;font-size:clamp(16px,5vw,24px);color:#fff7ed;background:rgba(0,0,0,.78);border:1px solid rgba(216,180,254,.7);padding:6px 16px;border-radius:12px;margin-top:6px';
       lab.textContent = 'ST144回 完全復活!!';
