@@ -26,17 +26,15 @@ const NewFx = (() => {
   #nfOni { position:absolute; inset:0; z-index:1; overflow:hidden; display:none; background:radial-gradient(ellipse at 50% 72%, #4a2c00 0%, #1a0e00 50%, #050200 100%); }
   #oniRushStage.nf-on #nfOni { display:block; }
   #oniRushStage.nf-on #oniHaikeiImg { opacity:0; }
-  .nf-fire { position:absolute; top:0; bottom:0; left:0; width:300%; display:flex; will-change:transform; }
+  /* ★v17.01 金の炎：左右がつながる画像を2枚並べて流すだけ（軽く。大きな層＋重ね方の効果でスマホが一部を描けなかった） */
+  .nf-fire { position:absolute; top:-3%; bottom:-3%; left:0; width:200%; display:flex; will-change:transform; }
   .nf-fire > div { flex:1 1 0; background-position:center; background-size:cover; background-repeat:no-repeat; }
-  .nf-fire > div:nth-child(2) { transform:scaleX(-1); }
   .nf-fire.f1 > div { background-image:url(nf_gflame1.webp); }
   .nf-fire.f2 > div { background-image:url(nf_gflame2.webp); }
-  .nf-fire { mix-blend-mode:screen; }
-  .nf-fire.f1 { animation:nfScroll 46s linear infinite, nfRise1 5.5s ease-in-out infinite alternate; opacity:.62; top:-12%; bottom:-12%; filter:saturate(.8) brightness(1.05) sepia(.2); }
-  .nf-fire.f2 { animation:nfScroll 27s linear infinite reverse, nfRise2 3.8s ease-in-out infinite alternate; opacity:.95; top:-6%; bottom:-6%; filter:saturate(.85) brightness(1.2); }
-  @keyframes nfRise1 { from { margin-top:0; } to { margin-top:-3%; } }
-  @keyframes nfRise2 { from { margin-top:1%; opacity:.82; } to { margin-top:-2%; opacity:1; } }
-  @keyframes nfScroll { from { transform:translateX(0); } to { transform:translateX(-66.6667%); } }
+  .nf-fire.f1 { animation:nfScroll 44s linear infinite; opacity:.6; }
+  .nf-fire.f2 { animation:nfScroll 26s linear infinite reverse, nfFlick 2.2s ease-in-out infinite alternate; opacity:.95; }
+  @keyframes nfFlick { from { opacity:.8; } to { opacity:1; } }
+  @keyframes nfScroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
   .nf-vig { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 55%, rgba(255,200,80,.10) 0%, rgba(40,20,0,.0) 35%, rgba(12,6,0,.55) 75%, rgba(0,0,0,.85) 100%); }
   .nf-kanji { position:absolute; left:50%; top:40%; width:min(104cqw, 112cqh); aspect-ratio:1/1; transform:translate(-50%,-50%); background:url(nf_kanji.webp) center/contain no-repeat; opacity:.85; filter:drop-shadow(0 0 3px rgba(0,0,0,.9)) drop-shadow(0 0 16px rgba(255,170,40,.5)); animation:nfKanjiBreath 6s ease-in-out infinite; }
   @keyframes nfKanjiBreath { 0%,100% { opacity:.78; } 50% { opacity:.95; } }
@@ -79,7 +77,7 @@ const NewFx = (() => {
   #lcdFrame.nf-passing #scene-normal, #lcdFrame.nf-passing #scene-reach { opacity:0; transition:opacity .4s; }
   @keyframes nfSweep { from { background-position:130% 0; } to { background-position:-130% 0; } }
   /* 鬼がかりリーチ */
-  .nf-or { position:absolute; inset:0; z-index:46; overflow:hidden; pointer-events:none; background:#000; perspective:900px; }
+  .nf-or { position:absolute; inset:0; z-index:46; overflow:hidden; pointer-events:none; background:#000; perspective:900px; container-type:size; }
   .nf-or .nf-orbg { position:absolute; inset:0; z-index:0; transition:background .35s; }
   .nf-or .nf-orst { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d; }
   .nf-or .nf-orimg { position:relative; max-width:none; filter:drop-shadow(0 0 18px rgba(255,120,40,.55)); }
@@ -88,12 +86,14 @@ const NewFx = (() => {
   .nf-or .nf-gr { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
   .nf-or .nf-grsh { position:absolute; inset:0; -webkit-mask:url(nf_goldrem.webp) center 30%/cover no-repeat; mask:url(nf_goldrem.webp) center 30%/cover no-repeat; background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.85) 48%,rgba(255,250,220,.4) 52%,transparent 62%); background-size:260% 100%; animation:nfSweep .9s linear infinite; mix-blend-mode:screen; }
   .nf-or .nf-kl { position:absolute; left:50%; top:46%; width:118%; max-width:none; transform:translate(-50%,-50%); mix-blend-mode:screen; filter:blur(.6px) brightness(1.3); opacity:0; }
-  .nf-or .nf-orfl { position:absolute; inset:-10% -5%; background-size:cover; background-position:center; mix-blend-mode:screen; }
+  .nf-or .nf-orfls { position:absolute; inset:0; z-index:1; transition:filter .3s, opacity .3s; }
+  .nf-or .nf-orfl { position:absolute; inset:-10% -5%; background-size:cover; background-position:center; }
+  .nf-or .nf-or3k { position:absolute; left:50%; bottom:9%; font-size:clamp(54px,18cqw,100px); z-index:8; }
   .nf-or .nf-orfl.f1 { background-image:url(nf_gflame1.webp); opacity:.8; animation:nfFlUp 2.4s linear infinite; }
   .nf-or .nf-orfl.f2 { background-image:url(nf_gflame2.webp); opacity:1; animation:nfFlUp 1.6s linear infinite; }
   @keyframes nfFlUp { from { transform:translateY(4%) scale(1.06); } to { transform:translateY(-4%) scale(1.1); } }
   .nf-or .nf-gold { filter:sepia(1) saturate(3.2) hue-rotate(-10deg) brightness(1.25) drop-shadow(0 0 22px rgba(255,220,90,.9)); }
-  .nf-mstar { position:absolute; left:0; top:0; width:46%; max-width:none; z-index:60; pointer-events:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  .nf-mstar { position:absolute; left:0; top:0; width:100%; max-width:none; z-index:60; pointer-events:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
   .nf-mstar.nf-brr { animation:nfBrr .07s linear infinite; }
   @keyframes nfBrr { 0% { translate:0 0; } 25% { translate:2px -1px; } 50% { translate:-2px 1px; } 75% { translate:1px 2px; } 100% { translate:0 0; } }
   .nf-lcd { container-type:size; }
@@ -178,7 +178,7 @@ const NewFx = (() => {
     const hl = $('oniHaikeiLayer');
     if (hl && !$('nfOni')) {
       const d = document.createElement('div'); d.id = 'nfOni';
-      d.innerHTML = '<div class="nf-fire f1"><div></div><div></div><div></div></div><div class="nf-fire f2"><div></div><div></div><div></div></div><div class="nf-vig"></div><div class="nf-kanji"></div><div class="nf-kanji-rb"></div><div class="nf-shade"></div><div class="nf-walk" id="nfWalk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>';
+      d.innerHTML = '<div class="nf-fire f1"><div></div><div></div></div><div class="nf-fire f2"><div></div><div></div></div><div class="nf-vig"></div><div class="nf-kanji"></div><div class="nf-kanji-rb"></div><div class="nf-shade"></div><div class="nf-walk" id="nfWalk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>';
       const img = $('oniHaikeiImg'); hl.insertBefore(d, img ? img.nextSibling : null);
     }
     const br = $('brainRushStage');
@@ -425,7 +425,7 @@ const NewFx = (() => {
     try { await runSuddenOchiburu6000({ sub: 'レムが迫る', rushMode: 'onigakari', skipAlarm: true, token: tok }); } finally { w.style.opacity = ''; }
     w.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: .66 }], { duration: 2400 });
   }
-  async function playPass(tok) {      // 通常時：レム通過予告（RUSH確定）。紫の背景が前に出て図柄は消え、レムがゆっくり左から右へ
+  async function playPass(tok) {      // 通常時：レム通過予告（3000確定）。紫の背景が前に出て図柄は消え、レムがゆっくり真ん中まで歩いて止まる → 発展
     if (!isOn()) return;
     const lcd = $('lcdFrame'); if (!lcd) return;
     await ready(['nf_rem.webp', 'nf_walk1.webp', 'nf_walk2.webp']);
@@ -433,79 +433,92 @@ const NewFx = (() => {
     d.innerHTML = '<div class="nf-pbg"></div><div class="nf-glow"></div><div class="nf-walk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>';
     lcd.appendChild(d); lcd.classList.add('nf-passing');
     const w = d.querySelector('.nf-walk');
-    let f = 0; const iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, 760);     // RUSH中と同じ足の速さ
+    let f = 0; let iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, 760);     // RUSH中と同じ足の速さ
     const hb = setInterval(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 2200);
     try {
       try { BgmEngine.cut(); StudioAudio.playSoftHeartbeat(); } catch (e) {}
       await d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' }).finished;
-      const W = lcd.clientWidth, T = 8500;
-      const an = w.animate([{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .12 }, { opacity: .85, offset: .88 }, { transform: `translateX(${W * 1.02}px)`, opacity: 0 }], { duration: T, easing: 'linear', fill: 'forwards' });
+      const W = lcd.clientWidth, ww = w.offsetWidth || W * .5, T = 4600;
+      const cx = W / 2 - ww / 2;
+      w.animate([{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .2 }, { transform: `translateX(${cx}px)`, opacity: .9 }], { duration: T, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
       await wt(T, tok);
-      an.cancel();
-    } finally { clearInterval(iv); clearInterval(hb); d.remove(); lcd.classList.remove('nf-passing'); }
+      clearInterval(iv); iv = 0; clearInterval(hb);     // 真ん中で止まる
+      await wt(900, tok);
+      // 止まった瞬間に発展：派手な音と閃光
+      try { StudioAudio.playDon(); StudioAudio.playGashan(); StudioAudio.playJakin(); vibe([90, 40, 160]); } catch (e) {}
+      flash(d, '#fff', 520, 20); shake(lcd, 16, 520);
+      w.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(3) drop-shadow(0 0 30px #f0f)' }], { duration: 260, fill: 'forwards' });
+      await wt(320, tok);
+    } finally { if (iv) clearInterval(iv); clearInterval(hb); d.remove(); }     // nf-passing は鬼がかりリーチがそのまま引き継ぐ
   }
 
-  // ---------------- 鬼がかりリーチ（通過予告のあと）：紋章 → モーニングスターが役物を叩き落とす → 鬼とレム → 金レム → 金の炎で「鬼がかり」 → 当たり
+  // ---------------- 鬼がかりリーチ（通過予告のあと）：紋章 → モーニングスターが役物を叩き落とす → 鬼とレム → 金レム → 金の炎で「鬼がかり 3,000」 → RUSH直行
   async function oniReach(tok) {
     const lcd = $('lcdFrame'), cab = $('cabinetShell'); if (!lcd) return;
     await ready(ORF.concat(['nf_gflame1.webp', 'nf_gflame2.webp']), 3500);
     const d = document.createElement('div'); d.className = 'nf-or'; d.dataset.cover = '1';
-    d.innerHTML = '<div class="nf-orbg"></div><div class="nf-orst"></div>';
+    d.innerHTML = '<div class="nf-orbg"></div><div class="nf-orfls"><div class="nf-orfl f1"></div><div class="nf-orfl f2"></div></div><div class="nf-orst"></div>';
     lcd.appendChild(d); lcd.classList.add('nf-passing');
-    const bg = d.querySelector('.nf-orbg'), st = d.querySelector('.nf-orst');
+    const bg = d.querySelector('.nf-orbg'), st = d.querySelector('.nf-orst'), fls = d.querySelector('.nf-orfls');
     const fx = makeFx(d, { bolts: 1.6, sparks: 'red', rate: .8 });
-    let ry = rays(d, 'rgba(255,170,60,.55)', 2, 9);
     let star = null, follow = 0;
     const put = (html) => { st.innerHTML = html; return st.firstElementChild; };
+    const flame = (tint, op = 1) => { fls.style.filter = tint || 'none'; fls.style.opacity = String(op); };
     try {
       try { BgmEngine.cut(); } catch (e) {}
-      // 1 紋章
-      bg.style.background = 'radial-gradient(ellipse at 50% 46%, #fff1c2 0%, #ffb02e 16%, #d8380f 38%, #4a0608 68%, #0b0002 100%)';
+      // 1 紋章（ここから背景は炎）
+      bg.style.background = 'radial-gradient(ellipse at 50% 50%, #ff7a1a 0%, #9a1a06 38%, #2a0203 75%, #070001 100%)';
+      flame('hue-rotate(-18deg) saturate(1.5)', 1);
       const em = put('<img class="nf-orimg" src="nf_emblem.webp" alt="" style="width:96%">');
       const eye = document.createElement('div'); eye.className = 'nf-oreye'; st.appendChild(eye);
-      flash(d, '#fff', 520); shake(lcd, 14, 520); fx.burst(70, 'red'); fx.shock('#ffd27a');
-      try { StudioAudio.playDon(); StudioAudio.playJakin(); triggerLamp('red', '鬼がかり!!'); } catch (e) {}
+      flash(d, '#fff', 560); shake(lcd, 18, 600); fx.burst(90, 'red'); fx.shock('#ffd27a'); setTimeout(() => { try { fx.shock('#ffffff'); shake(lcd, 10, 300); } catch (e) {} }, 300);
+      try { StudioAudio.playDon(); StudioAudio.playJakin(); StudioAudio.playSlash(); setTimeout(() => { try { StudioAudio.playGashan(); } catch (e) {} }, 120); vibe([100, 40, 160]); triggerLamp('red', '鬼がかり!!'); } catch (e) {}
       em.animate([{ transform: 'scale(2.6)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(.94)', opacity: 1, filter: 'brightness(1.4)', offset: .65 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
       em.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }], { duration: 700, delay: 600, iterations: 3, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
       await wt(2300, tok);
 
-      // 2 モーニングスターが役物を叩き落とす（役物は一番下まで落ち、星は刺さったままブルブル震える。画面も揺れる）
-      em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); eye.remove();
-      bg.style.background = 'radial-gradient(ellipse at 50% 30%, #ffb35a 0%, #a3260a 30%, #2a0303 70%, #070001 100%)';
-      fx.set({ bolts: .6, sparks: 'red', rate: .6 });
-      const logo = $('yakumonoLogoWrap');
-      if (cab && logo) {
+      // 2 画面いっぱいのモーニングスターが上から落ちてきて、役物の上の部分に刺さり、役物ごと一番下まで落ちる。星はブルブル震え、画面も揺れる
+      em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); eye.remove();
+      bg.style.background = 'radial-gradient(ellipse at 50% 40%, #ff9a3d 0%, #a3260a 35%, #2a0303 75%, #070001 100%)';
+      fx.set({ bolts: .5, sparks: 'red', rate: .7 });
+      const logo = $('yakumonoLogoWrap'), lbox = $('lcdBox'), limg = $('yakumonoLogoImg');
+      if (cab && logo && lbox) {
         star = document.createElement('img'); star.src = 'nf_mstar.webp'; star.className = 'nf-mstar'; cab.appendChild(star);
-        const cr = cab.getBoundingClientRect();
-        const place = (y, rot = 0, sc = 1) => {
-          const lr = logo.getBoundingClientRect(); const sw = star.offsetWidth || 180;
-          const x = lr.left - cr.left + lr.width / 2 - sw * .55, yy = (y == null ? lr.top - cr.top + lr.height * .55 - sw * .95 : y);
-          star.style.transform = `translate(${x}px,${yy}px) rotate(${rot}deg) scale(${sc})`;
+        const cr = cab.getBoundingClientRect(), lr0 = lbox.getBoundingClientRect();
+        star.style.width = Math.round(lr0.width * 1.02) + 'px';
+        const sw = lr0.width * 1.02, sh = sw * 4 / 3;
+        // 鉄球の下の先が役物の上の部分（上から2割あたり）に刺さる位置
+        const place = (yTop, rot = 0) => {
+          const lr = logo.getBoundingClientRect();
+          const x = lr.left - cr.left + lr.width / 2 - sw * .56;
+          const y = yTop == null ? (lr.top - cr.top + lr.height * .2 - sh * .78) : yTop;
+          star.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg)`;
         };
         try { StudioAudio.playWhoosh(); } catch (e) {}
-        // 上から振り下ろす
-        const t0 = performance.now(), DUR1 = 300;
-        await new Promise(res => { const f = (now) => { const k = Math.min(1, (now - t0) / DUR1); const lr = logo.getBoundingClientRect(); const target = lr.top - cr.top + lr.height * .55 - (star.offsetWidth || 180) * .95; place(-cr.height * .7 + (target + cr.height * .7) * (k * k), -70 + 70 * k, 1); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-        // 刺さって、役物ごと下まで落ちる（星は役物にくっついて動く）
+        const t0 = performance.now(), DUR1 = 320;
+        await new Promise(res => { const f = (now) => { const k = Math.min(1, (now - t0) / DUR1); const lr = logo.getBoundingClientRect(); const target = lr.top - cr.top + lr.height * .2 - sh * .78; place(-sh + (target + sh) * (k * k), -25 + 25 * k); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
         let following = true;
-        const fol = () => { if (!following) return; place(null, 0, 1); follow = requestAnimationFrame(fol); }; fol();
-        const dropP = Yakumono.drop({ color: 'red', holdMs: 2300, withSound: true, token: tok, onImpact: () => {
-          flash(d, '#ff9a3d', 480); fx.burst(90, 'red'); fx.shock('#ffb35a', null, (d.clientHeight || 400) * .92);
-          try { StudioAudio.playGashan(); vibe([80, 30, 120]); } catch (e) {}
-          star.classList.add('nf-brr');
-          [0, 260, 560, 900].forEach((t, i) => setTimeout(() => { shake(cab, 16 - i * 3, 300); }, t));
-        } }).catch(e => { if (e !== 'CANCELLED') console.error(e); });
+        const fol = () => { if (!following) return; place(null, 0); follow = requestAnimationFrame(fol); }; fol();
+        // 役物は液晶の一番下まで落とす
+        const lh = (limg && limg.offsetHeight) || 60, iw = (limg && limg.offsetWidth) || 108;
+        const sc = Math.max(1, Math.min(3.2, (lbox.offsetWidth * 0.68) / iw)) * .8;
+        const landOffset = Math.max(0, lbox.offsetHeight / 2 - (lh * sc) / 2 - 6);
         try { StudioAudio.playSlash(); } catch (e) {}
-        flash(d, '#ffd9a0', 260); shake(cab, 10, 260);
-        await dropP;
+        flash(d, '#ffd9a0', 260); shake(cab, 12, 260);
+        await Yakumono.drop({ color: 'red', holdMs: 2400, withSound: true, landOffset, scaleMul: .8, token: tok, onImpact: () => {
+          flash(d, '#ff9a3d', 520); fx.burst(110, 'red'); fx.shock('#ffb35a', null, (d.clientHeight || 400) * .94);
+          try { StudioAudio.playGashan(); StudioAudio.playDon(); vibe([90, 30, 140]); } catch (e) {}
+          star.classList.add('nf-brr');
+          [0, 240, 520, 860, 1240].forEach((t, i) => setTimeout(() => { try { shake(cab, 18 - i * 3, 280); } catch (e) {} }, t));
+        } }).catch(e => { if (e === 'CANCELLED') throw e; console.error(e); });
         following = false; cancelAnimationFrame(follow);
-        star.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+        star.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
       } else await wt(2000, tok);
 
-      // 3 紫の稲妻の中、光る鬼の字の前に赤い目の鬼レム
+      // 3 紫の稲妻の中、光る鬼の字の前に赤い目の鬼レム（背景は炎のまま、紫寄りに）
       if (star) { star.remove(); star = null; }
-      bg.style.background = 'radial-gradient(ellipse at 50% 40%, #ffe9a8 0%, #f59e0b 22%, #6b21a8 52%, #12001f 100%)';
-      ry.remove(); ry = rays(d, 'rgba(255,220,120,.45)', 2, 12);
+      bg.style.background = 'radial-gradient(ellipse at 50% 40%, #f59e0b 0%, #7c2d12 30%, #3b0764 62%, #0d0016 100%)';
+      flame('hue-rotate(-40deg) saturate(1.3)', .85);
       fx.set({ bolts: 3.2, sparks: 'gold', rate: 1 });
       const or = put('<img class="nf-orimg" src="nf_onirem.webp" alt="" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%">');
       flash(d, '#e9d5ff', 400); shake(lcd, 10, 380);
@@ -517,7 +530,7 @@ const NewFx = (() => {
 
       // 4 金レム：3Dで飛び出してくる。ピカピカ光り、輪郭だけの鬼の字がぼんやり浮かぶ
       bg.style.background = 'radial-gradient(ellipse at 50% 45%, #fffbe6 0%, #ffd84a 30%, #b26a00 62%, #2a1600 100%)';
-      ry.remove(); ry = rays(d, 'rgba(255,255,230,.6)', 2, 6);
+      flame('none', .9);
       fx.set({ bolts: .8, sparks: 'gold', rate: 1.6 });
       st.innerHTML = '<div class="nf-or3d"><img class="nf-gr" src="nf_goldrem.webp" alt=""><div class="nf-grsh"></div></div><img class="nf-kl" src="nf_kline.webp" alt="">';
       const g3 = st.querySelector('.nf-or3d'), gr = st.querySelector('.nf-gr'), kl = st.querySelector('.nf-kl');
@@ -534,18 +547,18 @@ const NewFx = (() => {
       for (let i = 0; i < 3; i++) setTimeout(() => { try { flash(d, 'rgba(255,255,220,.7)', 200); } catch (e) {} }, 900 + i * 520);
       await wt(2700, tok);
 
-      // 5 金の炎の中に「鬼がかり」→ 当たり
-      ry.remove(); ry = rays(d, 'rgba(255,230,140,.5)', 2, 8);
+      // 5 金の炎の中に「鬼がかり」と 3,000 → そのままRUSHへ（虹の演出は出さない）
       bg.style.background = 'radial-gradient(ellipse at 50% 55%, #5a3400 0%, #1e1000 60%, #050200 100%)';
-      st.innerHTML = '<div class="nf-orfl f1"></div><div class="nf-orfl f2"></div><img class="nf-orimg nf-gold" src="nf_emblem.webp" alt="" style="width:96%">';
+      flame('none', 1);
+      st.innerHTML = '<img class="nf-orimg nf-gold" src="nf_emblem.webp" alt="" style="width:92%;margin-top:-14%"><div class="nf-or3k">' + pz('3,000!!', 'gold') + '</div>';
       fx.set({ bolts: 0, sparks: 'gold', rate: 2 });
-      const ge = st.querySelector('.nf-gold');
-      flash(d, '#fff3c4', 560); shake(lcd, 14, 520); fx.burst(110, 'gold'); fx.shock('#ffe066');
-      try { StudioAudio.playJakin(); StudioAudio.playDon(); triggerLamp('gold', '鬼がかり!!'); } catch (e) {}
-      ge.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'brightness(3) sepia(1) saturate(4) hue-rotate(-12deg)' }, { transform: 'scale(.95)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
-      await wt(2000, tok);
-      flash(d, '#fff', 500, 50);
-      await wt(200, tok);
+      const ge = st.querySelector('.nf-gold'), k3 = st.querySelector('.nf-or3k');
+      flash(d, '#fff3c4', 560); shake(lcd, 16, 520); fx.burst(120, 'gold'); fx.shock('#ffe066');
+      try { StudioAudio.playJakin(); StudioAudio.playDon(); StudioAudio.play3000Jackpot(); triggerLamp('gold', '3,000!!'); } catch (e) {}
+      ge.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
+      k3.animate([{ transform: 'translateX(-50%) scale(2.4)', opacity: 0 }, { transform: 'translateX(-50%) scale(.94)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], { duration: 520, delay: 420, easing: 'ease-out', fill: 'both' });
+      setTimeout(() => { try { fx.shock('#ffffff', null, (d.clientHeight || 400) * .8); shake(lcd, 10, 300); } catch (e) {} }, 470);
+      await wt(2600, tok);
     } finally {
       fx.stop(); cancelAnimationFrame(follow); if (star) star.remove();
       d.remove(); lcd.classList.remove('nf-passing');

@@ -570,20 +570,30 @@ async function startNormalReach(res) {
   state.phase = 'REACH'; setControlMode('BUSY'); clearVisualEffects(); setActiveScene('reach');
   reachStepBadge.classList.add('hidden'); reachSpCategory.textContent = ''; setReachActor(null); BgmEngine.cut();
 
-  const sc = buildNormalScenario(res);
-  // ★v17 レム通過予告（RUSHに入る初当たりの1/500）→ 鬼がかりリーチ → 当たり。演出の振り分けだけで当否・出玉には関与しない
-  const pPass = (1 / 500) * SPEC.RUSH_ENTRY / Math.max(1e-9, SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH);
+  // ★v17.01 3000の見せ方：レム通過予告→鬼がかりリーチ（3000の1/50）／白バレ（3000の10%：先バレ無しのふつうのリーチ→1500に見せて7に昇格）／ほかは白鯨。演出の振り分けだけで当否・出玉には関与しない
   const fPass = TestMode.active && DevForce.nfPass; DevForce.nfPass = false;
-  sc.nfPass = !!(window.NewFx && NewFx.isOn() && res.isHit && res.hesoType === '1500_RUSH' && (fPass || Math.random() < pPass));
+  const fShiro = TestMode.active && DevForce.shiro; DevForce.shiro = false;
+  let nfPass = false, shiro = false;
+  if (res.isHit && res.hesoType === '3000_RUSH') {
+    const r = Math.random();
+    if (window.NewFx && NewFx.isOn() && (fPass || (!fShiro && r < 0.02))) nfPass = true;
+    else if (fShiro || r < 0.12) shiro = true;
+  }
+  const sc = buildNormalScenario(shiro ? Object.assign({}, res, { hesoType: '1500_RUSH', bareType: null }) : nfPass ? Object.assign({}, res, { bareType: null }) : res);
+  if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; }
+  if (nfPass) { sc.nfPass = true; sc.isWhale = false; sc.ochiburu = false; }
   if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   state.pendingReach = sc;
 
   if (sc.nfPass) {
     reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden'; reachTitle.textContent = ''; reachSub.textContent = '';
     try { pmNote('nfPass'); await NewFx.playPass(tok); await NewFx.oniReach(tok); }
-    catch (e) { if (e === 'CANCELLED') return; console.error('oniReach failed', e); }
+    catch (e) { lcdFrame.classList.remove('nf-passing'); if (e === 'CANCELLED') return; console.error('oniReach failed', e); }
     if (tok !== seqToken) return;
-    resolveNormalReach(); return;
+    // 3,000確定 → 虹の演出は出さずにそのままRUSHへ
+    state.pendingReach = null; ++seqToken; pushButtonArea.classList.add('hidden'); setReachActor(null); BgmEngine.cut();
+    state.firstHits++; state.phase = 'ANIMATING'; updateStatsUI();
+    enterOnigakariRush(state.currentSpin, true); return;
   }
 
   if (sc.bareType === 'rainbow') {
@@ -788,6 +798,23 @@ async function resolveNormalReach() {
   state.firstHits++; state.phase = 'ANIMATING'; updateStatsUI();
 
   try {
+    if (sc.shiro) {     // ★v17.01 白バレ：1500の当たりに見せて、7に昇格（落ちブル音）→ RUSH直行
+      pmNote('shirobare');
+      await wait(650, tok);
+      await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
+        onImpact: () => { StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
+      const t = sc.tenpaiNum || 3;
+      setActiveScene('normal'); setReels(t, t, t);
+      normalTitle.textContent = '1,500 BONUS'; normalTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in'; normalSub.textContent = '図柄揃い大当り';
+      await wait(1100, tok);
+      try { StudioAudio.playOchiburu(true); vibe([90, 40, 160]); } catch (e) {}
+      try { if (window.NewFx) { NewFx.flash(lcdFrame, '#fff', 520, 60); NewFx.shake(lcdFrame, 16, 520); } } catch (e) {}
+      setReels(7, 7, 7); setPremiaFrame(true); triggerLamp('gold', '3,000!!'); FxCanvas.burstGold(70); FxCanvas.spawnRing('#fde68a', 320, 9);
+      normalTitle.textContent = '3,000 BONUS!!'; normalTitle.className = 'text-2xl sm:text-4xl font-black gold-grad-text cutin-slam'; normalSub.textContent = '7図柄に昇格!! 鬼がかりRUSH直行!!';
+      await wait(1800, tok);
+      enterOnigakariRush(state.currentSpin, true);
+      return;
+    }
     if (sc.hesoType === '3000_RUSH') {
       fireRainbowBurst('大当り!!', { withBackNiziiro: true });
       await runWhale3000Direct(tok);
@@ -1043,7 +1070,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v17.00';
+const APP_VERSION = 'v17.01';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2463,7 +2490,8 @@ function nfTest(k) {
   if (k === 'nf_kanji') { NewFx.queue('kanji'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_vanish') { NewFx.queue('vanish'); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
   if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
-  if (k === 'nf_pass') { devReturnToNormal(); DevForce.nfPass = true; setTimeout(() => devForceInitialHit('1500R'), 300); return; }
+  if (k === 'nf_pass') { devReturnToNormal(); DevForce.nfPass = true; setTimeout(() => devForceInitialHit('3000'), 300); return; }
+  if (k === 'nf_shiro') { devReturnToNormal(); DevForce.shiro = true; setTimeout(() => devForceInitialHit('3000'), 300); return; }
   if (k === 'nf_oni' || k === 'nf_brain' || k === 'nf_rem') { runRushFxTest({ mode: k === 'nf_oni' ? 'onigakari' : k.slice(3) }); return; }
   if (k === 'nf_normal') { devReturnToNormal(); showToast('通常時の背景（初当たり後・300回転ごとに切り替わります）', 2400); return; }
 }
