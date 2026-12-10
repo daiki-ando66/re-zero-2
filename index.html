@@ -563,6 +563,18 @@
     #lcdFrame #reachTitle.gold-grad-text { filter: drop-shadow(0 0 1px rgba(255,250,220,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.9)) drop-shadow(0 0 12px rgba(250,204,21,.5)); }
     #lcdFrame #reachTitle.purple-grad-text { filter: drop-shadow(0 0 1px rgba(250,232,255,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.9)) drop-shadow(0 0 12px rgba(192,38,211,.6)); }
     #normalSub:empty, #reachSub:empty { display: none; }
+    /* ★v17 グラデーション文字には、どこから来た影も付けない（影が文字の上に塗られて暗く沈むため。親から受け継ぐ影も消す） */
+    .gold-grad-text, .crimson-grad-text, .purple-grad-text, .cyan-grad-text, .rainbow-grad-text { text-shadow: none !important; }
+    /* ★v17 鬼がかりRUSH：図柄を本家の並びに（左右を大きく、真ん中は小さく下寄り。全体を画面の下へ） */
+    #oniRushStage { justify-content: flex-end !important; padding-bottom: 3% !important; }
+    #oniRushStage .oni-digit-slot { margin: 0 -2.2cqw; }
+    #oniRushStage .oni-digit-side { width: 37cqw; height: min(50cqw, 46cqh); }
+    #oniRushStage .oni-digit-mid  { width: 25cqw; height: min(34cqw, 31cqh); transform: translateY(5cqw); }
+    /* ★v17 レム告知RUSH：レムを大きく */
+    #remLampOuter { height: 104%; width: 104%; }
+    /* ★v17 左下のミニレム：ふだんは消して、演出の時だけ出す */
+    #cabinetShell #railRem { opacity: 0; transition: opacity .25s ease; }
+    #cabinetShell.rail-rem-show #railRem, #cabinetShell.iwakan-rempuru #railRem { opacity: .94; }
     #scene-normal .rounded-full.bg-black\/55 { background-color: rgba(0,0,0,.82); }
     #bonusDesc { background-color: rgba(0,0,0,.78) !important; text-shadow: 0 1px 2px #000; }
     #fsExtra { text-shadow: 0 0 2px #000, 0 1px 3px #000; }
@@ -593,7 +605,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v16.05</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.00</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -733,10 +745,10 @@
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-fuchsia-500/70 p-2" open>
-        <summary class="cursor-pointer text-[11px] font-black text-fuchsia-200 list-none">🆕 新演出プレビュー（テストだけ・本番には出ません）</summary>
-        <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">ONにすると、新しい背景と絵に切り替わります。下のボタンを押すと自動でONになります。</div>
+        <summary class="cursor-pointer text-[11px] font-black text-fuchsia-200 list-none">🆕 新演出（v17）</summary>
+        <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">いちばん上のボタンで、旧演出と見比べられます（テスト中だけ）。下のボタンで各演出を確認できます。</div>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button id="btnNfToggle" data-fx="nf_toggle" class="col-span-2 sm:col-span-3 py-2 px-2 rounded-xl font-black bg-fuchsia-900/80 border border-fuchsia-200 text-white active:scale-95">🆕 新演出プレビュー：OFF</button>
+          <button id="btnNfToggle" data-fx="nf_toggle" class="col-span-2 sm:col-span-3 py-2 px-2 rounded-xl font-black bg-fuchsia-900/80 border border-fuchsia-200 text-white active:scale-95">🆕 新演出：ON（押すと旧演出と見比べ）</button>
           <button data-fx="nf_normal" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：通常時</button>
           <button data-fx="nf_oni" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：鬼がかり</button>
           <button data-fx="nf_brain" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：脳が震える</button>
@@ -744,7 +756,7 @@
           <button data-fx="nf_kanji" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-900 via-fuchsia-900 to-sky-900 border border-yellow-200/80 text-white active:scale-95">鬼文字が虹色（先バレ→6000）</button>
           <button data-fx="nf_vanish" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが消える（違和感→当たり）</button>
           <button data-fx="nf_approach" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが迫る→鬼レム接近</button>
-          <button data-fx="nf_pass" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-950 via-purple-900 to-rose-950 border border-pink-300/80 text-pink-100 active:scale-95">レム通過予告（通常時→RUSH）</button>
+          <button data-fx="nf_pass" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-950 via-purple-900 to-rose-950 border border-pink-300/80 text-pink-100 active:scale-95">レム通過予告→鬼がかりリーチ</button>
           <button data-fx="rv1500" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/70 text-amber-100 active:scale-95">土壇場1500（リザルト復活）</button>
           <button data-fx="rv300" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">300だけどね（リザルト復活）</button>
         </div>
@@ -1307,9 +1319,9 @@
   </script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=130"></script>
-  <script src="newfx.js?v=5"></script>
-  <script src="records.js?v=116"></script>
-  <script src="game.js?v=139"></script>
+  <script src="effects.js?v=131"></script>
+  <script src="newfx.js?v=6"></script>
+  <script src="records.js?v=117"></script>
+  <script src="game.js?v=140"></script>
 </body>
 </html>

@@ -571,8 +571,20 @@ async function startNormalReach(res) {
   reachStepBadge.classList.add('hidden'); reachSpCategory.textContent = ''; setReachActor(null); BgmEngine.cut();
 
   const sc = buildNormalScenario(res);
+  // ★v17 レム通過予告（RUSHに入る初当たりの1/500）→ 鬼がかりリーチ → 当たり。演出の振り分けだけで当否・出玉には関与しない
+  const pPass = (1 / 500) * SPEC.RUSH_ENTRY / Math.max(1e-9, SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH);
+  const fPass = TestMode.active && DevForce.nfPass; DevForce.nfPass = false;
+  sc.nfPass = !!(window.NewFx && NewFx.isOn() && res.isHit && res.hesoType === '1500_RUSH' && (fPass || Math.random() < pPass));
   if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   state.pendingReach = sc;
+
+  if (sc.nfPass) {
+    reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden'; reachTitle.textContent = ''; reachSub.textContent = '';
+    try { pmNote('nfPass'); await NewFx.playPass(tok); await NewFx.oniReach(tok); }
+    catch (e) { if (e === 'CANCELLED') return; console.error('oniReach failed', e); }
+    if (tok !== seqToken) return;
+    resolveNormalReach(); return;
+  }
 
   if (sc.bareType === 'rainbow') {
     pmNote('rbow'); state.sakibareTotal++; StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
@@ -1031,7 +1043,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v16.05';
+const APP_VERSION = 'v17.00';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1658,18 +1670,27 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
-    if (window.NewFx && NewFx.pending() && state.rushMode === 'onigakari') {     // ★v16.02 新演出プレビュー（テストモードで予約した時だけ）
-      const nr = await NewFx.onHit(tok); if (nr && nr.note) { currentIwakan = nr.note; state.rushIwakanNotes.push(nr.note); }
-      if (nr && nr.done6000) { clearIwakanEffects(); state.pendingRushHit = null; alignAfterFx(7); award6000AndContinue(); return; }     // レムが迫る：そのまま6000
+    // ★v17 鬼がかりRUSHの新演出（当たりの入り口）：鬼文字が虹（6000の3%・先バレ）／レムが消える（当たりの3%・違和感）。演出の振り分けだけで当否・出玉には関与しない
+    if (window.NewFx && NewFx.isOn() && state.rushMode === 'onigakari' && !infiniteRushMode && !state.cmStreak && !fromRemSakibare && !fromLong) {
+      let k = NewFx.takeQueued(['kanji', 'vanish']);
+      if (!k) { if (is6000 && Math.random() < 0.03) k = 'kanji'; else if (Math.random() < 0.03) k = 'vanish'; }
+      if (k) {
+        pmNote(k === 'kanji' ? 'nfKanji' : 'nfVanish');
+        const nr = await NewFx.play(k, tok);
+        if (nr && nr.note) { currentIwakan = nr.note; state.rushIwakanNotes.push(nr.note); }
+      }
     }
     // ★超プレミア（RUSH中の6000獲得時だけ）：虹レム1.0%／ボタン長押し1.0%／PUSH0.4%／引っ込められません0.3%（6000当選ごと。Excellent0.4%と合わせて1日回して2個見られるくらい）
-    const forcing = (TestMode.active && !!(DevForce.hitFx || DevForce.hold || DevForce.cdMode || DevForce.surprise)) || (!!state.cmStreak && state.rushMode === 'onigakari');   // 金鬼の連続中は、ほかの抽選で横取りしない   // テスト：演出を指定した時は、ほかの抽選で横取りしない
-    if (is6000 && !infiniteRushMode && !forcing) {     // ★v10 全モード（レム告知の先バレ当たりも）で出る
+    const forcingT = TestMode.active && !!(DevForce.hitFx || DevForce.hold || DevForce.cdMode || DevForce.surprise);     // テスト：演出を指定した時は、ほかの抽選で横取りしない
+    const forcing = forcingT || (!!state.cmStreak && state.rushMode === 'onigakari');   // 金鬼の連続中は、ほかの抽選（突発など）で横取りしない
+    // ★v17 超プレミアは鬼図柄の連続中でも抽選する（鬼がかりRUSHだけ超プレミアが約1割少なかったのを、他のモードと同じに）
+    const dropCm = () => { if (state.cmStreak) { state.cmStreak = null; try { OniCM.clear(); } catch (e) {} } };
+    if (is6000 && !infiniteRushMode && !forcingT) {     // ★v10 全モード（レム告知の先バレ当たりも）で出る
       let prem = null;
       if (TestMode.active && DevForce.prem) { prem = DevForce.prem; DevForce.prem = null; }
       else { const r = Math.random(); prem = r < 0.010 ? 'rainrem' : r < 0.014 ? 'push' : r < 0.017 ? 'hikkome' : r < 0.027 ? 'holdbtn' : null; }
       if (prem) {
-        clearIwakanEffects(); state.pendingRushHit = null;
+        clearIwakanEffects(); state.pendingRushHit = null; dropCm();
         pmNote(prem); state.rushIwakanNotes.push({ rainrem: '虹レム', push: 'PUSH', hikkome: 'もう引っ込められませんよ', holdbtn: 'ボタン長押し' }[prem]);
         if (prem === 'holdbtn') {   // 普通の1500当選と同じ入り（1・5揃い→1500画面）から、長押しで6000へ
           if (state.rushMode === 'onigakari') { try { await playOniTotsuAtariPause({ is6000: true, bonusType: 'BONUS_6000', fixedDig: Math.random() < 0.5 ? 1 : 5, token: tok }); } catch (e) { return; } }
@@ -1683,12 +1704,22 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     }
     // ★落ちブルATTACK（超プレミア）：6000の0.5%（全モード）。タイトル→長押し→落ちブル→拍手→6000
     const fAtk = TestMode.active && DevForce.hitFx === 'atk'; if (fAtk) DevForce.hitFx = null;
-    if (is6000 && (fAtk || (!forcing && !infiniteRushMode && Math.random() < 0.005))) {     // ★v10 6000の0.5%・全モード
-      clearIwakanEffects(); state.pendingRushHit = null;
+    if (is6000 && (fAtk || (!forcingT && !infiniteRushMode && Math.random() < 0.005))) {     // ★v10 6000の0.5%・全モード（★v17 鬼図柄の連続中も）
+      clearIwakanEffects(); state.pendingRushHit = null; dropCm();
       pmNote('atk'); state.rushIwakanNotes.push('落ちブルATTACK');
       await playOchiburuAttack(tok);
       await runSuddenOchiburu6000({ sub: '落ちブルATTACK', rushMode: state.rushMode, skipAlarm: true, token: tok });
       award6000AndContinue(); return;
+    }
+    // ★v17 レムが迫る（鬼がかりRUSHの6000の3%）：真ん中のレムが迫ってきて、7・7・7が一発で揃う
+    if (is6000 && window.NewFx && NewFx.isOn() && state.rushMode === 'onigakari' && !forcing && !fromRemSakibare && !infiniteRushMode) {
+      const qa = NewFx.takeQueued(['approach']);
+      if (qa || Math.random() < 0.03) {
+        clearIwakanEffects(); state.pendingRushHit = null;
+        pmNote('nfApproach'); state.rushIwakanNotes.push('レムが迫る');
+        await NewFx.play('approach', tok);
+        alignAfterFx(7); award6000AndContinue(); return;
+      }
     }
     const forcedSurprise = (TestMode.active && DevForce.surprise) ? DevForce.surprise : null; DevForce.surprise = null;
     if (is6000 && !fromRemSakibare && (forcedSurprise || !forcing)) {
@@ -2376,6 +2407,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v17.00', date: '2026/12/11', items: ['演出をたくさん追加しました'] },
   { v: 'v16.01', date: '2026/12/10 21:00', items: ['「頂への道」の称号を少し見直しました', '称号を大きく見直し、たくさん追加しました（プラチナ称号も登場）', '称号の画面を「頂への道」と「やりこみ称号」に分けました', '一部の称号が取れない不具合を直しました'] },
   { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
 ];
@@ -2426,12 +2458,12 @@ async function runRushFxTest({ hit = null, mode = 'onigakari', setup = null } = 
 // ★v16.02 新演出プレビュー（テストモード専用）。押すとプレビューもONになる
 function nfTest(k) {
   if (!window.NewFx) return;
-  if (k === 'nf_toggle') { NewFx.setOn(!NewFx.isOn()); showToast(NewFx.isOn() ? '🆕 新演出プレビューON（テスト中だけ）' : '新演出プレビューOFF', 1800); return; }
+  if (k === 'nf_toggle') { NewFx.setOn(!NewFx.isOn()); showToast(NewFx.isOn() ? '🆕 新演出ON' : '新演出OFF（旧演出で見比べ）', 1800); return; }
   if (!NewFx.isOn()) NewFx.setOn(true);
   if (k === 'nf_kanji') { NewFx.queue('kanji'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_vanish') { NewFx.queue('vanish'); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
   if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
-  if (k === 'nf_pass') { (async () => { devReturnToNormal(); await new Promise(r => setTimeout(r, 300)); await NewFx.playPass(); devForceInitialHit('1500R'); })(); return; }
+  if (k === 'nf_pass') { devReturnToNormal(); DevForce.nfPass = true; setTimeout(() => devForceInitialHit('1500R'), 300); return; }
   if (k === 'nf_oni' || k === 'nf_brain' || k === 'nf_rem') { runRushFxTest({ mode: k === 'nf_oni' ? 'onigakari' : k.slice(3) }); return; }
   if (k === 'nf_normal') { devReturnToNormal(); showToast('通常時の背景（初当たり後・300回転ごとに切り替わります）', 2400); return; }
 }

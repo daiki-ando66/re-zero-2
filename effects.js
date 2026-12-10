@@ -1492,7 +1492,7 @@ const Yakumono = (() => {
     [dropAnim, backAnim].forEach(a => { if (a) { try { a.cancel(); } catch (e) {} } });
     dropAnim = backAnim = null;
   }
-  function setRemGlow(cls = '') { if (cabinetRemGlow) cabinetRemGlow.className = cls; }
+  function setRemGlow(cls = '') { if (cabinetRemGlow) cabinetRemGlow.className = cls; if (cabinetShell) cabinetShell.classList.toggle('rail-rem-show', !!cls); }     // ★v17 ミニレムは光る演出の時だけ出す
 
   function setColor(color = 'white') {
     if (!yakumonoLogoWrap || !yakumonoLogoImg) return;
@@ -1566,6 +1566,7 @@ const Yakumono = (() => {
     if (!yakumonoLogoWrap || dropped) return Promise.resolve();
     const j = x => ({ transform: `translateX(calc(-50% + ${x}px)) translateY(0px) scale(1)` });
     const a = yakumonoLogoWrap.animate([j(0), j(-3), j(3), j(-2), j(2), j(0)], { duration: 380, easing: 'linear' });
+    if (cabinetShell) { cabinetShell.classList.add('rail-rem-show'); clearTimeout(shake._t); shake._t = setTimeout(() => { if (!cabinetRemGlow || !cabinetRemGlow.className) cabinetShell.classList.remove('rail-rem-show'); }, 900); }
     if (railRemEl) railRemEl.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(0deg)' }], { duration: 380 });
     setRemGlow('rem-glow-strobe'); setTimeout(() => setRemGlow(''), 380);
     return a.finished.then(() => {}, () => {});
@@ -2656,9 +2657,14 @@ async function spHoldChallenge(token) {
     await wait(700, token);
     try { FxCanvas.clearCracks(); } catch (e) {}
     const bgG = spDiv(wrap, 'z-index:2;opacity:0;', 'sp-goldbg');
+    let holdLite = null;
     const nfH = nfOn && state.rushMode === 'brain' && NewFx.img('hold');
     const gsrc = nfH || SpImg.get('gold_bg.jpg'); if (gsrc) bgG.innerHTML = `<img src="${gsrc}" alt="">`;
     bgG.animate([{ opacity: 0 }, { opacity: nfH ? 1 : nfOn ? .8 : .55 }], { duration: 600, fill: 'forwards' });
+    if (nfOn) {
+      if (!nfH) bgG.style.filter = 'brightness(.45) saturate(.85)';     // 金の背景は最初に一度だけ暗くする
+      holdLite = spDiv(wrap, 'position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,240,190,.75),rgba(255,200,80,.25) 45%,transparent 75%);mix-blend-mode:screen;');
+    }
     const sb = spSunburst(wrap, { tint: '253,224,71', speed: 16000, alpha: nfOn ? .1 : .28, z: 3 });
     spDiv(wrap, 'z-index:4;', 'sp-sparkle');
     // 「長押し」ロゴ風の文字
@@ -2686,7 +2692,7 @@ async function spHoldChallenge(token) {
         const r = Math.min(1, prog / NEED);
         bar.style.width = (r * 100) + '%';
         sb.anim.playbackRate = 1 + r * 7; sb.el.style.opacity = String(nfOn ? .35 + r * .3 : .6 + r * .4);
-        if (nfOn) { bgG.style.transform = `scale(${1 + r * .12})`; bgG.style.filter = nfH ? `brightness(${.9 + r * .45})` : `brightness(${.42 + r * .4}) saturate(.85) blur(2px)`; }
+        if (nfOn) { bgG.style.transform = `scale(${1 + r * .1})`; if (holdLite) holdLite.style.opacity = String(r * .55); }     // ★v17 毎フレームのぼかし・明るさ変更をやめた（スマホで背景が消えていた）
         if (down) {
           const amp = 1 + r * 5;
           b.img.style.transform = `translate(${(Math.random() - .5) * amp}px,${8 + (Math.random() - .5) * amp}%) scale(${1.03 + r * .03},${.9 + r * .04})`;
@@ -3701,7 +3707,7 @@ const IwakanHold = (() => {
   return { add(fn) { list.push(fn); }, release() { const l = list; list = []; l.forEach(f => { try { f(); } catch (e) {} }); }, get active() { return list.length > 0; } };
 })();
 const IWAKAN_HOLD = {
-  LED_ONE_OFF: '役物レム消灯', LED_ALL_OFF: '役物全消灯', MONO_SCREEN: '液晶モノクロ化', FADE_REMAIN: '残り回数消失', ONI_BG_FREEZE: '背景静止(時が止まる)', ONI_BG_BLUE: '背景が青く変色',
+  LED_ONE_OFF: 'レムの影が浮かんだ', LED_ALL_OFF: '役物全消灯', MONO_SCREEN: '液晶モノクロ化', FADE_REMAIN: '残り回数消失', ONI_BG_FREEZE: '背景静止(時が止まる)', ONI_BG_BLUE: '背景が青く変色',
   ONI_BG_DARK: '炎が消えて鬼だけ残る', REEL_FLIP: '図柄上下反転', REEL_BIG_MID: '中図柄巨大化', ALL_ONI_RES: '保留すべて「鬼」変化', SCREEN_TILT: '液晶わずかに傾き', BGM_SILENT: 'BGM無音停止',
   REMAIN_REWIND: '残り回数巻き戻り(+1)', REMAIN_202: '残り回数「202」(レム誕生日)', REMAIN_77: '残り回数「77」変化', COUNT_6000: '残り回数「6000」変化', PT_77777: '累計払出「77,777個」変化'
 };
@@ -3754,7 +3760,7 @@ async function playIwakanEffect({ is6000, rushMode, token, force = null }) {
   let label = '';
 
   switch (pick) {
-    case 'LED_ONE_OFF': label = '役物レム消灯'; if (cabinetShell) cabinetShell.classList.add('rail-rem-off'); await wait(880, token); if (cabinetShell) cabinetShell.classList.remove('rail-rem-off'); break;
+    case 'LED_ONE_OFF': label = 'レムの影が浮かんだ'; if (cabinetShell) cabinetShell.classList.add('rail-rem-off'); await wait(880, token); if (cabinetShell) cabinetShell.classList.remove('rail-rem-off'); break;
     case 'LED_ALL_OFF': label = '役物全消灯'; if (cabinetShell) cabinetShell.classList.add('rail-dim'); await wait(880, token); if (cabinetShell) cabinetShell.classList.remove('rail-dim'); break;
     case 'MONO_SCREEN': label = '液晶モノクロ化'; lcdFrame.classList.add('iwakan-mono'); await wait(860, token); lcdFrame.classList.remove('iwakan-mono'); break;
     case 'FADE_REMAIN': label = '残り回数消失'; if (hudRushRemain) hudRushRemain.classList.add('iwakan-fade-remain'); await wait(900, token); if (hudRushRemain) hudRushRemain.classList.remove('iwakan-fade-remain'); break;
@@ -4077,7 +4083,9 @@ async function runReRewind(token) {
     <div class="rw-lab" style="position:relative;font-weight:900;font-size:clamp(11px,2.8vw,15px);color:#fde68a;margin-top:4px">ST 回転数</div>`;
   const nfRe = window.NewFx && NewFx.img('re');     // ★プレビュー：暗転の全画面（上のロゴまで覆う）。白黒のエミリアと時計 → 「Re:」でカラーに
   let rwBg = null, fullHost = null;
+  let rwFx = null;
   if (nfRe) {
+    try { await NewFx.ready([nfRe]); } catch (e) {}
     const sv = ov.querySelector('svg'); if (sv) sv.style.display = 'none';
     fullHost = NewFx.fullOpen();
     ov.style.background = '#000'; ov.style.zIndex = '1';
@@ -4089,6 +4097,7 @@ async function runReRewind(token) {
   }
   const keepPos = getComputedStyle(host).position === 'static'; if (keepPos) host.style.position = 'relative';
   (fullHost || host).appendChild(ov);
+  if (fullHost) { try { rwFx = NewFx.makeFx(ov, { sparks: 'white', rate: .5 }); } catch (e) {} }
   const scene = host.querySelector('#lcdScenes') || null;
   const oldF = host.style.filter;
   try {
@@ -4101,7 +4110,7 @@ async function runReRewind(token) {
     if (rwBg) {     // ★プレビュー：まず「ST最終回転」を大きく（オート中は回転数を見ていないため）
       num.style.opacity = '0'; lab.style.opacity = '0'; ov.querySelector('.rw-sub').style.opacity = '0';
       stTag = document.createElement('div');
-      stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(44px,14vw,84px);z-index:3';
+      stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(44px,14vw,84px);z-index:8';
       stTag.innerHTML = NewFx.pz('ST最終回転', 'red'); ov.appendChild(stTag);
       stTag.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' });
       try { StudioAudio.playDon(); vibe([60]); } catch (e) {}
@@ -4126,8 +4135,9 @@ async function runReRewind(token) {
     try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
     try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
     if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
-    if (rwBg) {     // ★プレビュー：「ST最終回転で Re:Start!!」を大きく
+    if (rwBg) {     // ★「ST最終回転 Re:Start!!」を大きく。閃光・衝撃波・揺れ・光の粒
       if (stTag) stTag.remove();
+      try { NewFx.flash(ov, '#fff', 520, 9); NewFx.shake(fullHost, 16, 520); rwFx.set({ sparks: 'rainbow', rate: 1.6 }); rwFx.burst(110, 'rainbow'); rwFx.shock('#e9d5ff'); setTimeout(() => { try { rwFx.shock('#ffffff'); NewFx.shake(fullHost, 8, 300); } catch (e) {} }, 400); const rr = NewFx.rays(ov, 'rgba(230,210,255,.45)', 1, 12); rr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); } catch (e) {}
       ov.querySelector('.rw-sub').className = 'rw-sub'; ov.querySelector('.rw-sub').style.cssText = 'position:relative;font-size:clamp(28px,9vw,48px)';
       ov.querySelector('.rw-sub').innerHTML = NewFx.pz('ST最終回転', 'red');
       num.className = 'rw-num'; num.style.cssText = 'position:relative;font-size:clamp(56px,18vw,116px);margin:8px 0';
@@ -4144,7 +4154,7 @@ async function runReRewind(token) {
     await wait(1700, token);
     }
   } finally {
-    host.style.filter = oldF || ''; ov.remove(); if (fullHost) NewFx.fullClose(fullHost); if (keepPos) host.style.position = '';
+    host.style.filter = oldF || ''; if (rwFx) rwFx.stop(); ov.remove(); if (fullHost) NewFx.fullClose(fullHost); if (keepPos) host.style.position = '';
   }
 }
 
