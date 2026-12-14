@@ -216,9 +216,9 @@ const NewFx = (() => {
     const n = $('nfNorm'); if (n) n.classList.toggle('nf-show', showNorm);
     const cab = $('cabinetShell'); if (cab) cab.classList.toggle('nf-norail', showNorm);
     if (showNorm) {
-      // 背景が変わる時：初当たり・RUSHのあとに通常時へ戻った時／300回転ごと（回している途中には変えない）
+      // 背景が変わる時：初当たり・RUSHのあとに通常時へ戻った時／1000回転ごと（v17.02：300→1000）（回している途中には変えない）
       if (lastScene && lastScene !== 'normal' && lastScene !== 'reach' && scene === 'normal') nextNorm();
-      const blk = Math.floor((S.currentSpin || 0) / 300);
+      const blk = Math.floor((S.currentSpin || 0) / 1000);
       if (lastBlock >= 0 && blk !== lastBlock && blk > 0) nextNorm();
       lastBlock = blk;
     }
@@ -390,6 +390,9 @@ const NewFx = (() => {
     if (k === 'kanji') { await kanjiRainbow(tok); return { note: '鬼の文字が虹色に' }; }
     if (k === 'vanish') { await remVanish(tok); return { note: 'レムが消えた' }; }
     if (k === 'approach') { await remApproach(tok); return { note: 'レムが迫る' }; }
+    if (k === 'walkR') { await remWalk(tok, false, true); return { note: 'レムが歩き去った' }; }
+    if (k === 'rev') { await remWalk(tok, true, false); return { note: 'レムが逆向きに歩いた' }; }
+    if (k === 'revL') { await remWalk(tok, true, true); return { note: 'レムが来た道へ消えた' }; }
     return null;
   }
   async function kanjiRainbow(tok) {      // 先バレ：鬼の文字が虹色に輝く（音なし）
@@ -404,6 +407,29 @@ const NewFx = (() => {
     const a = w.animate([{ opacity: .66, filter: 'none' }, { opacity: .9, filter: 'brightness(2) blur(1px)', offset: .25 }, { opacity: 0, filter: 'blur(6px)' }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
     await wt(1500, tok);
     a.cancel(); w.animate([{ opacity: 0 }, { opacity: .66 }], { duration: 600 });
+  }
+  // ★v17.02 違和感（当たりの時だけ）：レムがそのまま右へ歩き去る／反対向きに歩く／反対向きのまま左へ歩き去る
+  async function remWalk(tok, rev, out) {
+    const w = $('nfWalk'); if (!w) return;
+    const flip = rev ? ' scaleX(-1)' : '';
+    const anims = [];
+    try {
+      if (rev) {     // くるっと向きを変える
+        anims.push(w.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) scaleX(0.05)', offset: .5 }, { transform: 'translateX(-50%) scaleX(-1)' }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' }));
+        await wt(420, tok);
+      }
+      if (out) {     // 前を向いたまま画面の外へ（右向き＝右へ、逆向き＝左へ）
+        const to = rev ? '-60%' : '160%';
+        anims.push(w.animate([{ left: '50%', transform: 'translateX(-50%)' + flip }, { left: to, transform: 'translateX(-50%)' + flip }], { duration: 2600, easing: 'cubic-bezier(.45,0,.75,.9)', fill: 'forwards' }));
+        await wt(2800, tok);
+      } else {      // その場で逆向きに歩き続ける
+        await wt(2600, tok);
+      }
+    } finally {
+      anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+      if (out) w.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: .66 }], { duration: 1400 });
+      else if (rev) w.animate([{ transform: 'translateX(-50%) scaleX(-1)' }, { transform: 'translateX(-50%) scaleX(0.05)', offset: .5 }, { transform: 'translateX(-50%)' }], { duration: 420, easing: 'ease-in-out' });
+    }
   }
   async function remApproach(tok) {      // レムが迫る：真ん中のレムがこちらへ迫ってくる → 7・7・7が一発で揃う（このあと game.js が6000へ）
     const w = $('nfWalk'); if (!w) return;

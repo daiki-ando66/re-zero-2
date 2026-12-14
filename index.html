@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="app-version" content="v17.03">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -570,6 +571,16 @@
     #oniRushStage .oni-digit-slot { margin: 0 -2.2cqw; }
     #oniRushStage .oni-digit-side { width: 37cqw; height: min(50cqw, 46cqh); }
     #oniRushStage .oni-digit-mid  { width: 25cqw; height: min(34cqw, 31cqh); transform: translateY(5cqw); }
+    /* ★v17.03 新しいバージョンのお知らせ */
+    #updBanner { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 3000; max-width: min(92vw, 420px); padding: 9px 16px; border-radius: 999px; font-weight: 900; font-size: 13px; color: #1a0d05; background: linear-gradient(90deg, #fde68a, #f59e0b); border: 2px solid #fff7d6; box-shadow: 0 6px 22px rgba(0,0,0,.55); cursor: pointer; white-space: nowrap; animation: updIn .35s ease-out; }
+    @keyframes updIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    /* ★v17.03 RUSHセレクト中は赤いボタンが「決定」 */
+    #btnRushSelect.rsel-decide { background: linear-gradient(90deg,#059669,#10b981) !important; border-color: #fde68a !important; animation: rselPulse 1s ease-in-out infinite; }
+    @keyframes rselPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(253,224,71,.0); } 50% { box-shadow: 0 0 14px 3px rgba(253,224,71,.65); } }
+    /* ★v17.02 左右を少し上・外側へ、真ん中を左右の95%くらいまで大きく（transform は演出が使うので translate で動かす） */
+    #oniRushStage #oniReel0 { translate: -3cqw -6cqw; z-index: 2; }
+    #oniRushStage #oniReel2 { translate: 3cqw -6cqw; z-index: 2; }
+    #oniRushStage .oni-digit-mid  { width: 35cqw; height: min(47cqw, 44cqh); margin: 0 -6cqw; transform: translateY(1cqw); z-index: 1; }
     /* ★v17 レム告知RUSH：レムを大きく */
     #remLampOuter { height: 104%; width: 104%; }
     /* ★v17 左下のミニレム：ふだんは消して、演出の時だけ出す */
@@ -605,7 +616,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.01</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.03</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -633,46 +644,75 @@
         <button id="btnClosePromoMenu" class="text-[10px] text-emerald-100/80 px-2 py-0.5 rounded bg-black/50 border border-emerald-800/60">閉じる</button>
       </div>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2" open>
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🧰 基本</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🧰 基本（7）</summary>
+        <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">「🆕 新演出」のボタンで、旧演出と見比べられます（テスト中だけ）。各演出は下の箱から確認できます。</div>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
           <button id="btnDevToNormal" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-700 to-slate-800 border border-slate-300/70 text-white active:scale-95 transition">🏠 即通常へ</button>
           <button id="btnDevInstantRush" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-emerald-700 to-teal-700 border border-emerald-300/80 text-white active:scale-95 transition">🚀 即RUSH突入</button>
-          <button id="btnDevInfRush" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-emerald-500/60 text-emerald-300 active:scale-95 transition">♾️ 無限ST: OFF</button>
           <button id="btnDevHit1500R" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-rose-700 border border-amber-300/80 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">RUSH突入</span></button>
           <button id="btnDevHit1500N" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-800 to-stone-700 border border-amber-300/60 text-white active:scale-95 transition">🎯 即初当たり 1,500<br><span class="text-[9px] font-bold opacity-80">通常（RUSHなし）</span></button>
           <button id="btnDevHit3000" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-indigo-800 border border-sky-200/80 text-white active:scale-95 transition">🐋 即初当たり 3,000<br><span class="text-[9px] font-bold opacity-80">白鯨直行</span></button>
+          <button id="btnDevInfRush" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-emerald-500/60 text-emerald-300 active:scale-95 transition">♾️ 無限ST: OFF</button>
+          <button id="btnNfToggle" data-fx="nf_toggle" class="col-span-2 sm:col-span-3 py-2 px-2 rounded-xl font-black bg-fuchsia-900/80 border border-fuchsia-200 text-white active:scale-95">🆕 新演出：ON（押すと旧演出と見比べ）</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎰 通常時の演出（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎰 通常時の予告・先バレ（10）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="sp" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
           <button data-fx="rbow" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-300/60 text-pink-100 active:scale-95">虹バレ</button>
+          <button data-fx="sp" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-300/60 text-amber-100 active:scale-95">鬼がかってますねSP</button>
           <button data-fx="whale" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">白鯨(3000)</button>
+          <button data-fx="nf_shiro" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-200/80 text-white active:scale-95">白バレ（1500→7に昇格・3000）</button>
           <button data-test="yakumonoDrop" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-500 via-rose-600 to-purple-700 border border-yellow-200 text-white active:scale-95 transition">✨ ロゴ役物落下 (赤/金/虹)</button>
-          <button data-test="oniApproach" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-red-800 border border-amber-300/80 text-amber-100 active:scale-95 transition">🔥 7テンパイ→鬼レム6,000</button>
-          <button data-test="zeroAlign" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-yellow-600 to-amber-800 border border-yellow-200/80 text-white active:scale-95 transition">0️⃣ 0揃い違和感→6,000</button>
           <button data-test="freeze3s" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-900 to-rose-900 border border-amber-300/70 text-amber-100 active:scale-95 transition">💀 液晶暗転→鬼がかってますね</button>
           <button data-test="glassFail" class="promo-test-item py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-500 text-slate-200 active:scale-95 transition">💥 ハズレ画面割れテスト</button>
           <button data-test="remLamp" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-800 via-blue-800 to-fuchsia-900 border border-sky-300/80 text-sky-100 active:scale-95 transition">💙 レム入賞先バレ→当該覚醒</button>
+          <button data-test="oniApproach" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-700 to-red-800 border border-amber-300/80 text-amber-100 active:scale-95 transition">🔥 7テンパイ→鬼レム6,000</button>
+          <button data-test="zeroAlign" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-yellow-600 to-amber-800 border border-yellow-200/80 text-white active:scale-95 transition">0️⃣ 0揃い違和感→6,000</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">⚔️ RUSH中の演出（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🔥 通常時→鬼がかりリーチ（1）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-test="vstockCycle" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-rose-700 border border-amber-200/80 text-white active:scale-95 transition">⚡ V-STOCK (青300/赤1500)</button>
-          <button data-test="countup6000" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-600 via-rose-600 to-fuchsia-700 border border-yellow-200/80 text-white active:scale-95 transition">📈 出玉カウントアップ6,000</button>
+          <button data-fx="nf_pass" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-950 via-purple-900 to-rose-950 border border-pink-300/80 text-pink-100 active:scale-95">レム通過予告→鬼がかりリーチ（3000）</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🖼 背景・ステージ（5）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="nf_normal" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：通常時</button>
+          <button data-fx="nf_oni" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：鬼がかり</button>
+          <button data-fx="nf_brain" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：脳が震える</button>
+          <button data-fx="nf_rem" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：レム告知</button>
           <button data-test="brain4" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-purple-800 via-fuchsia-800 to-rose-900 border border-fuchsia-300/80 text-fuchsia-100 active:scale-95 transition">🧠 脳が震える4層＆震えるロゴ</button>
-          <button data-test="restartRip" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-800 to-amber-700 border border-yellow-200/80 text-white active:scale-95 transition">⚔️ Re:Start引き裂き</button>
-          <button data-test="randomCrash" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-900 to-rose-950 border border-amber-400/70 text-amber-200 active:scale-95 transition">⚔️ 一刀両断 / 粉砕 / ボタン昇格</button>
-          <button data-test="revivalResult" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 to-purple-900 border border-fuchsia-400/70 text-fuchsia-100 active:scale-95 transition">⏪ リザルト死に戻り強制復活</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">⚔️ RUSH中の予告・違和感（19）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
           <button data-fx="t50" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
           <button data-fx="t80" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
           <button data-fx="t99" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
+          <button data-fx="n_cd1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">カウント1で割れる</button>
+          <button data-fx="n_cdsmall" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント文字小（6000）</button>
+          <button data-fx="n_cd36" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント3→4→5→6</button>
+          <button data-fx="n_blinksp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">特殊点滅保留（6000）</button>
+          <button data-test="vstockCycle" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-sky-700 to-rose-700 border border-amber-200/80 text-white active:scale-95 transition">⚡ V-STOCK (青300/赤1500)</button>
+          <button data-fx="n_rempuru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レムぷる</button>
+          <button data-fx="n_remsp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 特殊点滅</button>
+          <button data-fx="n_remsil" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 無音点灯</button>
+          <button data-fx="n_furu" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳「震える」保留</button>
+          <button data-fx="n_vibe" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 隠し先バイブ</button>
+          <button data-fx="nf_vanish" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが消える（違和感→当たり）</button>
+          <button data-fx="nf_walkR" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが右へ歩き去る（当たり）</button>
+          <button data-fx="nf_rev" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが逆向きに歩く（当たり）</button>
+          <button data-fx="nf_revL" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが逆向きで左へ（当たり）</button>
+          <button data-fx="nf_approach" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが迫る→鬼レム接近</button>
+          <button data-fx="nf_kanji" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-900 via-fuchsia-900 to-sky-900 border border-yellow-200/80 text-white active:scale-95">鬼文字が虹色（先バレ→6000）</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">👹 鬼図柄（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">👹 RUSH中の鬼図柄（10）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
           <button data-fx="n_cmb" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-orange-300/70 text-orange-100 active:scale-95">銅鬼図柄揃い（3回転）</button>
           <button data-fx="n_cms" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">銀鬼図柄揃い（3回転）</button>
@@ -687,7 +727,7 @@
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🔔 遠い先バレ（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🔔 遠い先バレ（7）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
           <button data-fx="n_long" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">遠い先バレ：先バレ音</button>
           <button data-fx="n_longiw" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">遠い先バレ：違和感（残る）</button>
@@ -699,87 +739,49 @@
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">⚡ 当たりの予告・プレミア（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💥 RUSHの当たり演出（12）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="n_atk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブルATTACK（超プレミア）</button>
-          <button data-fx="n_batk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 落ちブルATTACK</button>
           <button data-fx="n_ochi" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">突発の落ちブル→6000</button>
+          <button data-fx="n_batk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 落ちブルATTACK</button>
           <button data-fx="n_aru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（当たり）</button>
           <button data-fx="n_arur" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（レムの顔）</button>
           <button data-fx="n_arus" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">アルヒューマ（刺さって終わり）</button>
           <button data-fx="n_aruf" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">アルヒューマ（溶ける）</button>
           <button data-fx="n_gen" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">言質とりました（プレミア）</button>
           <button data-fx="n_swarm" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">6000群（プレミア）</button>
-          <button data-fx="n_akirame" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">諦め注意（ラスト3回転）</button>
-          <button data-fx="n_cd1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">カウント1で割れる</button>
-          <button data-fx="n_cdsmall" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント文字小（6000）</button>
-          <button data-fx="n_cd36" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント3→4→5→6</button>
-          <button data-fx="n_blinksp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">特殊点滅保留（6000）</button>
           <button data-fx="n_restart" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">Re:Start→6000（回る）</button>
+          <button data-test="restartRip" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-800 to-amber-700 border border-yellow-200/80 text-white active:scale-95 transition">⚔️ Re:Start引き裂き</button>
+          <button data-test="randomCrash" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-900 to-rose-950 border border-amber-400/70 text-amber-200 active:scale-95 transition">⚔️ 一刀両断 / 粉砕 / ボタン昇格</button>
+          <button data-test="countup6000" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-amber-600 via-rose-600 to-fuchsia-700 border border-yellow-200/80 text-white active:scale-95 transition">📈 出玉カウントアップ6,000</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💙 レム・脳（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🌈 超プレミア（珍しい順）（12）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="n_rempuru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レムぷる</button>
-          <button data-fx="n_remsp" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 特殊点滅</button>
-          <button data-fx="n_remsil" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">レム告知 無音点灯</button>
-          <button data-fx="n_furu" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳「震える」保留</button>
-          <button data-fx="n_vibe" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 隠し先バイブ</button>
-        </div>
-      </details>
-      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🔘 裏ボタン（OK）（タップで開く）</summary>
-        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="n_ok20" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：20回転以内に当たり</button>
-          <button data-fx="n_ok6" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：20回転以内に6000</button>
-          <button data-fx="n_okpromo" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：昇格の画面</button>
-        </div>
-      </details>
-      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🖥 画面（タップで開く）</summary>
-        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="n_select" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">RUSHセレクト画面</button>
-          <button data-fx="n_ttl" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">称号を設定する画面</button>
-          <button data-fx="n_upd" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">更新情報</button>
-        </div>
-      </details>
-      <details class="rounded-xl bg-black/40 border border-fuchsia-500/70 p-2" open>
-        <summary class="cursor-pointer text-[11px] font-black text-fuchsia-200 list-none">🆕 新演出（v17）</summary>
-        <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">いちばん上のボタンで、旧演出と見比べられます（テスト中だけ）。下のボタンで各演出を確認できます。</div>
-        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button id="btnNfToggle" data-fx="nf_toggle" class="col-span-2 sm:col-span-3 py-2 px-2 rounded-xl font-black bg-fuchsia-900/80 border border-fuchsia-200 text-white active:scale-95">🆕 新演出：ON（押すと旧演出と見比べ）</button>
-          <button data-fx="nf_normal" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：通常時</button>
-          <button data-fx="nf_oni" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：鬼がかり</button>
-          <button data-fx="nf_brain" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：脳が震える</button>
-          <button data-fx="nf_rem" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">背景：レム告知</button>
-          <button data-fx="nf_kanji" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-900 via-fuchsia-900 to-sky-900 border border-yellow-200/80 text-white active:scale-95">鬼文字が虹色（先バレ→6000）</button>
-          <button data-fx="nf_vanish" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが消える（違和感→当たり）</button>
-          <button data-fx="nf_approach" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">レムが迫る→鬼レム接近</button>
-          <button data-fx="nf_pass" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-rose-950 via-purple-900 to-rose-950 border border-pink-300/80 text-pink-100 active:scale-95">レム通過予告→鬼がかりリーチ（3000）</button>
-          <button data-fx="nf_shiro" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-200/80 text-white active:scale-95">白バレ（1500→7に昇格・3000）</button>
-          <button data-fx="rv1500" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/70 text-amber-100 active:scale-95">土壇場1500（リザルト復活）</button>
           <button data-fx="rv300" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">300だけどね（リザルト復活）</button>
-        </div>
-        <div class="mt-1.5 text-[10px] text-fuchsia-100/70 leading-snug">ほかに絵が変わる演出：Re:・77%・6000%・ボタン長押し（下の「プレミア」）、6000群（鬼がかりの予告）。プレビューONのまま押してください。</div>
-      </details>
-      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🌈 プレミア・超プレミア（タップで開く）</summary>
-        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="exc" class="py-2 px-2 rounded-xl font-black bg-yellow-700/70 border border-yellow-200/70 text-white active:scale-95">Excellent</button>
-          <button data-fx="t77" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
-          <button data-fx="t6000" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
-          <button data-fx="rainrem" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-pink-200/70 text-white active:scale-95">虹レム</button>
-          <button data-fx="push" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-sky-200/70 text-white active:scale-95">PUSH(ボタン)</button>
-          <button data-fx="hikkome" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-cyan-200/70 text-white active:scale-95">引っ込められません</button>
-          <button data-fx="hold" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-200/70 text-white active:scale-95">ボタン長押し</button>
-          <button data-fx="kaworu" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 via-violet-900 to-slate-800 border border-violet-300/80 text-violet-100 active:scale-95">最後のシ者（ラスト10から）</button>
           <button data-fx="re_last" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 via-purple-900 to-slate-800 border border-purple-300/80 text-purple-100 active:scale-95">Re:（ST最終回転のRe:Start）</button>
+          <button data-fx="kaworu" class="py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 via-violet-900 to-slate-800 border border-violet-300/80 text-violet-100 active:scale-95">最後のシ者（ラスト10から）</button>
+          <button data-fx="hikkome" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-cyan-200/70 text-white active:scale-95">引っ込められません</button>
+          <button data-fx="exc" class="py-2 px-2 rounded-xl font-black bg-yellow-700/70 border border-yellow-200/70 text-white active:scale-95">Excellent</button>
+          <button data-fx="push" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-sky-200/70 text-white active:scale-95">PUSH(ボタン)</button>
+          <button data-fx="n_atk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブルATTACK（超プレミア）</button>
+          <button data-fx="n_akirame" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-pink-200/70 text-pink-100 active:scale-95">諦め注意（ラスト3回転）</button>
+          <button data-fx="hold" class="py-2 px-2 rounded-xl font-black bg-amber-900/70 border border-amber-200/70 text-white active:scale-95">ボタン長押し</button>
+          <button data-fx="rainrem" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-pink-200/70 text-white active:scale-95">虹レム</button>
+          <button data-fx="t6000" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">6000%</button>
+          <button data-fx="t77" class="py-2 px-2 rounded-xl font-black bg-fuchsia-900/70 border border-yellow-200/70 text-white active:scale-95">77%(6000)</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💍 ウェディング（6000獲得→暗転）</summary>
-        <div class="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[11px]">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🏁 RUSH終了・リザルト（2）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-test="revivalResult" class="promo-test-item py-2 px-2 rounded-xl font-black bg-gradient-to-r from-slate-800 to-purple-900 border border-fuchsia-400/70 text-fuchsia-100 active:scale-95 transition">⏪ リザルト死に戻り強制復活</button>
+          <button data-fx="rv1500" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/70 text-amber-100 active:scale-95">土壇場1500（リザルト復活）</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💍 ウェディング（5）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
           <button data-fx="w0" class="py-2 px-2 rounded-xl font-black bg-sky-900/70 border border-sky-300/60 text-sky-100 active:scale-95">青</button>
           <button data-fx="w1" class="py-2 px-2 rounded-xl font-black bg-rose-900/70 border border-rose-300/60 text-rose-100 active:scale-95">赤</button>
           <button data-fx="w2" class="py-2 px-2 rounded-xl font-black bg-purple-900/70 border border-purple-300/60 text-purple-100 active:scale-95">紫</button>
@@ -788,10 +790,21 @@
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🎖 称号・表示（タップで開く）</summary>
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🔘 裏ボタン（OK）（3）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="n_ok20" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：20回転以内に当たり</button>
+          <button data-fx="n_ok6" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：20回転以内に6000</button>
+          <button data-fx="n_okpromo" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">裏ボタン：昇格の画面</button>
+        </div>
+      </details>
+      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
+        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🖥 画面・称号（6）</summary>
+        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+          <button data-fx="n_select" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">RUSHセレクト画面</button>
+          <button data-fx="n_ttl" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">称号を設定する画面</button>
           <button data-fx="ttl1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">1つずつ（通常＋隠し）</button>
           <button data-fx="ttl3" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">まとめて（4つ）</button>
+          <button data-fx="n_upd" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">更新情報</button>
           <button data-fx="lite" id="btnLiteToggle" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-emerald-300/70 text-emerald-100 active:scale-95">表示：軽量版</button>
         </div>
       </details>
@@ -889,6 +902,14 @@
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-rose-300">ジャリジャリ感</span><span id="valGrit" class="font-black text-amber-300">115%</span></div>
               <input id="sliderGrit" type="range" min="0" max="160" step="5" value="115" class="w-full accent-red-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+            </div>
+          </div>
+          <div class="pt-2 border-t border-amber-900/40">
+            <div class="text-[10px] font-black text-amber-200 mb-1">🎚 イコライザー（全部の音に共通）</div>
+            <div class="grid grid-cols-3 gap-2 text-[10px]">
+              <div><div class="flex justify-between mb-0.5"><span class="text-amber-100">ロー</span><span id="valEqLow" class="font-black text-amber-300">0dB</span></div><input id="sliderEqLow" data-eq="low" type="range" min="-12" max="12" step="1" value="0" class="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"></div>
+              <div><div class="flex justify-between mb-0.5"><span class="text-amber-100">ミッド</span><span id="valEqMid" class="font-black text-amber-300">0dB</span></div><input id="sliderEqMid" data-eq="mid" type="range" min="-12" max="12" step="1" value="0" class="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"></div>
+              <div><div class="flex justify-between mb-0.5"><span class="text-amber-100">ハイ</span><span id="valEqHigh" class="font-black text-amber-300">0dB</span></div><input id="sliderEqHigh" data-eq="high" type="range" min="-12" max="12" step="1" value="0" class="w-full accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"></div>
             </div>
           </div>
           <div class="text-[9px] text-amber-100/75 pt-1 border-t border-amber-900/40">
@@ -1318,11 +1339,37 @@
       }, 2500); });
     })();
   </script>
+  <script>
+  // ★v17.03 全部の音に共通のイコライザー（ロー・ミッド・ハイ）。どの音もスピーカーへ出る直前にここを通す
+  (() => {
+    const KEY = 'rezero_eq_v1', g = { low: 0, mid: 0, high: 0 };
+    try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); ['low', 'mid', 'high'].forEach(k => { if (Number.isFinite(+o[k])) g[k] = Math.max(-12, Math.min(12, +o[k])); }); } catch (e) {}
+    if (typeof AudioNode === 'undefined') { window.AudioEQ = { get: () => Object.assign({}, g), set() {} }; return; }
+    const chains = new Map(), orig = AudioNode.prototype.connect;
+    const apply = (c) => { try { c.lo.gain.value = g.low; c.mi.gain.value = g.mid; c.hi.gain.value = g.high; } catch (e) {} };
+    function chainOf(ctx) {
+      let c = chains.get(ctx); if (c) return c;
+      const lo = ctx.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 200;
+      const mi = ctx.createBiquadFilter(); mi.type = 'peaking'; mi.frequency.value = 1000; mi.Q.value = 0.8;
+      const hi = ctx.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 4000;
+      orig.call(lo, mi); orig.call(mi, hi); orig.call(hi, ctx.destination);
+      c = { lo, mi, hi }; chains.set(ctx, c); apply(c); return c;
+    }
+    AudioNode.prototype.connect = function (dest, ...rest) {
+      try { if (dest && typeof AudioDestinationNode !== 'undefined' && dest instanceof AudioDestinationNode && this.context && dest === this.context.destination) return orig.call(this, chainOf(this.context).lo, ...rest); } catch (e) {}
+      return orig.call(this, dest, ...rest);
+    };
+    window.AudioEQ = {
+      get: () => Object.assign({}, g),
+      set(k, v) { if (!(k in g)) return; g[k] = Math.max(-12, Math.min(12, +v || 0)); chains.forEach(apply); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+    };
+  })();
+  </script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=132"></script>
-  <script src="newfx.js?v=7"></script>
-  <script src="records.js?v=118"></script>
-  <script src="game.js?v=141"></script>
+  <script src="effects.js?v=133"></script>
+  <script src="newfx.js?v=8"></script>
+  <script src="records.js?v=120"></script>
+  <script src="game.js?v=143"></script>
 </body>
 </html>

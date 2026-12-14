@@ -421,7 +421,7 @@ setInterval(() => { try { lifeSync(); } catch (e) {} }, 1000);
 window.addEventListener('pagehide', (ev) => {   // RUSH途中で閉じた／再読み込みした場合も、そこまでの結果をRUSH記録として残す
   try {
     if (ev.persisted || !state.rushOpen || TestMode.active || infiniteRushMode || !(state.rushDisp > 0)) return;
-    Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [] });
+    Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [], rr: state.rushRestartCount, n3: state.rush300Count });
     state.rushOpen = false; lifeSync(); if (Records.flushNow) Records.flushNow();
   } catch (e) {}
 });   // 画面が裏に回っても日付をまたぐ記録がずれないよう、描画に頼らず定期的に確定
@@ -501,12 +501,12 @@ function drawNormalSpin() {
   const occ = 0.92;
   if (state.custSakibare) {
     if (isHit) {
-      if (Math.random() < occ) {
+      if (hesoType !== '3000_RUSH' || Math.random() < occ) {     // ★v17.02 1500には必ず先バレ（先バレ無しの当たり＝白バレ＝3000確定）
         const rainbowChance = 0.20;      // 虹バレの出現率（絞り済み：0.28→0.20）。演出の振り分けだけで内部確率には関与しない
         bareType = (hesoType === '3000_RUSH' && Math.random() < rainbowChance) ? 'rainbow' : 'red';
       }
     } else {
-      const q = (p * occ * 0.60) / ((1 - p) * 0.40);
+      const q = (p * (1 - SPEC.H_3000_RUSH * (1 - occ)) * 0.60) / ((1 - p) * 0.40);     // ★v17.02 先バレの信頼度は今までと同じに保つ
       if (Math.random() < q) bareType = 'red';
     }
   }
@@ -577,7 +577,7 @@ async function startNormalReach(res) {
   if (res.isHit && res.hesoType === '3000_RUSH') {
     const r = Math.random();
     if (window.NewFx && NewFx.isOn() && (fPass || (!fShiro && r < 0.02))) nfPass = true;
-    else if (fShiro || r < 0.12) shiro = true;
+    else if (fShiro || (state.custSakibare ? !res.bareType : r < 0.12)) shiro = true;     // ★v17.02 先バレ無しで来た当たり＝白バレ＝3000確定（1500には必ず先バレが付く）
   }
   const sc = buildNormalScenario(shiro ? Object.assign({}, res, { hesoType: '1500_RUSH', bareType: null }) : nfPass ? Object.assign({}, res, { bareType: null }) : res);
   if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; }
@@ -967,7 +967,8 @@ async function playLongSb(tok) {
   } else if (L.kind === 'resoni') {
     StudioAudio.playSlash(); await wait(400, tok);
   } else if (L.kind === 'iwakan') {
-    const ks = Object.keys(IWAKAN_HOLD).filter(k => !/^ONI_/.test(k) || state.rushMode === 'onigakari').filter(k => k !== 'ALL_ONI_RES' || state.rushMode !== 'brain');
+    const ks = Object.keys(IWAKAN_HOLD).filter(k => !/^ONI_/.test(k) || state.rushMode === 'onigakari').filter(k => k !== 'ALL_ONI_RES' || state.rushMode !== 'brain')
+      .filter(k => L.is6000 || !['COUNT_6000', 'REMAIN_77', 'PT_77777'].includes(k));     // ★v17.03 6000専用の違和感は6000の時だけ（遠い先読みでも）
     label = await playIwakanEffect({ is6000: L.is6000, rushMode: state.rushMode, token: tok, force: ks[Math.floor(Math.random() * ks.length)] });
   }
   return label;
@@ -1070,7 +1071,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v17.01';
+const APP_VERSION = 'v17.03';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1164,12 +1165,13 @@ const PlayLog = (() => {
         const wedWin = prev === 'BONUS_6000' ? SPEC.WEDDING_WINDOW : SPEC.ST_RESERVE;      // 6000直後だけ判定窓（先読み10保留連）
         const wedNow = hit && prev === 'BONUS_6000' && bt === 'BONUS_6000' && pos <= wedWin;
         const rsIdx = (pos <= SPEC.ST_RESERVE || wedNow) ? pos : 0;
-        if (prev === 'BONUS_6000' || pos <= SPEC.ST_RESERVE) push('RS', { prev, idx: rsIdx, bt: rsIdx ? bt : null });
+        const initRun = String(prev).startsWith('INIT');     // ★v17.02 RUSH1周目は保留連扱いにしない（ふつうのST当たり）
+        if (prev === 'BONUS_6000' || (pos <= SPEC.ST_RESERVE && !initRun)) push('RS', { prev, idx: rsIdx, bt: rsIdx ? bt : null });
         if (!hit) break;
         ch++;
         if (bt === 'BONUS_6000') { n6++; disp += 6000; } else if (bt === 'BONUS_1500') disp += 1500; else if (bt === 'BONUS_300') disp += 300;
         if (wedNow) { wed++; push('W', {}); }
-        else if (pos <= SPEC.ST_RESERVE && bt !== 'RESTART' && Math.random() < SPEC.HORYUREN_NOTICE_RATE) push('I', { bt, idx: pos });
+        else if (pos <= SPEC.ST_RESERVE && !initRun && bt !== 'RESTART' && Math.random() < SPEC.HORYUREN_NOTICE_RATE) push('I', { bt, idx: pos });
         else push('R', { bt, st: pos, ch });
         prev = bt;
       }
@@ -1233,7 +1235,8 @@ const PlayLog = (() => {
       spec: { NORMAL_PROB: SPEC.NORMAL_PROB, ST_PROB: SPEC.ST_PROB, ST_TOTAL: SPEC.ST_TOTAL, ST_RESERVE: SPEC.ST_RESERVE, WEDDING_WINDOW: SPEC.WEDDING_WINDOW, R_6000: SPEC.R_6000, R_1500: SPEC.R_1500, R_300: SPEC.R_300, R_RESTART: SPEC.R_RESTART,
         H_3000_RUSH: SPEC.H_3000_RUSH, H_1500_RUSH: SPEC.H_1500_RUSH, H_1500_NORM: SPEC.H_1500_NORM },
       note: source === 'test' ? 'テストモード中の記録（強制当選等を含む。統計には使わないこと）' : source === 'sim' ? 'エンジンのみの高速シミュレーション（演出なし）' : '実戦の記録',
-      howToRead: guide + ' analysis.日別 は日ごとの集計（細かいログが消えた日も残る）、analysis.大ハマり は理論値つき。', analysis: an, events: ev
+      howToRead: guide + ' analysis.日別 は日ごとの集計（細かいログが消えた日も残る）、analysis.大ハマり は理論値つき。G:称号を取った(id)。titles は今までに取った称号の一覧。', analysis: an,
+      titles: source === 'real' ? (() => { try { return Records.titleSnapshot(); } catch (e) { return null; } })() : null, events: ev
     };
   }
   async function exportFile(source, { share = false, range = 0 } = {}) {
@@ -1261,7 +1264,7 @@ setInterval(() => {
     if (TestMode.active || infiniteRushMode) return;
     if (state.phase !== 'NORMAL' && state.phase !== 'RUSH') return;
     if (resultModal && !resultModal.classList.contains('hidden')) return;
-    const nw = Records.checkNewTitles(); if (nw && nw.length) TitlePop.push(nw);
+    const nw = Records.checkNewTitles(); if (nw && nw.length) { TitlePop.push(nw); try { nw.forEach(x => PlayLog.add('G', { id: x.id })); } catch (e) {} }     // ★v17.03 称号を取った記録
   } catch (e) {}
 }, 1500);
 const pmNote = (id) => { try { Records.notePremium(id); } catch (e) {} try { PlayLog.add('P', { id }); } catch (e) {} try { if (state.rushOpen && Array.isArray(state.rushPrem)) state.rushPrem.push(id); } catch (e) {} };   // プレミア演出を見た記録（称号用）＋そのRUSHで出たプレミア（みんなの履歴用）   // プレミア演出を見た記録（称号用）
@@ -1308,13 +1311,14 @@ async function afterBonusReserveCheck(prevType) {
     DevForce.wedding = false; extSlots = [];
     hitSlot = { hit: true, hitIndex: 1, bonusType: 'BONUS_6000', isReserve: true, remSakibare: false, remPat: 'NORMAL' };
   }
-  try { if (prevType === 'BONUS_6000' || (hitSlot && hitSlot.isReserve)) PlayLog.add('RS', { prev: prevType, idx: hitSlot ? hitSlot.hitIndex : 0, bt: hitSlot ? hitSlot.bonusType : null }); } catch (e) {}
+  const initRun = prevType === 'INIT_1500' || prevType === 'INIT_3000';     // ★v17.02 初当たり直後のRUSH1周目は保留連扱いにしない（告知なし・回数に数えない。ふつうのST当たりとして消化）
+  try { if (prevType === 'BONUS_6000' || (hitSlot && hitSlot.isReserve && !initRun)) PlayLog.add('RS', { prev: prevType, idx: hitSlot ? hitSlot.hitIndex : 0, bt: hitSlot ? hitSlot.bonusType : null }); } catch (e) {}
   updateRes4Dots(SPEC.ST_RESERVE);
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = [];
   setVStockBadge(false);
 
   try {
-    if (hitSlot) {
+    if (hitSlot && !initRun) {
       // ★残保留6,000連荘 → 0.85秒だけST＆BGMが始まって油断した瞬間に全画面暗転 WEDDING 12,000!!★
       if (prevType === 'BONUS_6000' && hitSlot.bonusType === 'BONUS_6000') {
         state.rushHoryurenCount++;
@@ -1699,10 +1703,11 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     state.vPromoNow = false;
     // ★v17 鬼がかりRUSHの新演出（当たりの入り口）：鬼文字が虹（6000の3%・先バレ）／レムが消える（当たりの3%・違和感）。演出の振り分けだけで当否・出玉には関与しない
     if (window.NewFx && NewFx.isOn() && state.rushMode === 'onigakari' && !infiniteRushMode && !state.cmStreak && !fromRemSakibare && !fromLong) {
-      let k = NewFx.takeQueued(['kanji', 'vanish']);
-      if (!k) { if (is6000 && Math.random() < 0.03) k = 'kanji'; else if (Math.random() < 0.03) k = 'vanish'; }
+      let k = NewFx.takeQueued(['kanji', 'vanish', 'walkR', 'rev', 'revL']);
+      // ★v17.02 レムの違和感を追加（当たりのうち）：右へ歩き去る1%／逆向き1%／逆向きのまま左へ0.4%
+      if (!k) { if (is6000 && Math.random() < 0.03) k = 'kanji'; else { const r = Math.random(); k = r < 0.03 ? 'vanish' : r < 0.04 ? 'walkR' : r < 0.05 ? 'rev' : r < 0.054 ? 'revL' : null; } }
       if (k) {
-        pmNote(k === 'kanji' ? 'nfKanji' : 'nfVanish');
+        pmNote({ kanji: 'nfKanji', vanish: 'nfVanish', walkR: 'nfWalkOut', rev: 'nfReverse', revL: 'nfReverseOut' }[k]);
         const nr = await NewFx.play(k, tok);
         if (nr && nr.note) { currentIwakan = nr.note; state.rushIwakanNotes.push(nr.note); }
       }
@@ -2069,7 +2074,7 @@ function finishRush(revivalType = null, kaworu = false) {
   { const card = resultModal.firstElementChild;     // ★綾波の余韻：リザルトの背景を月に
     if (card) { card.classList.toggle('aya-result', !!state.rushAya); card.style.setProperty('--aya-bg', state.rushAya ? 'url(aya_ep4.webp)' : 'none'); } }
   const cashEst = Math.round(state.rushNet * exchangeRate);
-  const lastIwakan = state.rushIwakanNotes.length > 0 ? `\n${state.rushIwakanNotes.slice(-2).join(' / ')}` : '';
+  const lastIwakan = state.rushIwakanNotes.length > 0 ? `\n${rareNotes(state.rushIwakanNotes, 3).join(' / ')}` : '';     // ★v17.03 珍しい順に3つまで
   document.getElementById('resSummaryText').textContent =
     `獲得純増 ${state.rushNet.toLocaleString()}発（換金目安 ${cashEst.toLocaleString()}円）` +
     (state.rushWeddingCount > 0 ? `\nWEDDING 12,000 ×${state.rushWeddingCount}回!!` : '') + lastIwakan;
@@ -2078,7 +2083,7 @@ function finishRush(revivalType = null, kaworu = false) {
   if (rkEl) rkEl.classList.add('hidden');
   if (!state.pendingResultRevival) {
     let rk = null;
-    try { rk = Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [] }); } catch (e) {}
+    try { rk = Records.commitRush({ disp: state.rushDisp, net: state.rushNet, chains: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, spin: state.rushStartSpin, pm: state.rushPrem || [], rr: state.rushRestartCount, n3: state.rush300Count }); } catch (e) {}
     state.rushOpen = false; lifeSync();   // RUSH記録の確定と同時に、この払出を収支へ反映
     if (rk && rkEl) {
       // 自己ベスト（端末内）は即表示、オンライン順位（本日／歴代）は取得でき次第そっと差し込む（リザルトのテンポは落とさない）
@@ -2489,6 +2494,7 @@ function nfTest(k) {
   if (!NewFx.isOn()) NewFx.setOn(true);
   if (k === 'nf_kanji') { NewFx.queue('kanji'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_vanish') { NewFx.queue('vanish'); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
+  if (k === 'nf_walkR' || k === 'nf_rev' || k === 'nf_revL') { NewFx.queue(k.slice(3)); runRushFxTest({ hit: 'BONUS_1500', mode: 'onigakari' }); return; }
   if (k === 'nf_approach') { NewFx.queue('approach'); runRushFxTest({ hit: 'BONUS_6000', mode: 'onigakari' }); return; }
   if (k === 'nf_pass') { devReturnToNormal(); DevForce.nfPass = true; setTimeout(() => devForceInitialHit('3000'), 300); return; }
   if (k === 'nf_shiro') { devReturnToNormal(); DevForce.shiro = true; setTimeout(() => devForceInitialHit('3000'), 300); return; }
@@ -2888,6 +2894,7 @@ function setRushModeUI(mode) {
 (() => {
   const b = document.getElementById('btnRushSelect'); if (!b) return;
   b.addEventListener('click', () => {
+    if (typeof RushSelect !== 'undefined' && RushSelect.isOpen()) { RushSelect.confirmNow(); return; }     // ★v17.03 セレクト画面が開いている時は「決定」
     if (state.phase !== 'RUSH' || typeof RushSelect === 'undefined' || state.longSb) { if (state.longSb) showToast('先バレ中はRUSH選択できません', 1400); return; }
     stopAuto(); stopHandleHold(true);
     state.phase = 'ANIMATING'; setControlMode('BUSY');
@@ -2950,7 +2957,7 @@ function runSim100() {
           hitBonus = r4.bonusType;
           const isWed = (prevType === 'BONUS_6000' && hitBonus === 'BONUS_6000');
           if (isWed) { weddingReal++; weddingSim++; horyurenCount++; }          // 実機確率（残保留4個）でも、シミュレーター（判定窓10）でも成立
-          else if (hitBonus !== 'RESTART' && Math.random() < SPEC.HORYUREN_NOTICE_RATE) horyurenCount++;
+          else if (hitBonus !== 'RESTART' && !String(prevType).startsWith('INIT') && Math.random() < SPEC.HORYUREN_NOTICE_RATE) horyurenCount++;     // ★v17.02 RUSH1周目は保留連扱いにしない
         } else if (prevType === 'BONUS_6000') {
           // 6000の直後だけ、5〜10回転目（判定窓）を前倒し抽選。窓で6000なら「シミュレーター上のウェディング」（実機では通常の6000連チャン）
           let got = null;
@@ -3914,3 +3921,55 @@ updateStatsUI();
   if (el && el.closest && el.closest('input, textarea')) return;
   e.preventDefault();
 }, { capture: true }));
+
+
+// ★v17.03 新しいバージョンが出ていたらお知らせ（アプリに戻った時と5分ごと）。タップで読み込み直し
+(() => {
+  const vNum = (v) => String(v || '').replace(/^v/, '').split('.').map(x => parseInt(x, 10) || 0);
+  const newer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  let shown = false, last = 0;
+  async function check() {
+    if (shown || Date.now() - last < 60000) return; last = Date.now();
+    try {
+      const r = await fetch(location.pathname + '?vchk=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const m = /<meta name="app-version" content="(v[\d.]+)"/.exec(await r.text()); if (!m || !newer(m[1], APP_VERSION)) return;
+      shown = true;
+      const b = document.createElement('div'); b.id = 'updBanner'; b.textContent = `🆕 新しいバージョン（${m[1]}）があります　タップで更新`;
+      b.addEventListener('click', () => { try { lifeSync(); if (Records.flushNow) Records.flushNow(); } catch (e) {} setTimeout(() => location.reload(), 150); });
+      document.body.appendChild(b);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(check, 5 * 60 * 1000);
+  setTimeout(check, 20000);
+})();
+
+// ★v17.03 イコライザーのつまみ（音の細かい調整）。「初期値戻し」で0dBに戻す
+(() => {
+  if (!window.AudioEQ) return;
+  const map = { low: ['sliderEqLow', 'valEqLow'], mid: ['sliderEqMid', 'valEqMid'], high: ['sliderEqHigh', 'valEqHigh'] };
+  const fmt = (v) => (v > 0 ? '+' : '') + v + 'dB';
+  const sync = () => { const g = AudioEQ.get(); Object.keys(map).forEach(k => { const sl = document.getElementById(map[k][0]), lb = document.getElementById(map[k][1]); if (sl) sl.value = g[k]; if (lb) lb.textContent = fmt(g[k]); }); };
+  Object.keys(map).forEach(k => { const sl = document.getElementById(map[k][0]); if (sl) sl.addEventListener('input', () => { AudioEQ.set(k, +sl.value); sync(); }); });
+  const rb = document.getElementById('btnResetTuner'); if (rb) rb.addEventListener('click', () => { ['low', 'mid', 'high'].forEach(k => AudioEQ.set(k, 0)); sync(); });
+  sync();
+})();
+
+// ★v17.03 リザルトの「見た演出」を珍しい順に並べる（大きいほど珍しい）。表にないものは普通の違和感・先バレ扱い
+const NOTE_RANK = {
+  '最後のシ者': 100, 'もう引っ込められませんよ': 96, 'Excellent予告': 95, 'PUSH': 94, '落ちブルATTACK': 93, '諦め注意': 91, 'ボタン長押し': 90, '虹レム': 90, 'リザルト死に戻り復活': 88,
+  'レムが来た道へ消えた': 82, 'レムが逆向きに歩いた': 80, 'レムが歩き去った': 80, 'レムが迫る': 79, '鬼レム接近': 78, '鬼の文字が虹色に': 77, '6000群予告': 76, '言質とりました予告': 75,
+  '突発落ちブル警報': 70, '液晶暗転フリーズ': 70, '出玉カウントアップ突破': 70, 'Re:Start中に残り回数が回る': 66, '点滅保留からRe:Start': 65,
+  '残り回数「6000」変化': 62, '残り回数「77」変化': 62, '累計払出「77,777個」変化': 62, 'レム＆役物一瞬虹発光': 62, '画面のひび': 58, '無音＋ロゴ一瞬点灯': 58, '画面モザイク': 56, 'レムが消えた': 55
+};
+function noteRank(n) {
+  n = String(n || ''); if (NOTE_RANK[n] != null) return NOTE_RANK[n];
+  if (/^特殊/.test(n)) return 60;
+  if (/遠い先読み/.test(n)) return 40;
+  return 10;
+}
+function rareNotes(list, max) {
+  const seen = new Set(), arr = [];
+  (list || []).forEach((n, i) => { const k = String(n || ''); if (!k || seen.has(k)) return; seen.add(k); arr.push({ k, r: noteRank(k), i }); });
+  return arr.sort((a, b) => (b.r - a.r) || (b.i - a.i)).slice(0, max).map(x => x.k);
+}

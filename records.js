@@ -368,6 +368,9 @@ const Records = (() => {
       const st = data.st, c = st.cur || (st.cur = {});
       st.r6Max = Math.max(st.r6Max || 0, num(info.n6000)); st.ewMax = Math.max(st.ewMax || 0, num(info.wed));
       c.thru = num(info.chains) <= 1 ? (c.thru || 0) + 1 : 0; st.thruMax = Math.max(st.thruMax || 0, c.thru);
+      c.bb3 = num(info.disp) >= 30000 ? (c.bb3 || 0) + 1 : 0; st.bb3Max = Math.max(st.bb3Max || 0, c.bb3);     // ★v17.02 爆勝ちRUSHの連続（RUSHだけを並べて数える）
+      st.rsMax = Math.max(st.rsMax || 0, num(info.rr)); st.rtMax = Math.max(st.rtMax || 0, num(info.n3));     // ★v17.03 1回のRUSHのRe:Start／300の回数
+      c.bb5 = num(info.disp) >= 50000 ? (c.bb5 || 0) + 1 : 0; st.bb5Max = Math.max(st.bb5Max || 0, c.bb5);
       c.r6 = 0; c.rR = 0; c.r3 = 0; }
     { const k = jstKeys(e.ts); lifeBuckets(k).forEach(b => { b.rushes++; b.disp += e.disp; b.n6000 += e.n6000; b.wed += e.wed; b.maxDisp = Math.max(b.maxDisp, e.disp); b.mc = Math.max(b.mc || 0, Math.min(e.chains, 3000)); }); lifeVer++; pushSoon = true; }
     const selfRank = rankOf(data.top, e.id);
@@ -513,11 +516,13 @@ const Records = (() => {
     ["dw2", "1日の収支", "爆勝ちの日", "1日の収支が +50万円に到達", "b", "show", 1],
     ["dw3", "1日の収支", "伝説の一日", "1日の収支が +100万円に到達", "r", "hide", 0],
     ["dw4", "1日の収支", "神の一日", "1日の収支が +200万円に到達", "r", "hide", 0],
+    ["dw5", "1日の収支", "天上の一日", "1日の収支が +300万円に到達", "p", "hide", 0],
     ["dl0", "1日の収支", "痛い日", "1日の収支が −10万円に到達", "w", "show", 1],
     ["dl1", "1日の収支", "厄日", "1日の収支が −30万円に到達", "w", "show", 1],
     ["dl2", "1日の収支", "大厄日", "1日の収支が −50万円に到達", "g", "hide", 0],
     ["dl3", "1日の収支", "暗黒の一日", "1日の収支が −100万円に到達", "r", "hide", 0],
     ["dl4", "1日の収支", "奈落の一日", "1日の収支が −200万円に到達", "r", "hide", 0],
+    ["dl5", "1日の収支", "虚無の一日", "1日の収支が −300万円に到達", "p", "hide", 0],
     ["n3w10", "連続日数", "三日天下", "3日連続で1日+10万円以上", "b", "show", 0],
     ["n3w20", "連続日数", "三日の豪遊", "3日連続で1日+20万円以上", "s", "hide", 0],
     ["n3w30", "連続日数", "三日の覇王", "3日連続で1日+30万円以上", "g", "show", 0],
@@ -527,6 +532,8 @@ const Records = (() => {
     ["n5w", "連続日数", "五日連勝", "5日連続で黒字", "b", "show", 0],
     ["n5l", "連続日数", "五日連敗", "5日連続で赤字", "b", "hide", 0],
     ["n5w10", "連続日数", "黄金週間", "5日連続で1日+10万円以上", "g", "hide", 0],
+    ["n3w50", "連続日数", "三日の神話", "3日連続で1日+50万円以上", "r", "hide", 0],
+    ["n7w", "連続日数", "七日連勝", "7日連続で黒字", "g", "hide", 0],
     ["s10000", "累計回転数", "常連", "累計1万回転", "w", "show", 1],
     ["s100000", "累計回転数", "台の主", "累計10万回転", "w", "show", 1],
     ["s1000000", "累計回転数", "鬼がかりの住人", "累計100万回転", "g", "hide", 0],
@@ -534,6 +541,9 @@ const Records = (() => {
     ["c20", "連チャン", "二十連", "RUSHで20連", "w", "show", 1],
     ["c25", "連チャン", "二十五連", "RUSHで25連", "s", "show", 1],
     ["c30", "連チャン", "連チャンの覇者", "RUSHで30連", "g", "hide", 0],
+    ["c35", "連チャン", "三十五連", "RUSHで35連", "r", "hide", 0],
+    ["c40", "連チャン", "不死鳥", "RUSHで40連", "p", "hide", 0],
+    ["c50", "連チャン", "無限ループ", "RUSHで50連", "p", "hide", 0],
     ["d30000", "一撃の出玉", "三万発", "一撃3万個", "w", "show", 1],
     ["d50000", "一撃の出玉", "五万発", "一撃5万個", "w", "show", 1],
     ["d60000", "一撃の出玉", "六万発", "一撃6万個", "b", "show", 1],
@@ -541,6 +551,7 @@ const Records = (() => {
     ["d80000", "一撃の出玉", "八万発", "一撃8万個", "g", "hide", 0],
     ["d90000", "一撃の出玉", "九万発", "一撃9万個", "r", "hide", 0],
     ["d100000", "一撃の出玉", "コンプリート達成", "一撃10万個", "p", "hide", 0],
+    ["d120000", "一撃の出玉", "規格外", "一撃12万個", "p", "hide", 0],
     ["r6_7", "1回のRUSH", "六千の宴", "1回のRUSHで6000を7回", "b", "show", 1],
     ["r6_9", "1回のRUSH", "六千の嵐", "1回のRUSHで6000を9回", "g", "q", 0],
     ["r6_10", "1回のRUSH", "十の六千", "1回のRUSHで6000を10回", "g", "q", 0],
@@ -552,6 +563,15 @@ const Records = (() => {
     ["s6_8", "1回のRUSH", "魔女の寵愛", "RUSH中に6000が8連続", "p", "hide", 0],
     ["rr4", "1回のRUSH", "やり直しの果て", "RUSH中にRe:Startが4連続", "g", "show", 0],
     ["rr5", "1回のRUSH", "ゼロから始める", "RUSH中にRe:Startが5連続", "r", "hide", 0],
+    ["rr6", "1回のRUSH", "終わらない死に戻り", "RUSH中にRe:Startが6連続", "p", "hide", 0],
+    ["rs5", "1回のRUSH", "やり直しの常連", "1回のRUSHでRe:Startを5回", "b", "show", 0],
+    ["rs6", "1回のRUSH", "六度目の再起", "1回のRUSHでRe:Startを6回", "g", "q", 0],
+    ["rs8", "1回のRUSH", "死に戻りの達人", "1回のRUSHでRe:Startを8回", "r", "hide", 0],
+    ["rs10", "1回のRUSH", "十度の死に戻り", "1回のRUSHでRe:Startを10回", "p", "hide", 0],
+    ["rt3", "1回のRUSH", "三度の三百", "1回のRUSHで300を3回", "b", "show", 0],
+    ["rt4", "1回のRUSH", "三百まみれ", "1回のRUSHで300を4回", "g", "q", 0],
+    ["rt5", "1回のRUSH", "三百の宿命", "1回のRUSHで300を5回", "r", "hide", 0],
+    ["rt6", "1回のRUSH", "三百の魔境", "1回のRUSHで300を6回", "p", "hide", 0],
     ["r3_3", "1回のRUSH", "三百の連鎖", "RUSH中に300が3連続", "g", "q", 0],
     ["r3_4", "1回のRUSH", "三百の呪い", "RUSH中に300が4連続", "p", "hide", 0],
     ["e1", "ウェディング", "祝福を受けし者", "ウェディング1回", "g", "q", 1],
@@ -570,13 +590,22 @@ const Records = (() => {
     ["ew4", "ウェディング", "誓いの楔", "1回のRUSHでウェディング4回", "p", "hide", 0],
     ["h2000", "ハマり", "耐える者", "2,000回転ハマり", "w", "show", 1],
     ["h2500", "ハマり", "修行僧", "2,500回転ハマり", "s", "show", 0],
-    ["h3000", "ハマり", "虚無", "3,000回転ハマり", "g", "hide", 0],
+    ["h3000", "ハマり", "虚無", "3,000回転ハマり", "r", "hide", 0],
+    ["h3500", "ハマり", "無間地獄", "3,500回転ハマり", "p", "hide", 0],
+    ["h4000", "ハマり", "時の牢獄", "4,000回転ハマり", "p", "hide", 0],
     ["ne7", "初当たりの流れ", "RUSHの申し子", "初当たり7回連続でRUSH突入", "w", "show", 1],
     ["ne10", "初当たりの流れ", "突破の鬼", "初当たり10回連続でRUSH突入", "b", "show", 1],
     ["ne15", "初当たりの流れ", "運命を掴む者", "初当たり15回連続でRUSH突入", "r", "hide", 0],
     ["nh500x5", "初当たりの流れ", "深淵を覗く者", "5回連続で500回転以上ハマって初当たり", "s", "show", 0],
     ["nh1000x2", "初当たりの流れ", "二重の試練", "2回連続で1,000回転以上ハマって初当たり", "w", "show", 1],
-    ["nh1000x3", "初当たりの流れ", "三重の試練", "3回連続で1,000回転以上ハマって初当たり", "g", "hide", 0],
+    ["nh1000x3", "初当たりの流れ", "三重の試練", "3回連続で1,000回転以上ハマって初当たり", "r", "hide", 0],
+    ["nh1000x4", "初当たりの流れ", "四重の試練", "4回連続で1,000回転以上ハマって初当たり", "p", "hide", 0],
+    ["nh500x7", "初当たりの流れ", "深淵の底", "7回連続で500回転以上ハマって初当たり", "r", "hide", 0],
+    ["nq30x4", "初当たりの流れ", "疾風迅雷", "4回連続で30回転以内に初当たり", "r", "hide", 0],
+    ["nq10x3", "初当たりの流れ", "瞬殺", "3回連続で10回転以内に初当たり", "p", "hide", 0],
+    ["nq100x7", "初当たりの流れ", "七連撃", "7回連続で100回転以内に初当たり", "r", "hide", 0],
+    ["ne20", "初当たりの流れ", "突破の化身", "初当たり20回連続でRUSH突入", "p", "hide", 0],
+    ["wh5", "初当たりの流れ", "白鯨の王", "初当たりの3000＋RUSHが5回続く", "p", "hide", 0],
     ["nq50x3", "初当たりの流れ", "早撃ち", "3回連続で50回転以内に初当たり", "b", "show", 1],
     ["nq30x3", "初当たりの流れ", "神速", "3回連続で30回転以内に初当たり", "s", "hide", 0],
     ["nq100x5", "初当たりの流れ", "五連撃", "5回連続で100回転以内に初当たり", "s", "hide", 0],
@@ -591,6 +620,9 @@ const Records = (() => {
     ["th8", "初当たりの流れ", "ループの果て", "RUSHが1回も当たらずに終わる、が8回続く", "p", "hide", 0],
     ["wh3", "初当たりの流れ", "白鯨の巣", "初当たりの3000＋RUSHが3回続く", "s", "show", 1],
     ["wh4", "初当たりの流れ", "白鯨の群れ", "初当たりの3000＋RUSHが4回続く", "r", "hide", 0],
+    ["bb3_2", "初当たりの流れ", "爆裂の二重奏", "3万発以上のRUSHが2回続く", "g", "q", 0],
+    ["bb3_3", "初当たりの流れ", "爆裂三連星", "3万発以上のRUSHが3回続く", "r", "hide", 0],
+    ["bb5_2", "初当たりの流れ", "双つの奇跡", "5万発以上のRUSHが2回続く", "p", "hide", 0],
     ["f1_1", "初当たりの流れ", "一発目", "1回転目で初当たり（通算1回）", "w", "show", 1],
     ["f1_5", "初当たりの流れ", "一撃必中", "1回転目で初当たり（通算5回）", "g", "q", 0],
     ["f1_8", "初当たりの流れ", "神の指", "1回転目で初当たり（通算8回）", "r", "hide", 0],
@@ -617,6 +649,9 @@ const Records = (() => {
     ["p_nfVanish", "プレミア演出", "消えた影", "歩いていたレムが消えるのを見る", "b", "q", 1],
     ["p_nfApproach", "プレミア演出", "迫りくる鬼", "レムが迫ってくるのを見る", "s", "q", 1],
     ["p_nfPass", "プレミア演出", "鬼の通り道", "レム通過予告を見る", "r", "q", 1],
+    ["p_nfWalkOut", "プレミア演出", "去りゆく背中", "歩いていたレムが右へ歩き去るのを見る", "s", "q", 1],
+    ["p_nfReverse", "プレミア演出", "あべこべの足音", "レムが逆向きに歩くのを見る", "s", "q", 1],
+    ["p_nfReverseOut", "プレミア演出", "来た道へ", "レムが逆向きのまま左へ歩き去るのを見る", "g", "q", 1],
     ["p_shirobare", "プレミア演出", "白い予兆", "先バレ無しの3000（白バレ）を見る", "w", "show", 1],
     ["p_gen", "プレミア演出", "言質、取られました", "言質とりました予告を見る", "w", "q", 1],
     ["p_cmgold", "プレミア演出", "黄金の鬼", "金の鬼図柄が揃う", "w", "q", 0],
@@ -654,6 +689,13 @@ const Records = (() => {
     ["nc10_excellent", "プレミア回数", "完全無欠", "「エクセレント」を10回", "p", "hide", 0],
     ["nc10_atk", "プレミア回数", "鬼神降臨", "「鬼の一撃」を10回", "p", "hide", 0],
     ["nc5_kaworu", "プレミア回数", "渚カヲル", "「最後のシ者」を5回", "p", "hide", 0],
+    ["nc5_atk", "プレミア回数", "鬼の連撃", "「鬼の一撃」を5回", "r", "hide", 0],
+    ["nc10_push", "プレミア回数", "天命の一押し", "「押された者」を10回", "p", "hide", 0],
+    ["nc10_hikkome", "プレミア回数", "引き返せない道", "「引っ込められない」を10回", "p", "hide", 0],
+    ["nc3_lastRestart", "プレミア回数", "Re:Re:", "「Re:」を3回", "r", "hide", 0],
+    ["nc10_lastRestart", "プレミア回数", "Re:Life", "「Re:」を10回", "p", "hide", 0],
+    ["nc3_last300", "プレミア回数", "やっぱり300", "「300だけどね」を3回", "p", "hide", 0],
+    ["nc10_last300", "プレミア回数", "300の申し子", "「300だけどね」を10回", "p", "hide", 0],
     ["nsp30", "プレミア回数", "超プレミアの化身", "超プレミアを合計30回見る", "r", "hide", 0],
     ["nok1", "裏ボタン", "裏ボタンの目覚め", "裏ボタン（OK）を光らせる", "w", "show", 0],
     ["nok10", "裏ボタン", "裏ボタンの使い手", "裏ボタン（OK）を10回光らせる", "b", "show", 0],
@@ -661,6 +703,8 @@ const Records = (() => {
     ["k1", "王者", "日間王者", "日間収支で1位になる", "s", "show", 1],
     ["k5", "王者", "常勝", "日間収支で通算5回1位になる", "g", "show", 0],
     ["km", "王者", "月間王者", "月間収支で1位になる", "g", "hide", 0],
+    ["k10", "王者", "絶対王者", "日間収支で通算10回1位になる", "r", "hide", 0],
+    ["km3", "王者", "月の覇者", "月間収支で通算3回1位になる", "r", "hide", 0],
     ["nt10", "称号の数", "称号コレクター", "称号を10個獲得", "w", "show", 0],
     ["nt25", "称号の数", "称号マスター", "称号を25個獲得", "b", "show", 0],
     ["nt50", "称号の数", "称号の王", "称号を50個獲得", "s", "show", 0],
@@ -682,10 +726,14 @@ const Records = (() => {
     ['p_sp', 'nc3_sp'], ['p_t77', 'nc3_t77'], ['p_swarm', 'nc3_swarm'], ['p_gen', 'nc3_gen', 'nc7_gen'], ['p_akirame', 'nc3_akirame'], ['p_push', 'nc3_push'], ['p_rainrem', 'nc3_rainrem'], ['p_holdbtn', 'nc3_holdbtn'],
     ['p_kaworu', 'nc3_kaworu'], ['p_excellent', 'nc3_excellent'], ['p_t6000', 'nc3_t6000'], ['p_atk', 'nc2_atk'], ['p_hikkome', 'nc3_hikkome'], ['nok1', 'nok10', 'nok30'], ['k1', 'k5'], ['nt5', 'nt10', 'nt15', 'nt20', 'nt25', 'nt30', 'nt40', 'nt50', 'nt60', 'nt75', 'nt100'],
     ['p_akirame', 'nc3_akirame', 'nc10_akirame'], ['p_push', 'nc3_push', 'nc5_push'], ['p_hikkome', 'nc3_hikkome', 'nc5_hikkome'], ['p_rainrem', 'nc3_rainrem', 'nc10_rainrem'], ['p_holdbtn', 'nc3_holdbtn', 'nc10_holdbtn'], ['p_excellent', 'nc3_excellent', 'nc10_excellent'], ['p_atk', 'nc2_atk', 'nc10_atk'], ['p_kaworu', 'nc3_kaworu', 'nc5_kaworu'], ['ev4', 'evx4_3', 'evx4_5'],
-    ['nx7', 'nx10', 'nx12', 'nx15'], ['th4', 'th5', 'th6', 'th7', 'th8'], ['wh3', 'wh4'], ['f1_1', 'f1_5', 'f1_8'], ['r6_7', 'r6_9', 'r6_10', 'r6_12', 'r6_15'], ['s6_5', 's6_6', 's6_7', 's6_8'], ['rr4', 'rr5'], ['r3_3', 'r3_4'], ['ew2', 'ew3', 'ew4']];     // ★v16
+    ['nx7', 'nx10', 'nx12', 'nx15'], ['th4', 'th5', 'th6', 'th7', 'th8'], ['wh3', 'wh4'], ['bb3_2', 'bb3_3'], ['f1_1', 'f1_5', 'f1_8'], ['r6_7', 'r6_9', 'r6_10', 'r6_12', 'r6_15'], ['s6_5', 's6_6', 's6_7', 's6_8'], ['rr4', 'rr5'], ['r3_3', 'r3_4'], ['ew2', 'ew3', 'ew4'],     // ★v16
+    ['h2000', 'h2500', 'h3000', 'h3500', 'h4000'], ['nh1000x2', 'nh1000x3', 'nh1000x4'], ['nq30x3', 'nq30x4'], ['ne7', 'ne10', 'ne15', 'ne20'], ['wh3', 'wh4', 'wh5'],     // ★v17.03
+    ['c10', 'c20', 'c25', 'c30', 'c35', 'c40', 'c50'], ['d90000', 'd100000', 'd120000'], ['dw3', 'dw4', 'dw5'], ['dl3', 'dl4', 'dl5'], ['n3w30', 'n3w50'], ['n5w', 'n7w'], ['rr4', 'rr5', 'rr6'],
+    ['rs5', 'rs6', 'rs8', 'rs10'], ['rt3', 'rt4', 'rt5', 'rt6'], ['k1', 'k5', 'k10'], ['km', 'km3'],
+    ['p_atk', 'nc2_atk', 'nc5_atk', 'nc10_atk'], ['p_push', 'nc3_push', 'nc5_push', 'nc10_push'], ['p_hikkome', 'nc3_hikkome', 'nc5_hikkome', 'nc10_hikkome'], ['p_lastRestart', 'nc3_lastRestart', 'nc10_lastRestart'], ['p_last300', 'nc3_last300', 'nc10_last300']];
   const PREV = {}; CHAINS.forEach(c => c.forEach((id, i) => { if (i > 0 && TDEF[id]) PREV[id] = c[i - 1]; }));
   const SUPER_PM = ['rainrem', 'push', 'hikkome', 'holdbtn', 'atk', 'excellent', 'kaworu', 'akirame', 'last300', 'lastRestart'];     // ★v14 超プレミア（＋綾波ウェディング）
-  const W_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 3e7], L_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7], D_V = [1e5, 3e5, 5e5, 1e6, 2e6];
+  const W_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 3e7], L_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7], D_V = [1e5, 3e5, 5e5, 1e6, 2e6, 3e6];
   const WV_T = ['蒼の花嫁', '紅の花嫁', '紫紺の花嫁', '脳震えの花嫁', '心の向こうに'];
   // 条件：{ ok, cur, need }（cur/need は回数系だけ。一覧で「2／3回」のように出す）
   function titleCond(id, s) {
@@ -700,6 +748,7 @@ const Records = (() => {
     if ((m = /^n3l(\d+)$/.exec(id))) return R((st['l' + m[1]] || 0) >= 3, Math.min(st['l' + m[1]] || 0, 3), 3);
     if (id === 'n5w') return R((st.pos || 0) >= 5, Math.min(st.pos || 0, 5), 5);
     if (id === 'n5l') return R((st.neg || 0) >= 5, Math.min(st.neg || 0, 5), 5);
+    if (id === 'n7w') return R((st.pos || 0) >= 7, Math.min(st.pos || 0, 7), 7);     // ★v17.03
     if (id === 'n5w10') return R((st.w10 || 0) >= 5, Math.min(st.w10 || 0, 5), 5);
     if ((m = /^s(\d+)$/.exec(id))) return R(s.spins >= +m[1]);
     if ((m = /^c(\d+)$/.exec(id))) return R(s.mc >= +m[1]);
@@ -719,9 +768,11 @@ const Records = (() => {
     if ((m = /^nsp(\d+)$/.exec(id))) { const t = SUPER_PM.reduce((a, k) => a + cnt(k), 0) + ((s.wv || [])[4] || 0); return R(t >= +m[1], Math.min(t, +m[1]), +m[1]); }
     if ((m = /^nc(\d+)_(.+)$/.exec(id))) return R(cnt(m[2]) >= +m[1], Math.min(cnt(m[2]), +m[1]), +m[1]);
     // ★v16 新しい称号（初当たりの流れ・1回のRUSH・ウェディング）
-    { const MX = { nx: 'nentMax', th: 'thruMax', wh: 'whMax', r6_: 'r6Max', s6_: 's6Max', rr: 'rrMax', r3_: 'r3Max', ew: 'ewMax', f1_: 'f1' };
-      if ((m = /^(nx|th|wh|rr|ew|r6_|s6_|r3_|f1_)(\d+)$/.exec(id))) { const t = st[MX[m[1]]] || 0, n = +m[2]; return R(t >= n, Math.min(t, n), n); } }
+    { const MX = { nx: 'nentMax', th: 'thruMax', wh: 'whMax', r6_: 'r6Max', s6_: 's6Max', rr: 'rrMax', r3_: 'r3Max', ew: 'ewMax', f1_: 'f1', rs: 'rsMax', rt: 'rtMax' };     // ★v17.03 rs/rt＝1回のRUSHのRe:Start／300の回数
+      if ((m = /^(nx|th|wh|rr|ew|r6_|s6_|r3_|f1_|rs|rt)(\d+)$/.exec(id))) { const t = st[MX[m[1]]] || 0, n = +m[2]; return R(t >= n, Math.min(t, n), n); } }
+    if ((m = /^bb([35])_(\d+)$/.exec(id))) { const t = st['bb' + m[1] + 'Max'] || 0, n = +m[2]; return R(t >= n, Math.min(t, n), n); }     // ★v17.02
     if (id === 'k1') return R(s.cw >= 1); if (id === 'k5') return R(s.cw >= 5, Math.min(s.cw, 5), 5); if (id === 'km') return R(s.mw >= 1);
+    if (id === 'k10') return R(s.cw >= 10, Math.min(s.cw, 10), 10); if (id === 'km3') return R(s.mw >= 3, Math.min(s.mw, 3), 3);     // ★v17.03
     return R(false);
   }
   // ★プレミアのid → 称号名（みんなの「履歴」で表示）
@@ -753,7 +804,7 @@ const Records = (() => {
     const run = (f) => { let c = 0, mx = 0; days.forEach(b => { if (f(b.profit)) { c++; mx = Math.max(mx, c); } else c = 0; }); return mx; };
     const up = (k, v) => { st[k] = Math.max(st[k] || 0, v); };
     up('pos', run(p => p > 0)); up('neg', run(p => p < 0));
-    [10, 20, 30].forEach(a => { up('w' + a, run(p => p >= a * 1e4)); up('l' + a, run(p => p <= -a * 1e4)); });
+    [10, 20, 30, 50].forEach(a => { up('w' + a, run(p => p >= a * 1e4)); up('l' + a, run(p => p <= -a * 1e4)); });
     return st;
   }
   function ownStat() {
@@ -773,7 +824,7 @@ const Records = (() => {
     if (num(spins) === 1) st.f1 = (st.f1 || 0) + 1;     // ★v16 1回転目で初当たり
     if (rush) { c.r6 = 0; c.rR = 0; c.r3 = 0; }
     step('h500', spins >= 500, 'h500'); step('h1000', spins >= 1000, 'h1000');
-    step('q30', spins <= 30, 'q30'); step('q50', spins <= 50, 'q50'); step('q100', spins <= 100, 'q100');
+    step('q10', spins <= 10, 'q10'); step('q30', spins <= 30, 'q30'); step('q50', spins <= 50, 'q50'); step('q100', spins <= 100, 'q100');
     lifeVer++; pushSoon = true; save();
   }
   // ★称号獲得の通知用：まだ通知していない「取得済み称号」を返す（通知済みは別キーで保存）。初回は今ある称号を通知済み扱いにして一気に出さない
@@ -791,6 +842,11 @@ const Records = (() => {
     nw.forEach(x => set.add(x.id)); try { localStorage.setItem(TSEEN, JSON.stringify([...set])); } catch (e) {}
     const tLeft = A.length ? achList(ownStat()).filter(x => x.all && x.mode !== 'del' && !x.ok).length : 0;     // ★v16 頂への道 あと何個
     return nw.map(x => ({ id: x.id, n: x.n, d: x.d, secret: x.mode !== 'show' || x.col === 'r' || x.col === 'p', grp: x.grp, col: x.col, book: x.all ? 'tower' : 'yari', left: tLeft }));
+  }
+  // ★v17.03 書き出し用：取った称号の一覧（取った時刻つき。v16より前に取ったものは時刻なし）
+  function titleSnapshot() {
+    const at = data.gotAt || {};
+    return (data.got || []).filter(id => TDEF[id]).map(id => ({ id, 名前: TDEF[id].n, 色: TDEF[id].col, 分類: TDEF[id].grp, 頂への道: TDEF[id].all, 取った時刻: at[id] ? new Date(at[id] + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16) : null }));
   }
   const tplate = (id, off) => { const t = TDEF[id]; return t ? `<span class="rec-ttl c${t.col}${off ? ' off' : ''}">${escapeHtml(t.n)}</span>` : ''; };
   const bestOf = (T, v) => { let r = null; T.forEach(([t, n], i) => { if (v >= t) r = { n, tier: i + 1 }; }); return r; };
@@ -977,6 +1033,16 @@ const Records = (() => {
       .rec-ttl.n1{background:#57534e}.rec-ttl.n2{background:#44403c}.rec-ttl.n3{background:#3f3f46;color:#e4e4e7}.rec-ttl.n4{background:linear-gradient(135deg,#7f1d1d,#1c1917)}
       .rec-ttl.n5{background:linear-gradient(135deg,#450a0a,#000);color:#fca5a5}.rec-ttl.n6{background:linear-gradient(135deg,#581c87,#1c1917)}.rec-ttl.n7{background:linear-gradient(135deg,#1e1b4b,#000);color:#a5b4fc}.rec-ttl.n8{background:linear-gradient(135deg,#000,#7f1d1d);color:#fca5a5;box-shadow:0 0 6px rgba(127,29,29,.8)}
       .rec-ttl.e{background:#1e0d08;color:#fcd34d;border-color:rgba(251,191,36,.5)}.rec-ttl.lock{background:#1c1917;color:#78716c}
+      .zk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .zk-card{border-radius:10px;overflow:hidden;background:#0c0a09;border:2px solid #57534e}
+      .zk-pic{position:relative;aspect-ratio:4/3;background:#1c1917;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      .zk-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+      .zk-ico{font-size:26px;font-weight:900;color:#fde68a}
+      .zk-n{position:absolute;right:3px;bottom:3px;font-size:11px;font-weight:900;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;padding:0 5px;font-variant-numeric:tabular-nums}
+      .zk-name{font-size:10px;font-weight:900;color:#fff;padding:3px 4px 4px;line-height:1.25;min-height:2.6em;display:flex;align-items:center;justify-content:center;text-align:center;word-break:break-all}
+      .zk-off{opacity:.55}.zk-off .zk-name{color:#78716c}
+      .zk-card.zcw{border-color:#d6d3d1}.zk-card.zcb{border-color:#d79a63}.zk-card.zcs{border-color:#e2e8f0}.zk-card.zcg{border-color:#f5c431;box-shadow:0 0 6px rgba(245,196,49,.55)}
+      .zk-card.zcr{border-color:#f472b6;box-shadow:0 0 8px rgba(168,85,247,.6)}.zk-card.zcp{border-color:#e0e7ff;box-shadow:0 0 10px rgba(224,231,255,.75)}
       .rec-ttl.cw{background:#f4f1ee;color:#3a302c;border-color:#cfc6bf}.rec-ttl.cb{background:linear-gradient(135deg,#f3c9a3,#b9773f);color:#3b1d06;border-color:#d79a63}
       .rec-ttl.cs{background:linear-gradient(135deg,#f8fafc,#94a3b8);color:#1e293b;border-color:#e2e8f0;box-shadow:0 0 4px rgba(226,232,240,.5)}
       .rec-ttl.cg{background:linear-gradient(135deg,#fff7c2,#f5c431 55%,#a8620a);color:#2b1300;border-color:#fde68a;box-shadow:0 0 6px rgba(245,196,49,.7)}
@@ -1178,7 +1244,31 @@ const Records = (() => {
   const TRLAB = { byday: '昨日', bday: '今日', bmonth: '今月', ball: '通算' };
   const axF = (v) => Math.abs(v) >= 10000 ? (Math.round(v / 1000) / 10) + '万' : String(v);
   // 収支推移グラフ。縦軸は値に合わせて自動(キリのいい目盛り3〜4本)、点は最大48個
+  // ★v17.03 他の人の今月：累計の線＋遊んだ日ごとの棒（今月の推移は1日ごとの累計なので、差がその日の収支）
+  function monthBars(e) {
+    const cum = String(e.trend || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-31);
+    if (cum.length < 1) return null;
+    const items = cum.map((c, i) => ({ cum: c, day: c - (i ? cum[i - 1] : 0) }));
+    const vals = [0].concat(items.map(x => x.cum), items.map(x => x.day));
+    const mn0 = Math.min(...vals), mx0 = Math.max(...vals), r0 = (mx0 - mn0) || 1;
+    const raw = r0 / 3, pw = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / pw, step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 5 ? 5 : 10) * pw;
+    const mn = mn0 - r0 * 0.06, mx = mx0 + r0 * 0.06, r = mx - mn;
+    const W = 300, H = 130, PL = 38, PR = 8, PT = 8, PB = 18, n = items.length;
+    const slot = (W - PL - PR) / n, X = i => PL + slot * (i + 0.5), Y = v => PT + (mx - v) / r * (H - PT - PB);
+    let grid = '';
+    for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const y = Y(v).toFixed(1); grid += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" stroke="${v === 0 ? '#94a3b8' : '#475569'}" stroke-width="1" ${v === 0 ? '' : 'stroke-dasharray="2 4"'}/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#94a3b8">${axF(Math.round(v))}</text>`; }
+    const bw = Math.max(2, Math.min(14, slot * 0.7)), y0 = Y(0);
+    const pick = `var g=this.closest('.rk-mbar');g.querySelectorAll('rect[data-b]').forEach(function(x){x.setAttribute('opacity','.55')});var b=g.querySelector('rect[data-b=\\''+this.dataset.i+'\\']');if(b)b.setAttribute('opacity','1');var s=g.querySelector('.rk-msel');s.textContent=this.dataset.t;s.style.color=this.dataset.c;`;
+    const bars = items.map((x, i) => { const y = Y(x.day), top = Math.min(y, y0), h = Math.max(1, Math.abs(y - y0)), c = x.day >= 0 ? '#34d399' : '#fb7185', t = `${i + 1}日目：${yen(x.day)}`;
+      return `<rect data-b="${i}" x="${(X(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${c}" opacity=".55"/><rect data-i="${i}" data-t="${t}" data-c="${c}" onclick="${pick}" x="${(X(i) - slot / 2).toFixed(1)}" y="${PT}" width="${slot.toFixed(1)}" height="${H - PT - PB}" fill="transparent" style="cursor:pointer"/>`; }).join('');
+    const line = n > 1 ? `<polyline points="${items.map((x, i) => `${X(i).toFixed(1)},${Y(x.cum).toFixed(1)}`).join(' ')}" fill="none" stroke="#fde68a" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>` : '';
+    const last = items[n - 1].cum, k2 = jstKeys(num(e.ts) || Date.now());
+    return `<div class="rk-mbar" style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>今月の収支推移</span><span style="${yenCls(last)};font-weight:900">${yen(last)}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${bars}${line}<circle cx="${X(n - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="#fde68a" pointer-events="none"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">月初</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${+k2.d.slice(6)}日</text></svg>
+      <div class="rec-note" style="margin-top:2px;display:flex;gap:10px;flex-wrap:wrap"><span><span style="color:#fde68a">━</span> 累計</span><span><span style="color:#34d399">▮</span><span style="color:#fb7185">▮</span> 遊んだ日ごと</span><span class="rk-msel" style="font-weight:900">棒を押すとその日の金額</span></div></div>`;
+  }
   function sparkline(e, kind) {
+    if (kind === 'bmonth') { const mb = monthBars(e); if (mb) return mb; }
     const a = [0].concat(String(e.trend || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-48));
     const ttl = `${TRLAB[kind] || ''}の収支推移`;
     if (a.length < 3) return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${ttl}</div><div class="rec-note" style="margin:6px 0">データが貯まるとグラフが出ます（${kind === 'bday' || kind === 'byday' ? '更新後のプレイから' : '2日以上遊ぶと'}表示）</div></div>`;
@@ -1385,10 +1475,10 @@ const Records = (() => {
   }
   const COL_LAB = { w: '白', b: '銅', s: '銀', g: '金', r: '虹', p: 'プラチナ' };
   function titlesSection(newSet) {
-    const A = achList(ownStat()), vis = A.filter(x => x.visible && x.mode !== 'del');
+    const S = ownStat(), A = achList(S), vis = A.filter(x => x.visible && x.mode !== 'del'), zp = zukanProgress(S);
     const tower = A.filter(x => x.all && x.mode !== 'del'), tOk = tower.filter(x => x.ok).length, tLeft = tower.length - tOk;
     const yari = vis.filter(x => !x.all), yOk = yari.filter(x => x.ok).length;
-    const book = ttlUi.book === 'yari' ? 'yari' : 'tower';
+    const book = ttlUi.book === 'yari' ? 'yari' : ttlUi.book === 'zukan' ? 'zukan' : 'tower';
     const list = book === 'tower' ? vis.filter(x => x.all) : yari;
     let last = '', h = '';
     list.forEach(x => {
@@ -1408,9 +1498,9 @@ const Records = (() => {
       : `<div class="rec-note" style="color:#fff">「頂への道」に入らない、やりこみの称号です。獲得 ${yOk}個。金色より上は、取るまで名前も条件も？？？です。隠し称号は取れたときだけ出ます。</div>`;
     return `<div class="rec-sec"><div class="rec-h"><span>🎖 称号（${A.filter(x => x.ok).length}個 獲得）</span></div>
       <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="rec-sub">設定中：</span>${data.eq && TDEF[data.eq] ? tplate(data.eq) : '<span class="rec-sub">なし</span>'}<button class="rec-pt" style="flex:none;padding:3px 10px" data-ttl-eq="1">称号を変更</button></div>
-      <div style="display:flex;gap:6px;margin:6px 0">${tab('tower', `🗻 頂への道 ${tOk}/${tower.length}`)}${tab('yari', `🔥 やりこみ称号 ${yOk}`)}</div>
-      ${head}
-      ${h}
+      <div style="display:flex;gap:6px;margin:6px 0 0">${tab('tower', `🗻 頂への道 ${tOk}/${tower.length}`)}${tab('yari', `🔥 やりこみ称号 ${yOk}`)}</div>
+      <div style="display:flex;gap:6px;margin:6px 0">${tab('zukan', `📖 演出図鑑 ${zp[0]}/${zp[1]}`)}</div>
+      ${book === 'zukan' ? zukanSection(S) : head + h}
       <div class="rec-note" style="margin-top:6px">称号は一度取ったら消えません。称号を押すと、くわしい条件と途中経過が見られます（金色より上は取るまで秘密）。</div></div>`;
   }
   function openTitleDetail(id) {
@@ -1441,6 +1531,42 @@ const Records = (() => {
       setTimeout(() => ov.remove(), 200);
     });
   }
+  // ★v17.03 演出図鑑：プレミア演出を見た回数（プレミアの称号と同じ記録）。まだ見ていないものは？？？。区切りごとに珍しい順
+  //   [図鑑のid, 表示名, 画像, 色(称号と同じ珍しさ)]  画像が無い演出はアイコン
+  const ZUKAN = [
+    ['超プレミア', [['last300', '300だけどね', 'nf_300.webp'], ['lastRestart', 'Re:（ST最終回転）', 'nf_re.webp'], ['kaworu', '最後のシ者', 'kaworu.jpg'], ['hikkome', 'もう引っ込められませんよ', 'sp_hikkome.jpg'],
+      ['excellent', 'Excellent予告', 'excellent.jpg'], ['push', 'PUSH', 'sp_push.jpg'], ['atk', '落ちブルATTACK', 'atk_title.jpg'], ['akirame', '諦め注意', 'akirame.jpg'], ['holdbtn', 'ボタン長押し', 'nf_hold.webp'], ['rainrem', '虹レム', 'sp_rainrem.jpg']]],
+    ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'nf_swarm.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
+      ['gen', '言質とりました', 'gensitu.jpg'], ['last1500', '土壇場の1500', 'nf_last1500.webp'], ['revive', 'リザルト死に戻り復活', 'restart.jpg'], ['o6000', '6000濃厚（裏OK）', 'oni_6000.jpg'], ['ippatsu', '一発告知（裏OK）', '', '⚡'],
+      ['cm6000', '6000図柄揃い', 'oni_cm6000.webp'], ['cmgold', '金の鬼図柄揃い', 'oni_cm_gold.webp'], ['shirobare', '白バレ', '', '⚪'], ['whale', '白鯨襲来', '', '🐋'], ['o3000', '3000濃厚', '', '🔱'], ['rbow', '虹バレ', 'niziiro.jpg'], ['ochiscroll', '落ちブルの縦文字', 'ochiburu.webp']]],
+    ['レムの違和感', [['nfReverseOut', 'レムが逆向きで左へ', 'nf_walk1.webp', '', 1], ['nfReverse', 'レムが逆向きに歩く', 'nf_walk1.webp', '', 1], ['nfWalkOut', 'レムが右へ歩き去る', 'nf_walk1.webp'], ['nfApproach', 'レムが迫る', 'nf_walk2.webp'],
+      ['nfKanji', '鬼の文字が虹色', 'nf_kanji.webp'], ['nfVanish', 'レムが消える', 'nf_walk2.webp']]],
+    ['ウェディング', [['wv4', '綾波ウェディング', 'wd_bride_ayanami.webp'], ['wv3', '脳震えウェディング', 'wd_bride_pete.webp'], ['wv2', '紫ウェディング', 'wd_bride_purple.webp'], ['wv1', '赤ウェディング', 'wd_bride_red.webp'], ['wv0', '青ウェディング', 'wd_bride_blue.webp']]]
+  ];
+  function zukanCount(id, s) {
+    const m = /^wv([0-4])$/.exec(id); if (m) return num((s.wv || [])[+m[1]]);
+    const pm = s.prem || {}; return num(pm[id]) + (id === 'akirame' ? num(pm.last6000) : 0);
+  }
+  function zukanCol(id) { const m = /^wv([0-4])$/.exec(id); const t = TDEF[m ? 'ev' + m[1] : 'p_' + id]; return t ? t.col : 'w'; }
+  function zukanSection(s) {
+    let all = 0, got = 0, h = '';
+    ZUKAN.forEach(([sec, list]) => {
+      h += `<div class="rec-note" style="margin:10px 0 4px;color:#fde68a;font-weight:900">${escapeHtml(sec)}</div><div class="zk-grid">`;
+      list.forEach(([id, name, img, icon, flip]) => {
+        const n = zukanCount(id, s); all++; if (n > 0) got++;
+        const col = zukanCol(id);
+        if (n <= 0) { h += `<div class="zk-card zk-off"><div class="zk-pic"><span class="zk-ico" style="color:#57534e">？</span></div><div class="zk-name">？？？</div></div>`; return; }
+        const pic = img ? `<img src="${img}" alt="" loading="lazy" decoding="async"${flip ? ' style="transform:scaleX(-1)"' : ''} onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'zk-ico',textContent:'${icon || '★'}'}))">` : `<span class="zk-ico">${icon || '★'}</span>`;
+        h += `<div class="zk-card zc${col}"><div class="zk-pic">${pic}<span class="zk-n">×${n.toLocaleString()}</span></div><div class="zk-name">${escapeHtml(name)}</div></div>`;
+      });
+      h += '</div>';
+    });
+    const pct = all ? Math.round(got / all * 100) : 0;
+    return `<div class="rec-note" style="color:#fff">今までに見たプレミア演出と、見た回数です。まだ見ていない演出は？？？になっています。</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#fde68a;margin-top:6px"><span>${got} / ${all}</span><span>${got >= all ? '図鑑コンプリート!!' : `あと${all - got}種類`}</span></div>
+      <div style="height:8px;border-radius:6px;background:#292524;overflow:hidden;margin:4px 0 2px"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#a855f7,#fde68a)"></i></div>${h}`;
+  }
+  function zukanProgress(s) { let all = 0, got = 0; ZUKAN.forEach(([, list]) => list.forEach(([id]) => { all++; if (zukanCount(id, s) > 0) got++; })); return [got, all]; }
   const ttlUi = { root: null };
   function titlesRender() {
     const root = ttlUi.root; if (!root || !root.isConnected) return;
@@ -1588,7 +1714,7 @@ const Records = (() => {
   }
   function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
-  return { setGuard: (fn) => { guard = fn; }, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
+  return { setGuard: (fn) => { guard = fn; }, titleSnapshot, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender, mountTitles, titlesRender, hasNewTitle, syncServerTime,
     _data: () => data, _import: importText, _export: exportText };
 })();

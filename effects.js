@@ -4886,10 +4886,17 @@ const Gold6 = (() => {
 const RushSelect = (() => {
   const CARDS = [{ m: 'onigakari', f: 'sel_oni.webp', n: '鬼がかりRUSH' }, { m: 'brain', f: 'sel_brain.webp', n: '脳が震えるRUSH' }, { m: 'rem', f: 'sel_rem.webp', n: '鬼がかりRUSH レム告知' }];
   CARDS.forEach(c => SpImg.get(c.f));
-  let busy = null;
+  let busy = null, confirmFn = null;
+  const selBtn = () => document.getElementById('btnRushSelect');
+  function setBtn(on) {     // ★v17.03 開いている間は下の赤いボタンが「決定」になる
+    const b = selBtn(); if (!b) return;
+    if (on) { if (b.dataset.lbl == null) b.dataset.lbl = b.innerHTML; b.innerHTML = '✅ このRUSHに決定'; b.classList.add('rsel-decide'); }
+    else if (b.dataset.lbl != null) { b.innerHTML = b.dataset.lbl; delete b.dataset.lbl; b.classList.remove('rsel-decide'); }
+  }
   function open(initial = 'onigakari', { autoMs = 0 } = {}) {
     if (busy) return busy;
     busy = new Promise(resolve => {
+      setBtn(true);
       const host = lcdFrame;
       const wrap = spDiv(host, 'position:absolute;inset:0;z-index:58;overflow:hidden;pointer-events:auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 42%,rgba(76,29,149,.93),rgba(5,2,12,.97) 75%);');
       wrap.dataset.cover = '1';
@@ -4937,7 +4944,7 @@ const RushSelect = (() => {
       };
       window.addEventListener('keydown', onKey, true);
       function confirm() {
-        if (done) return; done = true; if (timer) clearTimeout(timer); window.removeEventListener('keydown', onKey, true);
+        if (done) return; done = true; confirmFn = null; setBtn(false); if (timer) clearTimeout(timer); window.removeEventListener('keydown', onKey, true);
         try { StudioAudio.playKyuin(); FxCanvas.spawnRing('#fde68a', 300, 9); } catch (e) {}
         els[idx].animate([{ filter: 'brightness(2) drop-shadow(0 0 30px rgba(253,224,71,1))' }, { filter: 'brightness(1) drop-shadow(0 0 16px rgba(253,224,71,.85))' }], { duration: 420 });
         v9Flash(wrap, 360, '#ffffff', 20, .7);
@@ -4946,13 +4953,14 @@ const RushSelect = (() => {
           setTimeout(() => { wrap.remove(); busy = null; resolve(CARDS[idx].m); }, 270);
         }, 420);
       }
+      confirmFn = confirm;
       layout();
       els.forEach(el => el.animate([{ opacity: 0, translate: '0 30px' }, { opacity: el.style.opacity, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }));
       if (autoMs > 0) timer = setTimeout(confirm, autoMs);
     });
     return busy;
   }
-  return { open, isOpen: () => !!busy };
+  return { open, isOpen: () => !!busy, confirmNow: () => { if (confirmFn) confirmFn(); } };
 })();
 
 // ---------------------------------------------------------------- 6000群予告（「6000」の群れが画面を横切る：6000濃厚）
