@@ -95,6 +95,7 @@ function drawNewStHead(prevType) {
 let rotRate = 16.5;
 let exchangeRate = 4.0;
 let infiniteRushMode = false;
+function autoBtnOn() { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } }     // ★v17.07 自動ボタン
 let rankTok = 0;
 Records.setGuard(() => (typeof TestMode !== 'undefined' && TestMode.active) || infiniteRushMode);   // テスト／無限STは記録しない
 
@@ -387,7 +388,10 @@ function updateSessionBest() {
   if (state.rushDisp > state.sessionMaxOneShot) state.sessionMaxOneShot = state.rushDisp;
 }
 
+// ★v17.07 RUSHオートは、当たり・先読みのあとRUSHに戻ったら自動で再開（自分で止めた時・リザルトでは再開しない）
 function setControlMode(mode) {
+  if (mode === 'NORMAL') state.autoResume = false;
+  if (mode === 'RUSH' && state.autoResume) setTimeout(() => { if (state.autoResume && state.phase === 'RUSH' && !state.autoMode && !state.skipping) startRushAutoLoop(); }, 700);
   normalControls.classList.toggle('hidden', mode !== 'NORMAL');
   rushControls.classList.toggle('hidden', mode !== 'RUSH');
   busyNotice.classList.toggle('hidden', mode === 'NORMAL' || mode === 'RUSH');
@@ -698,6 +702,8 @@ async function startNormalReach(res) {
       reachYokokuBadge.textContent = '鬼がかり3,000濃厚!!';
       reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/95 border border-yellow-200 text-yellow-200 shadow pop-in';
     }
+    // ★v17.07 自動ボタン：約1秒で押す（虹・落ちブルなどプレミアは手で押す）
+    if (autoBtnOn() && btnCol !== 'rainbow' && !sc.ochiburu) setTimeout(() => { if (tok === seqToken && state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) btnOniPush.click(); }, 1000);
   } catch (e) {
     if (e === 'CANCELLED') return;                       // 別の演出に切り替わった場合のみ中断
     console.error('startNormalReach failed', e);
@@ -1077,7 +1083,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v17.06';
+const APP_VERSION = 'v17.07';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1935,6 +1941,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
   }
   stopAuto(); stopHandleHold(true);
   try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null, kw: ev.kaworu ? 1 : 0 }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
+  if (ev.type === 'ST_END') state.autoResume = false;     // ★v17.07 リザルトで止める
   if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null, !!ev.kaworu); return; }
   if (!infiniteRushMode) { try { Records.noteRushHit(ev.type); } catch (e) {} }     // ★v16 6000・Re:Start・300 の連続
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: !!ev.lastRe });
@@ -2445,6 +2452,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v17.07', date: '2026/12', items: ['設定に「自動ボタン」を追加（PUSHボタンが出てから約1秒で自動で押します。虹のボタンは手で押します）', 'RUSHオート：先読みや当たりのあとも、自動で回り続けるように（リザルトで止まります）'] },
   { v: 'v17.06', date: '2026/12', items: ['マイデータ・ランキングに「先月」を追加'] },
   { v: 'v17.05', date: '2026/12', items: ['ホール「KingAndoサウザンド」がオープンしました。ホールで台番号を選んで座ります', '持ち玉はホールで共通です。日付が変わると自動で精算され、前日の収支報告が出ます', '回転率は台ごと・日ごとに変わります。台選びも楽しんでください', '「リセット」は「🏠 ホール」ボタンに変わりました', '台データに「🏠 ホール」タブ（全台の生涯収支・ホールのランキング）を追加'] },
   { v: 'v17.00', date: '2026/12/11', items: ['演出をたくさん追加しました'] },
@@ -2866,7 +2874,7 @@ function resetPlayData() {
 
 function startRushAutoLoop() {
   if (state.phase !== 'RUSH') return;
-  stopAuto(); state.autoMode = 'RUSH';
+  stopAuto(); state.autoMode = 'RUSH'; state.autoResume = true;
   document.getElementById('btnRushAuto').textContent = state.longSb ? '🔒 先バレ中' : '⏹ 停止';
   state.autoTimer = setInterval(() => {
     if (state.phase !== 'RUSH') { stopAuto(); return; }
@@ -2874,8 +2882,8 @@ function startRushAutoLoop() {
   }, 55);
 }
 
-document.getElementById('btnRush1').addEventListener('click', () => { if (state.phase === 'RUSH' && !state.longSb) { stopAuto(); handleRushEvent(spinRushOnce(), { fromAuto: false }); } });
-document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); return; } startRushAutoLoop(); });
+document.getElementById('btnRush1').addEventListener('click', () => { if (state.phase === 'RUSH' && !state.longSb) { stopAuto(); state.autoResume = false; handleRushEvent(spinRushOnce(), { fromAuto: false }); } });
+document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); state.autoResume = false; return; } startRushAutoLoop(); });
 // スキップ：当たりまで一気に回す。鬼図柄と遠い先バレだけは止めて見せる（鬼図柄は見せ終わったらスキップに戻る）
 function runRushSkip() {
   if (state.phase !== 'RUSH') return;
@@ -2889,7 +2897,7 @@ function runRushSkip() {
   } finally { state.skipping = false; }
   updateStatsUI();
 }
-document.getElementById('btnRushSkip').addEventListener('click', () => { if (state.longSb) return; state.skipResume = false; runRushSkip(); });
+document.getElementById('btnRushSkip').addEventListener('click', () => { if (state.longSb) return; state.skipResume = false; state.autoResume = false; runRushSkip(); });
 
 // （通常時／RUSH中カスタムのON/OFFボタンは廃止。既定値＝先バレ40%・落ちブルUP・違和感UP＝ON、他＝OFF で固定）
 const RUSH_MODE_NAME = { onigakari: '🔥 鬼がかり', brain: '🧠 脳が震える', rem: '💙 レム告知' };
@@ -3093,6 +3101,12 @@ document.getElementById('btnResetTuner').addEventListener('click', () => {
   document.getElementById('sliderBgmVolume').value = 65; document.getElementById('valBgmVolume').textContent = '65%'; BgmEngine.setVolume(0.65);
   StudioAudio.playPokyun(false);
 });
+(() => {     // ★v17.07 自動ボタン ON/OFF（リコリコと共通の設定）
+  const b = document.getElementById('btnAutoBtn'); if (!b) return;
+  const paint = () => { const on = autoBtnOn(); b.textContent = on ? '🤖 自動ボタン：ON' : '🤖 自動ボタン：OFF'; b.classList.toggle('bg-violet-700', on); b.classList.toggle('bg-slate-800', !on); };
+  paint();
+  b.addEventListener('click', () => { try { localStorage.setItem('dayan:autoBtn', autoBtnOn() ? '0' : '1'); } catch (e) {} paint(); });
+})();
 (() => {     // ★v11.1 振動 ON/OFF
   const b = document.getElementById('btnVibe'); if (!b) return;
   const paint = () => { b.textContent = window.__vibeOff ? '📳 振動：OFF' : '📳 振動：ON'; b.classList.toggle('bg-violet-700', !window.__vibeOff); b.classList.toggle('bg-slate-800', !!window.__vibeOff); };

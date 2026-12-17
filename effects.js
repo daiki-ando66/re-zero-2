@@ -1987,6 +1987,9 @@ function waitUniversalBotanTap({ label = '鬼がかりチャレンジ!!', vibe =
       if (token !== seqToken) reject('CANCELLED');
       else resolve();
     };
+    // ★v17.07 自動ボタン：約1秒で押す（虹のボタンは手で押す）
+    const me = uniBotanTapResolver;
+    if (color !== 'rainbow' && typeof autoBtnOn === 'function' && autoBtnOn()) setTimeout(() => { if (uniBotanTapResolver === me) triggerUniBotanTap(); }, 1000);
   });
 }
 

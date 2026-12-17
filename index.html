@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v17.06">
+  <meta name="app-version" content="v17.07">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -616,7 +616,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.06</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.07</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -848,6 +848,8 @@
           <button id="btnMute" class="py-3 rounded-xl text-xs font-black bg-sky-700 text-white border-2 border-sky-300 shadow active:scale-95">🔊 全音：ON</button>
           <button id="btnVibe" class="col-span-2 py-2.5 rounded-xl text-xs font-black bg-violet-700 text-white border-2 border-violet-300 shadow active:scale-95">📳 振動：ON</button>
         </div>
+        <button id="btnAutoBtn" class="w-full py-2.5 rounded-xl text-xs font-black bg-slate-800 text-white border-2 border-violet-300 shadow active:scale-95">🤖 自動ボタン：OFF</button>
+        <div class="text-[10px] text-emerald-100/70 -mt-1">ONにすると、PUSHボタンが出てから約1秒で自動で押します。虹のボタン（プレミア）は手で押してください。リコリコと共通の設定です。</div>
         <div class="text-[10px] text-emerald-100/70 -mt-1">振動は当たりが確定した時だけ（Androidのみ。iPhoneはブラウザの仕様で振動しません）</div>
         <div>
           <div class="flex justify-between mb-1"><span class="text-xs font-black text-emerald-300">🎵 BGM 音量</span><span id="valBgmVolume" class="text-xs font-black text-emerald-200">65%</span></div>
@@ -1371,10 +1373,10 @@
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=133"></script>
+  <script src="effects.js?v=134"></script>
   <script src="newfx.js?v=8"></script>
   <script src="records.js?v=123"></script>
-  <script src="game.js?v=146"></script>
+  <script src="game.js?v=147"></script>
   <script src="hall-link.js?v=1"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
