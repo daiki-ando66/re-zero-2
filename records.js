@@ -227,6 +227,8 @@ const Records = (() => {
       }
     } catch (e) {}
   }
+  // v17.06：先月のキー（m: 'YYYYMM'、mlabel: 月の数字）
+  function pmKeys() { const k = jstKeys(); let y = +k.m.slice(0, 4), mo = +k.m.slice(4) - 1; if (mo < 1) { mo = 12; y--; } return { m: `${y}${String(mo).padStart(2, '0')}`, mlabel: mo }; }
   function jstKeys(t) { const d = new Date((t || nowT()) + 9 * 3600e3), y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), dd = String(d.getUTCDate()).padStart(2, '0'); return { d: `${y}${m}${dd}`, m: `${y}${m}`, label: `${y}/${m}/${dd}`, mlabel: `${y}/${m}` }; }
   function enqueue(kind, p, opt) {
     if (!onlineEnabled() || !data.onlineOn) return;
@@ -474,6 +476,7 @@ const Records = (() => {
   function seriesOf(kind) {
     const L = data.life, k = jstKeys();
     if (kind === 'bday') return ((L.days[k.d] || {}).pts || []).slice(-48);
+    if (kind === 'bpmonth') { let t = 0; const pm = pmKeys().m; return thin(Object.keys(L.days).filter(x => x.slice(0, 6) === pm).sort().map(x => (t += L.days[x].profit)), 48); }
     if (kind === 'bmonth') { let t = 0; return thin(Object.keys(L.days).filter(x => x.slice(0, 6) === k.m).sort().map(x => (t += L.days[x].profit)), 48); }
     ensureCurve(); return L.curve.map(p => p[1]);
   }
@@ -1098,7 +1101,7 @@ const Records = (() => {
       ${w.length > 1 ? `<div class="rec-sub" style="margin-top:3px">最新 ${fmtDate(last.ts)}</div>` : ''}</div></div>`;
   }
   // ---- 🏆 ランキング（1か所に統合：期間 × 種目） ----
-  const PER_LAB = { y: '昨日', d: '今日', m: '今月', a: '通算' };
+  const PER_LAB = { y: '昨日', d: '今日', m: '今月', pm: '先月', a: '通算' };
   const MORE_G = [['やり込み', [['spins', '回転数'], ['rushes', 'RUSH回数'], ['cw', '1位回数'], ['hall', '歴代王者']]],
     ['当たり', [['mc', '最大連チャン'], ['n6000', '6000回数'], ['wed', '💍 ウェディング'], ['hp', '初当たり確率']]],
     ['波', [['pk', '瞬間最高'], ['tr', '瞬間最低'], ['lk', '引き'], ['hama', 'ハマり']]],
@@ -1106,19 +1109,19 @@ const Records = (() => {
   function specOf(metric, per, worst) {
     const k = jstKeys(), yd = jstKeys(nowT() - 864e5);
     if (metric === 'hama') return { path: '/ranking/hama', field: 'spins', title: '' };
-    if (metric === 'rush') return per === 'y' ? { path: `/rush/day/${yd.d}`, field: 'disp', title: `${yd.label}（昨日・確定）` } : boardSpec(per === 'd' ? 'day' : per === 'm' ? 'month' : 'all');
+    if (metric === 'rush') return per === 'y' ? { path: `/rush/day/${yd.d}`, field: 'disp', title: `${yd.label}（昨日・確定）` } : per === 'pm' ? { path: `/rush/month/${pmKeys().m}`, field: 'disp', title: `${pmKeys().mlabel}月（先月）` } : boardSpec(per === 'd' ? 'day' : per === 'm' ? 'month' : 'all');
     const base = per === 'y' ? { path: `/bal/day/${yd.d}`, title: `${yd.label}（昨日・確定）` } : per === 'd' ? { path: `/bal/day/${k.d}`, title: `${k.label}（日本時間）` }
-      : per === 'm' ? { path: `/bal/month/${k.m}`, title: `${k.mlabel}月` } : { path: '/bal/all', title: '通算' };
+      : per === 'm' ? { path: `/bal/month/${k.m}`, title: `${k.mlabel}月` } : per === 'pm' ? { path: `/bal/month/${pmKeys().m}`, title: `${pmKeys().mlabel}月（先月）` } : { path: '/bal/all', title: '通算' };
     const f = { profit: 'profit', wed: 'wed', pk: 'pk', tr: 'tr', tt: 'tt', cw: 'cw', spins: 'spins', rushes: 'rushes', mc: 'mc', n6000: 'n6000', lk: 'lk', hp: 'spins' }[metric] || 'profit';
     return Object.assign({}, base, { field: f, dir: (metric === 'tr' || (metric === 'profit' && worst)) ? 'asc' : 'desc' }, metric === 'hp' ? { hp: true } : {});
   }
   function curMetric() { const mt = ui.rm || 'profit'; return mt === 'more' ? (ui.more || 'wed') : mt; }
   function curPer(metric) { if (metric === 'tt' || metric === 'cw') return 'a'; const p = ui.rp || 'd'; return ((metric === 'hp' || metric === 'lk') && p === 'a') ? 'd' : p; }
   function curSpec() { const m = curMetric(); return specOf(m, curPer(m), !!ui.worst); }
-  const perKind = (per) => per === 'y' ? 'byday' : per === 'd' ? 'bday' : per === 'm' ? 'bmonth' : 'ball';
+  const perKind = (per) => per === 'y' ? 'byday' : per === 'd' ? 'bday' : per === 'm' ? 'bmonth' : per === 'pm' ? 'bpmonth' : 'ball';
   function ownEntry(per) {
     const L = data.life, k = jstKeys(), yd = jstKeys(nowT() - 864e5).d;
-    const b = per === 'y' ? L.days[yd] : per === 'd' ? L.days[k.d] : per === 'm' ? L.months[k.m] : L.all;
+    const b = per === 'y' ? L.days[yd] : per === 'd' ? L.days[k.d] : per === 'm' ? L.months[k.m] : per === 'pm' ? L.months[pmKeys().m] : L.all;
     if (!b || b.spins < 1) return null;
     const e = entryOf(b, perKind(per)); e._k = data.pid; return e;
   }
@@ -1172,7 +1175,7 @@ const Records = (() => {
     const chip = (attr, id, on, l) => `<button class="rec-pt${on ? ' on' : ''}" ${attr}="${id}" style="padding:6px 0">${l}</button>`;
     const mchips = [['profit', '収支'], ['rush', '出玉'], ['hist', '履歴'], ['more', 'その他']].map(([id, l]) => chip('data-rk-m', id, mt === id, l)).join('');
     const hasPer = ['profit', 'rush', 'wed', 'pk', 'tr', 'spins', 'rushes', 'mc', 'n6000', 'hp', 'lk'].includes(metric);
-    const pchips = hasPer ? `<div style="display:flex;gap:5px;margin-bottom:6px">${(metric === 'hp' || metric === 'lk' ? ['y', 'd', 'm'] : ['y', 'd', 'm', 'a']).map(id => chip('data-rk-p', id, per === id, id === 'a' && metric === 'rush' ? '歴代' : PER_LAB[id])).join('')}</div>` : '';
+    const pchips = hasPer ? `<div style="display:flex;gap:5px;margin-bottom:6px">${(metric === 'hp' || metric === 'lk' ? ['y', 'd', 'm', 'pm'] : ['y', 'd', 'm', 'pm', 'a']).map(id => chip('data-rk-p', id, per === id, id === 'a' && metric === 'rush' ? '歴代' : PER_LAB[id])).join('')}</div>` : '';
     const sub = mt === 'profit' ? `<div style="display:flex;gap:5px;margin-bottom:6px">${chip('data-rk-w', '0', !ui.worst, 'ベスト')}${chip('data-rk-w', '1', !!ui.worst, 'ワースト')}</div>`
       : mt === 'more' ? MORE_G.map(([g, list]) => `<div style="font-size:10px;color:#fcd34d;font-weight:900;margin:2px 0 3px">${g}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px">${list.map(([id, l]) => chip('data-rk-more', id, metric === id, l)).join('')}</div>`).join('') : '';
     const TT = { profit: ui.worst ? '収支ワースト（等価換算）' : '総収支（等価換算）', rush: 'RUSH1回の総獲得出玉', wed: '💍 ウェディング獲得回数', hama: 'ハマり（初当たりまでの通常回転）', hist: '🕒 みんなのRUSH（今日・昨日／新しい順）・🟢は10分以内',  pk: '瞬間最高（その期間のピーク収支）', tr: '瞬間最低（その期間のボトム収支）', tt: '称号を多く集めた人', cw: '日間収支1位の回数（月間王者の回数も表示）', hall: '歴代王者', spins: '回した回転数', rushes: 'RUSHに入った回数', mc: 'RUSH1回の最大連チャン', n6000: '6000を取った回数', hp: `初当たり確率（${HP_MIN.toLocaleString()}回転以上）`, lk: '引き（期待値からの上振れ）' };
@@ -1245,11 +1248,11 @@ const Records = (() => {
   const yenCls = (n) => n > 0 ? 'color:#34d399' : n < 0 ? 'color:#fb7185' : 'color:#fff';
   const tile = (l, v, st) => `<div style="border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${l}</div><div style="font-size:13px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;${st || 'color:#fff'}">${v}</div></div>`;
   const hitProb = (b) => b.hits > 0 ? `1/${(b.spins / b.hits).toFixed(1)}` : '-';
-  const TRLAB = { byday: '昨日', bday: '今日', bmonth: '今月', ball: '通算' };
+  const TRLAB = { byday: '昨日', bday: '今日', bmonth: '今月', bpmonth: '先月', ball: '通算' };
   const axF = (v) => Math.abs(v) >= 10000 ? (Math.round(v / 1000) / 10) + '万' : String(v);
   // 収支推移グラフ。縦軸は値に合わせて自動(キリのいい目盛り3〜4本)、点は最大48個
   // ★v17.03 他の人の今月：累計の線＋遊んだ日ごとの棒（今月の推移は1日ごとの累計なので、差がその日の収支）
-  function monthBars(e) {
+  function monthBars(e, kind) {
     const cum = String(e.trend || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-31);
     if (cum.length < 1) return null;
     const items = cum.map((c, i) => ({ cum: c, day: c - (i ? cum[i - 1] : 0) }));
@@ -1267,12 +1270,12 @@ const Records = (() => {
       return `<rect data-b="${i}" x="${(X(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${c}" opacity=".55"/><rect data-i="${i}" data-t="${t}" data-c="${c}" onclick="${pick}" x="${(X(i) - slot / 2).toFixed(1)}" y="${PT}" width="${slot.toFixed(1)}" height="${H - PT - PB}" fill="transparent" style="cursor:pointer"/>`; }).join('');
     const line = n > 1 ? `<polyline points="${items.map((x, i) => `${X(i).toFixed(1)},${Y(x.cum).toFixed(1)}`).join(' ')}" fill="none" stroke="#fde68a" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>` : '';
     const last = items[n - 1].cum, k2 = jstKeys(num(e.ts) || Date.now());
-    return `<div class="rk-mbar" style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>今月の収支推移</span><span style="${yenCls(last)};font-weight:900">${yen(last)}</span></div>
+    return `<div class="rk-mbar" style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>${kind === 'bpmonth' ? '先月' : '今月'}の収支推移</span><span style="${yenCls(last)};font-weight:900">${yen(last)}</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${bars}${line}<circle cx="${X(n - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="#fde68a" pointer-events="none"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">月初</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${+k2.d.slice(6)}日</text></svg>
       <div class="rec-note" style="margin-top:2px;display:flex;gap:10px;flex-wrap:wrap"><span><span style="color:#fde68a">━</span> 累計</span><span><span style="color:#34d399">▮</span><span style="color:#fb7185">▮</span> 遊んだ日ごと</span><span class="rk-msel" style="font-weight:900">棒を押すとその日の金額</span></div></div>`;
   }
   function sparkline(e, kind) {
-    if (kind === 'bmonth') { const mb = monthBars(e); if (mb) return mb; }
+    if (kind === 'bmonth' || kind === 'bpmonth') { const mb = monthBars(e, kind); if (mb) return mb; }
     const a = [0].concat(String(e.trend || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-48));
     const ttl = `${TRLAB[kind] || ''}の収支推移`;
     if (a.length < 3) return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${ttl}</div><div class="rec-note" style="margin:6px 0">データが貯まるとグラフが出ます（${kind === 'bday' || kind === 'byday' ? '更新後のプレイから' : '2日以上遊ぶと'}表示）</div></div>`;
@@ -1288,7 +1291,7 @@ const Records = (() => {
     }
     const last = a[a.length - 1], col = last >= 0 ? '#34d399' : '#fb7185', pts = a.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     const k2 = jstKeys(num(e.ts) || Date.now());
-    const isD = kind === 'bday' || kind === 'byday', l0 = isD ? '0時〜' : kind === 'bmonth' ? '月初' : '開始', l1 = isD ? `${num(e.spins).toLocaleString()}回転` : kind === 'bmonth' ? `${+k2.d.slice(6)}日` : '現在';
+    const isD = kind === 'bday' || kind === 'byday', l0 = isD ? '0時〜' : kind === 'bmonth' || kind === 'bpmonth' ? '月初' : '開始', l1 = isD ? `${num(e.spins).toLocaleString()}回転` : kind === 'bmonth' ? `${+k2.d.slice(6)}日` : '現在';
     return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8;display:flex;justify-content:space-between"><span>${ttl}</span><span style="color:${col};font-weight:900">${yen(last)}</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(a.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${col}"/><text x="${PL}" y="${H - 4}" font-size="9" fill="#94a3b8">${l0}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${l1}</text></svg></div>`;
   }
@@ -1350,14 +1353,14 @@ const Records = (() => {
       ${sparkline(e, perKind(per || 'd'))}</div>`;
   }
   // ★v13 マイデータ：今日／昨日／今月／通算で、数字とグラフがまとめて切り替わる
-  const MYP_LAB = { d: '今日', y: '昨日', m: '今月', a: '通算' };
+  const MYP_LAB = { d: '今日', y: '昨日', m: '今月', pm: '先月', a: '通算' };
   function myBucket(per) {
     const L = data.life, k = jstKeys(), yd = jstKeys(nowT() - 864e5).d;
-    return per === 'y' ? L.days[yd] : per === 'd' ? L.days[k.d] : per === 'm' ? L.months[k.m] : L.all;
+    return per === 'y' ? L.days[yd] : per === 'd' ? L.days[k.d] : per === 'm' ? L.months[k.m] : per === 'pm' ? L.months[pmKeys().m] : L.all;
   }
   function myAvgChain(per) {
     const k = jstKeys(), yd = jstKeys(nowT() - 864e5).d;
-    const list = data.recent.filter(e => { if (per === 'a') return true; const kk = jstKeys(e.ts); return per === 'd' ? kk.d === k.d : per === 'y' ? kk.d === yd : kk.m === k.m; });
+    const list = data.recent.filter(e => { if (per === 'a') return true; const kk = jstKeys(e.ts); return per === 'd' ? kk.d === k.d : per === 'y' ? kk.d === yd : per === 'pm' ? kk.m === pmKeys().m : kk.m === k.m; });
     return list.length ? (list.reduce((a, e) => a + e.chains, 0) / list.length).toFixed(1) : '';
   }
   // 今日・昨日：その日の差玉グラフ（約100回転ごとの点。リセットしても途切れない）
@@ -1384,7 +1387,8 @@ const Records = (() => {
   function cumBarGraph(per) {
     const L = data.life, k = jstKeys();
     let items;
-    if (per === 'm') { let t = 0; items = Object.keys(L.days).filter(x => x.slice(0, 6) === k.m).sort().map(x => ({ d: x, day: L.days[x].profit, cum: (t += L.days[x].profit) })); }
+    if (per === 'pm') { let t = 0; const pm = pmKeys().m; items = Object.keys(L.days).filter(x => x.slice(0, 6) === pm).sort().map(x => ({ d: x, day: L.days[x].profit, cum: (t += L.days[x].profit) })); }
+    else if (per === 'm') { let t = 0; items = Object.keys(L.days).filter(x => x.slice(0, 6) === k.m).sort().map(x => ({ d: x, day: L.days[x].profit, cum: (t += L.days[x].profit) })); }
     else { ensureCurve(); items = L.curve.map(p => ({ d: p[0], day: L.days[p[0]] ? L.days[p[0]].profit : null, cum: p[1] })); }
     const ttl = `${MYP_LAB[per]}の収支推移`;
     if (items.length < 1) return `<div style="grid-column:1/3;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid rgba(120,53,15,.6);padding:8px 9px"><div style="font-size:10px;color:#94a3b8">${ttl}</div><div class="rec-note" style="margin:6px 0">データが貯まるとグラフが出ます</div></div>`;
@@ -1409,7 +1413,7 @@ const Records = (() => {
   function lifeSection() {
     const L = data.life, per = ui.myp || 'd', b = myBucket(per);
     const since = L.since ? fmtDate(L.since).slice(0, 10) : '-';
-    const chips = ['d', 'y', 'm', 'a'].map(id => `<button class="rec-pt${per === id ? ' on' : ''}" data-life-per="${id}" style="padding:7px 0">${MYP_LAB[id]}</button>`).join('');
+    const chips = ['d', 'y', 'm', 'pm', 'a'].map(id => `<button class="rec-pt${per === id ? ' on' : ''}" data-life-per="${id}" style="padding:7px 0">${MYP_LAB[id]}</button>`).join('');
     let body;
     if (!b || b.spins < 1) body = `<div class="rec-empty">${MYP_LAB[per]}の記録はまだありません</div>`;
     else {
@@ -1418,7 +1422,7 @@ const Records = (() => {
       let rank = '';
       if (per !== 'a' && onlineEnabled()) {
         const sp = specOf('profit', per, false), bb = boards[bk(sp)];
-        if (bb && bb.rows) { const i = bb.rows.findIndex(x => x._k === data.pid); rank = i >= 0 ? `${per === 'm' ? '月間' : per === 'y' ? '昨日' : '日間'} ${i + 1}位 / ${bb.rows.length}人` : (bb.rows.length ? `圏外 / ${bb.rows.length}人` : ''); }
+        if (bb && bb.rows) { const i = bb.rows.findIndex(x => x._k === data.pid); rank = i >= 0 ? `${per === 'm' ? '月間' : per === 'pm' ? '先月' : per === 'y' ? '昨日' : '日間'} ${i + 1}位 / ${bb.rows.length}人` : (bb.rows.length ? `圏外 / ${bb.rows.length}人` : ''); }
         if (!bb || Date.now() - bb.t >= 30000) loadBoard(sp).then(() => lifeRender());
       }
       body = `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:4px 2px 8px">
