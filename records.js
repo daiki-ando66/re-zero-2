@@ -77,7 +77,9 @@ const Records = (() => {
   function cleanRush(e) {
     if (!e || typeof e !== 'object') return null;
     const disp = num(e.disp); if (disp <= 0) return null;
-    return { id: str(e.id, 24) || uid(), ts: num(e.ts), disp, net: num(e.net), chains: num(e.chains), n6000: num(e.n6000), wed: num(e.wed), spin: num(e.spin), name: str(e.name, NAME_LEN * 2) };
+    const o = { id: str(e.id, 24) || uid(), ts: num(e.ts), disp, net: num(e.net), chains: num(e.chains), n6000: num(e.n6000), wed: num(e.wed), spin: num(e.spin), name: str(e.name, NAME_LEN * 2) };
+    if (num(e.no) >= 100 && num(e.no) <= 999) o.no = num(e.no);   // ★v17.04 ホールの台番号
+    return o;
   }
   function cleanHama(e) {
     if (!e || typeof e !== 'object') return null;
@@ -234,6 +236,7 @@ const Records = (() => {
   function rushPatchBody(item) {
     const p = item.p, k = jstKeys(p.ts), v = { name: p.name, disp: p.disp, chains: p.chains, n6000: p.n6000 || 0, wed: p.wed || 0, ts: p.ts };
     if (typeof p.pm === 'string' && /^[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*$/.test(p.pm) && p.pm.length <= 200) v.pm = p.pm;   // そのRUSH中に出たプレミア（称号のid）
+    if (!item.noNo && num(p.no) >= 100 && num(p.no) <= 999) v.no = num(p.no);   // ★v17.04 台番号（ルール未反映で拒否されたら、外して送り直す）
     const b = {}; b[`rush/day/${k.d}/${item.id}`] = v; b[`rush/month/${k.m}/${item.id}`] = v;
     if (p.disp >= ALL_MIN_DISP) b[`rush/all/${item.id}`] = v;
     return b;
@@ -252,6 +255,7 @@ const Records = (() => {
               ? await net('/.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rushPatchBody(item)) })
               : await net(`/ranking/${item.kind}.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item.p) });
           } catch (e) { stop = true; break; }                            // 通信不可：次の機会に再送
+          if (!res.ok && res.status >= 400 && res.status < 500 && item.kind === 'rush' && item.p && item.p.no && !item.noNo) { item.noNo = true; save(); continue; }   // ★v17.04 台番号つきで拒否：台番号を外して次の回で送り直す
           if (res.ok || (res.status >= 400 && res.status < 500)) {       // 成功、またはルールで拒否（再送しても無駄）→ 送信待ちから外す
             data.outbox = data.outbox.filter(x => x.id !== item.id); staleBoards();
             save();
@@ -359,7 +363,7 @@ const Records = (() => {
   //   ・端末内には「自己ベスト」用に残す。オンラインへは出玉の大小を問わず全RUSHを送る（今日／今月、1万個以上は歴代にも）
     function commitRush(info) {
     if (blocked() || !info) return null;
-    const e = cleanRush({ id: uid(), ts: Date.now(), disp: info.disp, net: info.net, chains: info.chains, n6000: info.n6000, wed: info.wed, spin: info.spin, name: data.lastName });
+    const e = cleanRush({ id: uid(), ts: Date.now(), disp: info.disp, net: info.net, chains: info.chains, n6000: info.n6000, wed: info.wed, spin: info.spin, name: data.lastName, no: info.no });
     if (!e) return null;
     data.recent.unshift(Object.assign({}, e)); data.recent = data.recent.slice(0, RECENT_MAX);
     data.top.push(e); data.top.sort(byDisp); data.top = data.top.slice(0, TOP_N);
@@ -376,7 +380,7 @@ const Records = (() => {
     const selfRank = rankOf(data.top, e.id);
     save();
     const pm = Array.from(new Set((Array.isArray(info.pm) ? info.pm : []).map(x => String(x).replace(/[^A-Za-z0-9_]/g, '').slice(0, 24)).filter(Boolean))).slice(0, 12).join(',');
-    enqueue('rush', Object.assign({ name: cleanName(data.lastName), disp: e.disp, chains: Math.max(1, e.chains), n6000: e.n6000, wed: e.wed, ts: e.ts }, pm ? { pm } : {}), { id: e.id });
+    enqueue('rush', Object.assign({ name: cleanName(data.lastName), disp: e.disp, chains: Math.max(1, e.chains), n6000: e.n6000, wed: e.wed, ts: e.ts }, pm ? { pm } : {}, e.no ? { no: e.no } : {}), { id: e.id });   // ★v17.05 台番号もランキングに送る（v17.04 は送る所で抜けていた）
     return { selfRank, id: e.id };
   }
   // プレミア演出を見た回数（称号用）。テスト・無限STは数えない

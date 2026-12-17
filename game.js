@@ -119,6 +119,7 @@ const state = {
   sakibareWins: 0,
   totalInvestYen: 0,
   balls: 0,
+  sitBalls: 0,       // ★v17.04 台に座ったときの持ち玉（収支・差玉は「座ってから」の増減で見る）
   unspentFrac: 0,
   spentBalls: 0,
   rushOpen: false,   // RUSH中（記録が確定するまで）。収支への反映はRUSH記録と同時にする
@@ -230,7 +231,7 @@ const LiveSlump = (() => {
   }
 
   function currentDiffBalls() {
-    return Math.round(state.balls - (state.totalInvestYen / 500) * 125);
+    return Math.round(state.balls - state.sitBalls - (state.totalInvestYen / 500) * 125);
   }
 
   function record(force = false) {
@@ -346,9 +347,13 @@ const RateEngine = (() => {
     const t = jst(), key = `${t.y}${t.m}${t.d}`;
     if (key === dayKey) return;
     dayKey = key; special = bonusOf(t);
-    let pid = ''; try { pid = Records._data().pid || ''; } catch (e) {}
-    const r = rng(hash(`${pid}:${key}`)), wide = r() < 0.06;
-    base = clamp(CENTER + gauss(r) * (wide ? 3.6 : 1.5) + special);
+    let hb = null; try { if (window.KA && KA.unit) hb = KA.rateBase(); } catch (e) {}
+    if (hb != null && Number.isFinite(hb)) base = clamp(hb);      // ★v17.04 ホール：台番号×日付で決まる元の値（前日の調子を引き継ぐ）
+    else {
+      let pid = ''; try { pid = Records._data().pid || ''; } catch (e) {}
+      const r = rng(hash(`${pid}:${key}`)), wide = r() < 0.06;
+      base = clamp(CENTER + gauss(r) * (wide ? 3.6 : 1.5) + special);
+    }
     cur = base; acc = 0;
   }
   function onSpent(balls) {
@@ -415,7 +420,8 @@ function updateStatsUI() {
 function lifeSync() {
   // RUSH中の払出は、RUSH記録が確定するまで収支に入れない（「RUSH0回なのにプラス」を防ぎ、収支とRUSH記録を同じタイミングで反映する）
   const held = state.rushOpen ? state.rushNet : 0;
-  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, used: state.spentBalls, bal: Math.round((state.balls - held) * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
+  try { Records.lifeTick({ spins: state.totalNormalSpins, hits: state.firstHits, invest: state.totalInvestYen, used: state.spentBalls, bal: Math.round((state.balls - held - state.sitBalls) * 4) - state.totalInvestYen }, state.phase === 'NORMAL'); } catch (e) {}
+  try { Hall.sync(); } catch (e) {}
 }
 setInterval(() => { try { lifeSync(); } catch (e) {} }, 1000);
 window.addEventListener('pagehide', (ev) => {   // RUSH途中で閉じた／再読み込みした場合も、そこまでの結果をRUSH記録として残す
@@ -435,7 +441,7 @@ function flushStatsUI() {
   UiBatch.text('dashInvest', `${state.totalInvestYen.toLocaleString()}円`);
   UiBatch.text('dashBalls', `${Math.floor(state.balls).toLocaleString()}発`);
 
-  const bal = Math.round(state.balls * exchangeRate) - state.totalInvestYen;
+  const bal = Math.round((state.balls - state.sitBalls) * exchangeRate) - state.totalInvestYen;
   const balTxt = `${bal >= 0 ? '+' : ''}${bal.toLocaleString()}円`;
   const tone = bal > 0 ? 'text-emerald-400' : bal < 0 ? 'text-rose-400' : 'text-white';
   UiBatch.text('dashBalance', balTxt); UiBatch.tone('dashBalance', tone, BAL_TONES);
@@ -1071,7 +1077,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v17.03';
+const APP_VERSION = 'v17.05';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2241,7 +2247,7 @@ const TEST_DATA_KEYS = [
   'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingKaworu', 'preHead', 'preSkip', 'rushAya', 'rushKwDone', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
   'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
-  'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history'
+  'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history', 'sitBalls'
 ];
 
 function showToast(msg, ms = 2300) {
@@ -2439,6 +2445,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v17.05', date: '2026/12', items: ['ホール「KingAndoサウザンド」がオープンしました。ホールで台番号を選んで座ります', '持ち玉はホールで共通です。日付が変わると自動で精算され、前日の収支報告が出ます', '回転率は台ごと・日ごとに変わります。台選びも楽しんでください', '「リセット」は「🏠 ホール」ボタンに変わりました', '台データに「🏠 ホール」タブ（全台の生涯収支・ホールのランキング）を追加'] },
   { v: 'v17.00', date: '2026/12/11', items: ['演出をたくさん追加しました'] },
   { v: 'v16.01', date: '2026/12/10 21:00', items: ['「頂への道」の称号を少し見直しました', '称号を大きく見直し、たくさん追加しました（プラチナ称号も登場）', '称号の画面を「頂への道」と「やりこみ称号」に分けました', '一部の称号が取れない不具合を直しました'] },
   { v: 'v13', date: '2026/12/09 21:00', items: ['台データを4つのタブに整理（直近／マイデータ／ランキング／称号）', 'マイデータで今日・昨日・今月・通算を切り替え', 'ランキングに回転数・連チャンなどを追加', 'ウェディングの演出を強化', '一部のプレミア演出を強化'] },
@@ -2819,6 +2826,7 @@ document.getElementById('btnAutoHit').addEventListener('click', () => {
 // リセットは誤タップ防止の2段階：1回目で「もう一度押すとリセット」に変わり、2.5秒以内にもう一度押したときだけ実行（連打で誤爆しないよう直後の0.4秒は無効）
 (function () {
   const btn = document.getElementById('btnResetPlay'); if (!btn) return;
+  if (window.KA && KA.unit) { KA.mountHome(btn); btn.addEventListener('click', () => { try { stopAuto(); } catch (e) {} }, true); return; }   // ★v17.04 リセットは廃止 →「🏠 ホール」
   const label = btn.textContent, base = btn.className; let armedAt = 0, tm = null;
   const disarm = () => { armedAt = 0; btn.textContent = label; btn.className = base; if (tm) { clearTimeout(tm); tm = null; } };
   btn.addEventListener('click', () => {
@@ -2841,7 +2849,7 @@ function resetPlayData() {
   setVStockBadge(false);
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
+    totalInvestYen: 0, balls: 0, sitBalls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
@@ -3108,7 +3116,8 @@ const DataPanel = (() => {
       b.className = 'data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap '
         + (on ? 'bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow'
               : 'bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60')
-        + ((b.dataset.dtab === 'sim' && !TestMode.active) ? ' hidden' : '');
+        + ((b.dataset.dtab === 'sim' && !TestMode.active) ? ' hidden' : '')
+        + ((b.dataset.dtab === 'hall' && !(window.KA && KA.unit)) ? ' hidden' : '');
       if (b.dataset.dtab === 'titles') {     // ★v13 新しく取った称号があれば NEW の印
         let nw = false; try { nw = tab !== 'titles' && Records.hasNewTitle(); } catch (e) {}
         b.innerHTML = '🎖 称号' + (nw ? '<span style="display:inline-block;margin-left:3px;font-size:8px;line-height:12px;padding:0 4px;border-radius:6px;background:#e11d48;color:#fff;vertical-align:middle">NEW</span>' : '');
@@ -3123,8 +3132,8 @@ const DataPanel = (() => {
     const hitProb = s.firstHits > 0 ? `1/${(s.totalNormalSpins / s.firstHits).toFixed(1)}` : '-';
     const rushRate = s.firstHits > 0 ? `${Math.round((s.rushHits / s.firstHits) * 100)}%` : '-';
     const sb = s.sakibareTotal > 0 ? `${s.sakibareWins}/${s.sakibareTotal} (${Math.round((s.sakibareWins / s.sakibareTotal) * 100)}%)` : '0/0 (-)';
-    const diff = Math.round(s.balls - (s.totalInvestYen / 500) * 125);
-    const bal = Math.round(s.balls * exchangeRate) - s.totalInvestYen;
+    const diff = Math.round(s.balls - s.sitBalls - (s.totalInvestYen / 500) * 125);
+    const bal = Math.round((s.balls - s.sitBalls) * exchangeRate) - s.totalInvestYen;
     set('dtSpins', num(s.totalNormalSpins));
     set('dtHits', `${s.firstHits}回 (${hitProb})`);
     set('dtRush', `${s.rushHits}回 (${rushRate})`);
@@ -3158,6 +3167,7 @@ const DataPanel = (() => {
     else if (t === 'records') { Records.mount(document.getElementById('recordsRoot')); }
     else if (t === 'life') { lifeSync(); Records.mountLife(document.getElementById('lifeRoot')); }
     else if (t === 'titles') { lifeSync(); Records.mountTitles(document.getElementById('titlesRoot')); paintTabs(); }
+    else if (t === 'hall') { lifeSync(); try { if (typeof Hall !== 'undefined') Hall.summary(); KA.mountHallPane(document.getElementById('hallRoot')); } catch (e) {} }
     else if (t === 'sim') { if (lastSimPoints.length === 0) runSim100(); else setTimeout(() => drawSlumpChart(lastSimPoints), 30); }
   }
   function open(t) {
@@ -3973,3 +3983,7 @@ function rareNotes(list, max) {
   (list || []).forEach((n, i) => { const k = String(n || ''); if (!k || seen.has(k)) return; seen.add(k); arr.push({ k, r: noteRank(k), i }); });
   return arr.sort((a, b) => (b.r - a.r) || (b.i - a.i)).slice(0, max).map(x => x.k);
 }
+
+
+// ★v17.05 ホールとのつなぎ（財布・みんなのデータ・まとめ・日付の精算・RUSH記録の台番号・名前）は hall-link.js に移しました。
+//   hall-link.js と records.js はホールのチャットだけが直します（約束ごと v5）。このファイルからは Hall.sync()・Hall.summary() を try の中で呼ぶだけ

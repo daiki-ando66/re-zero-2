@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v17.03">
+  <meta name="app-version" content="v17.05">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -616,7 +616,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.03</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.05</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -967,11 +967,12 @@
         <button data-dtab="life" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">💰 マイデータ</button>
         <button data-dtab="records" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏆 ランキング</button>
         <button data-dtab="titles" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🎖 称号</button>
+        <button data-dtab="hall" class="data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🏠 ホール</button>
         <button data-dtab="sim" class="data-tab hidden flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60">🚀 100回</button>
       </div>
 
       <div id="dataPane-stats" class="data-pane space-y-2">
-        <p class="text-[10px] text-amber-200/70">直近セッション（「リセット」からの実戦データ）</p>
+        <p class="text-[10px] text-amber-200/70">直近セッション（この台に座ってからの実戦データ）</p>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">総回転</div><div id="dtSpins" class="text-sm font-black text-white mt-0.5 num-fixed">0</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">初当たり（実測確率）</div><div id="dtHits" class="text-sm font-black text-amber-200 mt-0.5 num-fixed">0回 (-)</div></div>
@@ -984,7 +985,7 @@
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">差玉</div><div id="dtDiff" class="text-sm font-black text-white mt-0.5 num-fixed">+0発</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">収支（換金）</div><div id="dtBalance" class="text-sm font-black text-white mt-0.5 num-fixed">+0円</div></div>
         </div>
-        <p class="text-[10px] text-slate-500 leading-relaxed">※差玉グラフは遊技画面の一番下にあります。「リセット」で実戦データは初期化されます。</p>
+        <p class="text-[10px] text-slate-500 leading-relaxed">※差玉グラフは遊技画面の一番下にあります。台を移ったり、日付が変わって精算されると、実戦データは0から始まります。</p>
         <details id="histDetails" class="rounded-xl bg-black/40 border border-amber-900/60 p-2">
           <summary class="cursor-pointer text-[11px] font-black text-amber-300 list-none">📜 実戦履歴ログ（タップで開く）</summary>
           <div class="mt-2">
@@ -1007,6 +1008,7 @@
 
       <div id="dataPane-records" class="data-pane hidden space-y-2.5"><div id="recordsRoot" class="space-y-2.5"></div></div>
       <div id="dataPane-titles" class="data-pane hidden space-y-2.5"><div id="titlesRoot" class="space-y-2.5"></div></div>
+      <div id="dataPane-hall" class="data-pane hidden"><div id="hallRoot"></div></div>
 
       <div id="dataPane-sim" class="data-pane hidden space-y-3">
       <section class="rounded-2xl bg-[#1a0a07]/95 border border-amber-700/60 p-3.5 shadow-xl space-y-3.5">
@@ -1365,11 +1367,14 @@
     };
   })();
   </script>
+  <script src="/common/kingando.js?v=2"></script>
+  <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
   <script src="effects.js?v=133"></script>
   <script src="newfx.js?v=8"></script>
-  <script src="records.js?v=120"></script>
-  <script src="game.js?v=143"></script>
+  <script src="records.js?v=122"></script>
+  <script src="game.js?v=145"></script>
+  <script src="hall-link.js?v=1"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
