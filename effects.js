@@ -1128,13 +1128,13 @@ const FxCanvas = (() => {
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // ★v17.08 軽量化（2→1.5。粒はぼかした光なので見た目は同じ）
     w = Math.max(100, rect.width); h = Math.max(100, rect.height);
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function clearAll() { particles.length = 0; rings.length = 0; bolts.length = 0; cracks.length = 0; glassBreakState = null; ctx.clearRect(0, 0, w, h); }
-  function pushParticle(p) { if (particles.length < 180) particles.push(p); }
+  function pushParticle(p) { if (particles.length < 180) particles.push(p); wakeNow(); }
   function spawnRing(color = '#ef4444', maxR = 280, lw = 8) { rings.push({ x: w / 2, y: h / 2, r: 12, maxR, color, lw, alpha: 1 }); }
   function spawnLightning(color = '#fde047', count = 5) {
     for (let n = 0; n < count; n++) {
@@ -1202,16 +1202,19 @@ const FxCanvas = (() => {
     }
   }
 
-  let lastT = 0, sleeping = false;
+  let lastT = 0, sleeping = false, empty = false;
   const wake = () => { if (sleeping) { sleeping = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } };
+  // ★v17.08 軽量化：描くものが何もない時（漂う粒もなし）は止めて、何か出た時に起こす
+  function wakeNow() { if (empty) { empty = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } }
   function tick(ts) {
     if (document.hidden) { rafId = null; return; }
     if (fxCovered()) { rafId = null; sleeping = true; setTimeout(wake, 300); return; }          // 隠れている間は描かない
     if ((window.__timeStopUntil || 0) > performance.now()) { rafId = requestAnimationFrame(tick); return; }
     // 待機中（漂う火の粉・羽根だけ）は30コマ／秒で描いて、動きは2倍で補う（見た目は同じ）
     const idle = FxLite.on && !rings.length && !bolts.length && !cracks.length && !glassBreakState && !particles.some(p => !p.amb);
-    if (idle && ts && ts - lastT < 30) { rafId = requestAnimationFrame(tick); return; }
-    const K = idle ? 2 : 1; lastT = ts || 0;
+    if (idle && ts && ts - lastT < 45) { rafId = requestAnimationFrame(tick); return; }   // ★v17.08 待機中は約22コマ／秒（動きは時間で補正）
+    const K = idle ? (lastT && ts ? Math.min(4, (ts - lastT) / 16.7) : 2) : 1; lastT = ts || 0;
+    if (ambientMode === 'none' && !particles.length && !rings.length && !bolts.length && !cracks.length && !glassBreakState) { ctx.clearRect(0, 0, w, h); rafId = null; empty = true; return; }
     ctx.clearRect(0, 0, w, h);
 
     if (ambientMode === 'ember' && particles.length < 22 && Math.random() < 0.34 * K) {
@@ -1279,7 +1282,8 @@ const FxCanvas = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick); });
   window.addEventListener('resize', resize); setTimeout(resize, 40); rafId = requestAnimationFrame(tick);
-  return { resize, clearAll, setAmbient: m => { ambientMode = m; }, spawnRing, spawnLightning, spawnPurpleHands, spawnRedCracks, clearCracks, triggerGlassShatter, burstGold, burstRainbow, burstFlames, spawnFeathers };
+  const W = (f) => (...a) => { const r = f(...a); wakeNow(); return r; };   // ★v17.08 何か出したら描画を起こす
+  return { resize, clearAll, setAmbient: m => { ambientMode = m; wakeNow(); }, spawnRing: W(spawnRing), spawnLightning: W(spawnLightning), spawnPurpleHands: W(spawnPurpleHands), spawnRedCracks: W(spawnRedCracks), clearCracks, triggerGlassShatter: W(triggerGlassShatter), burstGold, burstRainbow, burstFlames, spawnFeathers };
 })();
 
 // -------------------------------------------------------------------------
@@ -5254,3 +5258,20 @@ async function playLonginusIntro(token) {
     return release;
   } catch (e) { release(); throw e; }
 }
+
+// -------------------------------------------------------------------------
+// ★v17.08 軽量化：画面の外（液晶の枠の外に待機している演出など）にある、ずっと動く飾りのアニメを止めておく
+//   画面に入ったら自動で動き出す（見た目は変わらない）
+// -------------------------------------------------------------------------
+(() => {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach(e => { e.target.style.animationPlayState = e.isIntersecting ? '' : 'paused'; }), { rootMargin: '40px' });
+  const scan = () => {
+    document.querySelectorAll('body *').forEach(el => {
+      if (el.dataset.ioAnim) return;
+      const s = getComputedStyle(el);
+      if (s.animationName !== 'none' && s.animationIterationCount.split(',').some(x => x.trim() === 'infinite')) { el.dataset.ioAnim = '1'; io.observe(el); }
+    });
+  };
+  if (document.readyState === 'complete') setTimeout(scan, 500); else window.addEventListener('load', () => setTimeout(scan, 500));
+})();
