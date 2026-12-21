@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v17.10">
+  <meta name="app-version" content="v17.11">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -592,6 +592,8 @@
   </style>
   <!-- ★v17.08 軽量化：Tailwind は組み立て済みのファイル（tw.css）。以前はネットから読んでその場で組み立てていた（重い）。クラスを増やしたら作り直す（tailwindcss v3 の CLI） -->
   <link rel="stylesheet" href="tw.css?v=1">
+<style>/* 長押しで文字・画像が選択されたりメニューが出たりしないように */ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text} img{-webkit-user-drag:none}</style>
+<script>document.addEventListener('contextmenu', function (e) { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });</script>
 </head>
 <body class="min-h-screen bg-gold-wagara text-slate-100 pb-8 relative">
   <!-- 違和感演出「画面モザイク」用SVGフィルタ -->
@@ -617,7 +619,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.10</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.11</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -1377,7 +1379,7 @@
   <script src="effects.js?v=136"></script>
   <script src="newfx.js?v=8"></script>
   <script src="records.js?v=123"></script>
-  <script src="game.js?v=150"></script>
+  <script src="game.js?v=151"></script>
   <script src="hall-link.js?v=2"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
