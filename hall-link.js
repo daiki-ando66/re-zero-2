@@ -1,4 +1,4 @@
-// hall-link.js（v17.05）：KingAndoサウザンド（ホール）とのつなぎ。共通部品 /common/kingando.js（ka1.1）
+// hall-link.js（v17.10：RUSHの連チャン数・6000回数も共通部品に渡す＝みんなの履歴用）：KingAndoサウザンド（ホール）とのつなぎ。共通部品 /common/kingando.js（ka1.1）
 //   ★このファイルはホールのチャットだけが直します（約束ごと v5）。台のチャットは触らない
 //   ・game.js のあとに読む。game.js の state・Records・TestMode などをそのまま使う
 //   ・v17.04 では game.js の一番下にあったものを、そのまま移した
@@ -46,7 +46,7 @@ const Hall = (() => {
     Records.commitRush = function (info) {
       if (info && typeof info === 'object') info.no = KA.unit;
       const r = cr.apply(Records, arguments);
-      if (r && !test() && info) KA.track('rush', info.disp);
+      if (r && !test() && info) KA.track('rush', info.disp, { chains: info.chains, ud: info.n6000 });   // v17.10：みんなの履歴にも（KA側で送る）
       return r;
     };
     // 名前：ホールと同じにする
