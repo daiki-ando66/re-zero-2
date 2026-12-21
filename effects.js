@@ -5096,7 +5096,7 @@ const DiaNum = (() => {
   function html(n, h = 'min(14vw,72px)', unit = '', plain = false) {
     if (!ready) return null;
     const s = plain ? String(n) : Number(n).toLocaleString();
-    return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s].map(c => c === ',' ? '<i class="dia-comma"></i>' : `<img src="dg_${c}.webp" alt="${c}" draggable="false">`).join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
+    return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s.replace(/,/g, '')].map(c => `<img src="dg_${c}.webp" alt="${c}" draggable="false">`)   /* ★v17.09 画像の数字にコンマは入れない（リコリコと同じ） */.join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
   }
   return { preload, html, get ready() { return ready; } };
 })();
