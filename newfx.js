@@ -162,6 +162,18 @@ const NewFx = (() => {
   #fsNfBg { position:absolute; inset:0; z-index:0; pointer-events:none; }
   #fsNfBg img { width:100%; height:100%; object-fit:cover; filter:brightness(.7); }
   #fsNfBg::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.1), rgba(0,0,0,.6)); }
+  /* ★v18.01 飾りだけの動きを省く（従来版の表示 fx-classic では残す）
+     鬼がかりの炎（手前の1枚）と歩くレムは残す：「背景静止」の違和感が分からなくなるため */
+  html:not(.fx-classic) .nf-fire.f1 { display:none; }
+  html:not(.fx-classic) .nf-fire.f2 { animation:nfScroll 26s linear infinite reverse; }
+  html:not(.fx-classic) .nf-kanji { animation:none; opacity:.87; }
+  html:not(.fx-classic) .nf-walk img { animation:none; }
+  html:not(.fx-classic) #nfBrain img { animation:none; transform:scale(1.03); }
+  html:not(.fx-classic) #nfBrain .nf-aura { animation:none; opacity:.8; }
+  html:not(.fx-classic) #nfRem .nf-rk { animation:none; }
+  html:not(.fx-classic) .sunburst-rays { animation:none; }
+  html:not(.fx-classic) #yakumonoRail::before { animation:none; opacity:.7; }
+  html:not(.fx-classic) #lcdFrame.fx-gold::before { animation:none; opacity:.75; will-change:auto; }
   `;
   function injectCss() { if ($('nfCss')) return; const s = document.createElement('style'); s.id = 'nfCss'; s.textContent = css; document.head.appendChild(s); }
 

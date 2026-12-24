@@ -608,7 +608,8 @@ const StageBg = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   // ★軽量版：毎フレーム同じ「背景のグラデーション・大きな文字・魔法陣のにじみ」は1回だけ作って貼る（見た目は同じ）
-  const cache = {}; let cW = 0, cH = 0, baseKey = null;
+  const cache = {}; let cW = 0, cH = 0, baseKey = null, remDrawn = '';
+  const remStageOn = () => { const r = document.getElementById('remRushStage'); return !!(r && r.classList.contains('nf-on') && !r.classList.contains('hidden')); };
   // 動かない背景（グラデーション＋大きな「鬼」）は、キャンバスの「背景画像」として1回だけ貼る → 毎フレームは動く部分だけ描く
   const fk = () => { try { return document.fonts && document.fonts.check('900 40px "Shippori Mincho"') ? 'f' : 'n'; } catch (e) { return 'n'; } };   // 書体の読み込みが終わったら作り直す
   function setBase(key, draw) {
@@ -675,10 +676,13 @@ const StageBg = (() => {
   function tick(ts) {
     if (document.hidden) { rafId = null; return; }
     if (lcdCovered() || stageHidden()) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 120); return; }   // 覆われている間は描かない
+    // ★v18.01 レム告知の背景は1枚描いたら止める（後ろで流れる光の筋・かけらの動きは飾りなので省く）
+    const remKey = (FxLite.on && remStageOn()) ? `${cv.width}x${cv.height}${fk()}` : '';
+    if (remKey && remKey === remDrawn) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 120); return; }
     const fi = FxLite.on ? 48 : 30;   // 軽量版は約20コマ／秒（背景はゆっくり動くだけなので見た目はほぼ同じ。動きの量は時間で補正）
     if (ts && ts - lastT < fi) { rafId = requestAnimationFrame(tick); return; }
     const K = FxLite.on ? 3 : 2;
-    lastT = ts || 0;
+    lastT = ts || 0; remDrawn = remKey;
     const pulse = (typeof BgmEngine !== 'undefined') ? BgmEngine.consumePulse() : 0;
     const isCut = (typeof BgmEngine !== 'undefined') ? BgmEngine.isCut() : false;
     const ph = (typeof state !== 'undefined') ? state.phase : 'NORMAL';
@@ -871,7 +875,7 @@ const GlowSprite = (() => {
 const FxCanvas = (() => {
   const canvas = document.getElementById('fxCanvas');
   const ctx = canvas.getContext('2d');
-  let w = 360, h = 360, ambientMode = 'ember', rafId = null;
+  let w = 360, h = 360, ambientMode = 'none', rafId = null;
   const particles = [], rings = [], bolts = [], cracks = [];
   let glassBreakState = null;
 
@@ -1036,7 +1040,7 @@ const FxCanvas = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick); });
   window.addEventListener('resize', resize); setTimeout(resize, 40); rafId = requestAnimationFrame(tick);
   const W = (f) => (...a) => { const r = f(...a); wakeNow(); return r; };   // ★v17.08 何か出したら描画を起こす
-  return { resize, clearAll, setAmbient: m => { ambientMode = m; wakeNow(); }, spawnRing: W(spawnRing), spawnLightning: W(spawnLightning), spawnPurpleHands: W(spawnPurpleHands), spawnRedCracks: W(spawnRedCracks), clearCracks, triggerGlassShatter: W(triggerGlassShatter), burstGold, burstRainbow, burstFlames, spawnFeathers };
+  return { resize, clearAll, setAmbient: m => { ambientMode = (m === 'ember' && FxLite.on) ? 'none' : m; wakeNow(); }     /* ★v18.01 通常時にただよう火の粉はなくした */, spawnRing: W(spawnRing), spawnLightning: W(spawnLightning), spawnPurpleHands: W(spawnPurpleHands), spawnRedCracks: W(spawnRedCracks), clearCracks, triggerGlassShatter: W(triggerGlassShatter), burstGold, burstRainbow, burstFlames, spawnFeathers };
 })();
 
 // -------------------------------------------------------------------------
