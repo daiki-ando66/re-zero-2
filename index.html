@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v17.11">
+  <meta name="app-version" content="v18.00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,8 +13,10 @@
   <meta property="og:title" content="リゼロ鬼がかり2 シミュレーター">
   <meta property="og:description" content="鬼がかりRUSH・6000・ウェディング・プレミア演出を、ブラウザで遊べるシミュレーター。みんなのランキングつき。">
   <meta property="og:type" content="website">
+  <!-- ★v18.00 書体の一覧は画面を出すのを待たせずに読む -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@600;800&display=swap" media="print" onload="this.media='all'">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@600;800&display=swap');
 
     * { box-sizing: border-box; }
     /* iPhone Safari：長押しで文字・画像が選択／メニュー表示されるのを防ぐ（入力欄だけは入力可能に戻す） */
@@ -61,7 +63,7 @@
 
     @keyframes sunburstSpin { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
     .sunburst-rays {
-      position: fixed; top: 50%; left: 50%; width: 220vmax; height: 220vmax; pointer-events: none;
+      position: fixed; top: 50%; left: 50%; width: 142vmax; height: 142vmax; pointer-events: none;
       background: repeating-conic-gradient(from 0deg, rgba(254, 249, 195, 0.28) 0deg 10deg, rgba(251, 191, 36, 0.20) 10deg 20deg, rgba(125, 211, 252, 0.22) 20deg 30deg, rgba(244, 114, 182, 0.18) 30deg 40deg, rgba(192, 132, 252, 0.18) 40deg 50deg, transparent 50deg 60deg);
       animation: sunburstSpin 14s linear infinite;
     }
@@ -114,10 +116,8 @@
     #cabinetShell.cabinet-rem-glow #lcdBox::after { opacity: 0.45; box-shadow: inset 0 0 22px 3px rgba(56, 189, 248, 0.9); }
     #cabinetShell.cabinet-gold-glow #lcdBox::after { opacity: 0.4; box-shadow: inset 0 0 20px 3px rgba(250, 204, 21, 0.85); }
     #cabinetShell.cabinet-rainbow-glow #lcdBox::before {
-      padding: 3px; border-radius: 4px; opacity: 0.85;
-      background: conic-gradient(#fef08a, #f472b6, #c084fc, #7dd3fc, #6ee7b7, #fef08a);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor; mask-composite: exclude;
+      border: 3px solid transparent; opacity: 0.85;      /* ★v18.00 くり抜き（mask）をやめて、枠の絵として1回だけ描く */
+      border-image: conic-gradient(#fef08a, #f472b6, #c084fc, #7dd3fc, #6ee7b7, #fef08a) 1;
       animation: ringPulse 0.9s ease-in-out infinite alternate;
     }
     @keyframes ringPulse { from { opacity: 0.45; } to { opacity: 0.9; } }
@@ -245,7 +245,7 @@
       position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 42;
       width: min(100%, 680px); border-radius: 16px 16px 0 0;
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-      backdrop-filter: blur(6px);
+      background: #1a0a07;      /* ★v18.00 後ろをぼかすのをやめて、ふつうの色に（毎コマのぼかし計算をなくす） */
     }
 
     @keyframes remSlowGlow { 0% { opacity: 0.25; } 65% { opacity: 0.85; } 100% { opacity: 1; } }
@@ -260,17 +260,17 @@
        ロゴ演出＆プレミア外枠
        ===================================================================== */
     @keyframes logoSlamIn {
-      0%   { opacity: 0; transform: scale(1.85) translateY(-10px); filter: brightness(2.4); }
-      52%  { opacity: 1; transform: scale(0.95) translateY(2px); filter: brightness(1.25); }
-      100% { opacity: 1; transform: scale(1.00) translateY(0); filter: brightness(1.06); }
+      0%   { opacity: 0; transform: scale(1.85) translateY(-10px); }
+      52%  { opacity: 1; transform: scale(0.95) translateY(2px); }
+      100% { opacity: 1; transform: scale(1.00) translateY(0); }
     }
-    @keyframes logoAlivePulse {
-      0%, 100% { transform: scale(1.00); filter: drop-shadow(0 0 14px rgba(253,224,71,0.85)) drop-shadow(0 6px 14px rgba(0,0,0,0.92)); }
-      50%      { transform: scale(1.04); filter: drop-shadow(0 0 28px rgba(254,249,195,0.98)) drop-shadow(0 0 46px rgba(244,114,182,0.75)) drop-shadow(0 6px 16px rgba(0,0,0,0.95)); }
-    }
+    @keyframes logoAlivePulse { 0%, 100% { transform: scale(1.00); } 50% { transform: scale(1.04); } }
+    @keyframes logoHaloPulse { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
     .logo-alive-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: visible; padding: 2px; }
-    .logo-alive-halo { position: absolute; top: 50%; left: 50%; width: 155%; height: 155%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(254,249,195,0.48) 0%, rgba(250,204,21,0.22) 38%, rgba(244,114,182,0.10) 60%, transparent 74%); pointer-events: none; z-index: 0; }
-    .logo-alive-img { position: relative; z-index: 2; object-fit: contain; animation: logoSlamIn 0.30s cubic-bezier(0.16, 1, 0.3, 1) forwards, logoAlivePulse 1.6s ease-in-out 0.30s infinite; will-change: transform, filter; }
+    .logo-alive-halo { position: absolute; top: 50%; left: 50%; width: 155%; height: 155%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(254,249,195,0.48) 0%, rgba(250,204,21,0.22) 38%, rgba(244,114,182,0.10) 60%, transparent 74%); pointer-events: none; z-index: 0; animation: logoHaloPulse 1.6s ease-in-out infinite; }
+    /* ★v18.00 ロゴの影は1回だけ描いて、動かすのは外側の箱だけ（影の計算を毎コマしない） */
+    .logo-alive-wrap:not(.wed-gensitu-in) { animation: logoAlivePulse 1.6s ease-in-out 0.30s infinite; }
+    .logo-alive-img { position: relative; z-index: 2; object-fit: contain; filter: drop-shadow(0 0 20px rgba(254,240,138,0.92)) drop-shadow(0 6px 15px rgba(0,0,0,0.93)); animation: logoSlamIn 0.30s cubic-bezier(0.16, 1, 0.3, 1); }
     .bonus-logo-img { max-height: 112px; max-width: 84%; }
     .fs-logo-img    { max-height: 168px; max-width: 88%; }
     @media (min-width: 640px) {
@@ -315,6 +315,7 @@
     @keyframes peteMadQuiver { 0%, 100% { transform: translate(0, 0) scale(1.06); } 25% { transform: translate(-3px, 2px) scale(1.08); } 50% { transform: translate(3px, -2px) scale(1.07); } 75% { transform: translate(-2px, -2px) scale(1.09); } }
     .brain-pete-img { width: 80%; height: 80%; max-width: 340px; object-fit: contain; filter: contrast(1.08) saturate(1.16) drop-shadow(0 0 22px rgba(168, 85, 247, 0.72)); will-change: transform, filter; }
     .brain-pete-img.pete-cover-img { width: 108%; height: 108%; max-width: none; object-fit: cover; }
+    .brain-pete-img.pete-baked { flex: none; width: calc(80% * 1.4475); height: calc(80% * 1.5429); max-width: calc(340px * 1.4475); translate: 0 -17.594%; filter: none; will-change: transform; }
     .brain-pete-img.pete-breath { animation: peteIdleBreath 2.6s ease-in-out infinite; }
     .brain-pete-img.pete-punch  { animation: petePunchIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards, peteMadQuiver 0.11s linear 0.24s infinite; }
 
@@ -384,14 +385,20 @@
 
     @keyframes btnVibeWeak { 0%, 100% { transform: translate(0, 0) scale(1.02); } 25% { transform: translate(-2.5px, 1.5px) scale(1.03); } 50% { transform: translate(2.5px, -1.5px) scale(1.02); } 75% { transform: translate(-2px, -1.5px) scale(1.03); } }
     @keyframes btnVibeMid  { 0%, 100% { transform: translate(0, 0) scale(1.07) rotate(0deg); } 20% { transform: translate(-6px, 3px) scale(1.09) rotate(-1.6deg); } 40% { transform: translate(6px, -4px) scale(1.06) rotate(1.6deg); } 60% { transform: translate(-5px, -3px) scale(1.10) rotate(-1.4deg); } 80% { transform: translate(5px, 3px) scale(1.07) rotate(1.4deg); } }
-    @keyframes btnVibeMax  { 0%, 100% { transform: translate(0, 0) scale(1.14) rotate(0deg); filter: brightness(1.38) saturate(1.6) drop-shadow(0 0 24px rgba(253,224,71,1)) drop-shadow(0 0 52px rgba(244,114,182,0.95)); } 20% { transform: translate(-9px, -5px) scale(1.18) rotate(-3deg); } 45% { transform: translate(9px, 5px) scale(1.12) rotate(3deg); } 70% { transform: translate(-8px, 5px) scale(1.19) rotate(-2.5deg); } }
+    @keyframes btnVibeMax  { 0%, 100% { transform: translate(0, 0) scale(1.14) rotate(0deg); } 20% { transform: translate(-9px, -5px) scale(1.18) rotate(-3deg); } 45% { transform: translate(9px, 5px) scale(1.12) rotate(3deg); } 70% { transform: translate(-8px, 5px) scale(1.19) rotate(-2.5deg); } }
     @keyframes botanDropSlam { 0% { transform: translateY(-30px) scale(1.16); } 38% { transform: translateY(8px) scale(0.93); } 68% { transform: translateY(2px) scale(1.04); } 100% { transform: translateY(4px) scale(1.02); } }
     @keyframes btnRingPulse { 0% { transform: scale(0.75); opacity: 0.95; } 100% { transform: scale(1.55); opacity: 0; } }
     @keyframes botanRiseIn { 0% { transform: translateY(45px) scale(0.75); opacity: 0; } 65% { transform: translateY(-3px) scale(1.04); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 
-    .btn-vibe-weak { animation: btnVibeWeak 0.08s linear infinite !important; filter: brightness(1.14) drop-shadow(0 0 18px rgba(217,70,239,0.92)) !important; }
-    .btn-vibe-mid  { animation: btnVibeMid 0.07s linear infinite !important; filter: brightness(1.28) saturate(1.45) drop-shadow(0 0 24px rgba(244,63,94,0.98)) drop-shadow(0 0 46px rgba(250,204,21,0.88)) !important; }
+    .btn-vibe-weak { animation: btnVibeWeak 0.08s linear infinite !important; filter: brightness(1.14) !important; }
+    .btn-vibe-mid  { animation: btnVibeMid 0.07s linear infinite !important; filter: brightness(1.28) saturate(1.45) !important; }
     .btn-vibe-max  { animation: btnVibeMax 0.065s linear infinite !important; }
+    .btn-vibe-max, .btn-drop-ochi { filter: brightness(1.3) saturate(1.45) !important; }
+    /* ★v18.00 震えるボタンの光：ぼかした影を毎コマ計算せず、ボタンの後ろに光の絵を1枚置く */
+    .botan-stage-wrap:has(> .btn-vibe-weak, > .btn-vibe-mid, > .btn-vibe-max, > .btn-drop-ochi)::before { content: ""; position: absolute; left: 50%; top: 50%; width: 210%; height: 230%; transform: translate(-50%, -50%); pointer-events: none; background: radial-gradient(closest-side, var(--bg1) 0%, var(--bg1) 34%, var(--bg2) 58%, transparent 100%); }
+    .botan-stage-wrap:has(> .btn-vibe-weak)::before { --bg1: rgba(217,70,239,0.75); --bg2: rgba(217,70,239,0.22); width: 165%; height: 180%; }
+    .botan-stage-wrap:has(> .btn-vibe-mid)::before { --bg1: rgba(244,63,94,0.85); --bg2: rgba(250,204,21,0.32); }
+    .botan-stage-wrap:has(> .btn-vibe-max, > .btn-drop-ochi)::before { --bg1: rgba(253,224,71,0.9); --bg2: rgba(244,114,182,0.42); }
     .btn-drop-ochi { animation: botanDropSlam 0.17s cubic-bezier(0.22, 1, 0.36, 1) forwards, btnVibeMax 0.065s linear 0.17s infinite !important; }
     .btn-ring-active  { border: 3px solid #f0abfc; box-shadow: 0 0 24px #e879f9, inset 0 0 18px #f43f5e; animation: btnRingPulse 0.42s ease-out infinite !important; }
     .btn-ring-rainbow { border: 4px solid #fef08a; box-shadow: 0 0 34px #fef08a, 0 0 58px #f472b6, inset 0 0 24px #7dd3fc; animation: btnRingPulse 0.28s ease-out infinite !important; }
@@ -409,11 +416,11 @@
     .split-panel-bottom { position: absolute; inset: 0; z-index: 54; pointer-events: none; background: linear-gradient(0deg, #160512 0%, #050208 82%, #ef4444 100%); clip-path: polygon(0 53%, 100% 47%, 100% 100%, 0 100%); box-shadow: inset 0 18px 34px rgba(239,68,68,0.85); animation: hSplitBottomFly 0.80s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .h-slash-beam { position: absolute; top: 47%; left: -20%; width: 140%; height: 22px; z-index: 56; pointer-events: none; transform-origin: center; background: linear-gradient(90deg, transparent 0%, #ffffff 18%, #fef08a 45%, #f43f5e 68%, #ffffff 88%, transparent 100%); box-shadow: 0 0 42px 16px rgba(254,240,138,1), 0 0 82px 28px rgba(244,63,94,0.95); animation: hSlashBeamAnim 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-    #softSparkleCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1005; pointer-events: none; opacity: 0; transition: opacity 0.9s ease-in-out; }
-    #softSparkleCanvas.sparkle-on { opacity: 1; }
+    #softSparkleCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1005; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.9s ease-in-out, visibility 0s 0.9s; }
+    #softSparkleCanvas.sparkle-on { opacity: 1; visibility: visible; transition: opacity 0.9s ease-in-out; }
     @keyframes slowGentleFadeIn { 0% { opacity: 0; transform: scale(0.96); filter: brightness(0.45); } 45% { opacity: 0.48; transform: scale(0.99); filter: brightness(0.88); } 100% { opacity: 1; transform: scale(1.03); filter: brightness(1.08); } }
     @keyframes mysticAuroraSpin { 0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } 50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.12); } 100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); } }
-    .mystic-prism-rays { position: absolute; top: 50%; left: 50%; width: 180vmax; height: 180vmax; pointer-events: none; opacity: 0; transition: opacity 1.15s ease-in-out; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.40) 0%, rgba(254,240,138,0.24) 20%, rgba(244,114,182,0.18) 38%, rgba(125,211,252,0.18) 58%, transparent 74%), repeating-conic-gradient(from 0deg, rgba(255,255,255,0.22) 0deg 8deg, rgba(254,240,138,0.26) 8deg 18deg, rgba(244,114,182,0.22) 18deg 28deg, rgba(125,211,252,0.26) 28deg 38deg, rgba(192,132,252,0.24) 38deg 48deg, rgba(110,231,183,0.20) 48deg 58deg, transparent 58deg 68deg); animation: mysticAuroraSpin 16s linear infinite; }
+    .mystic-prism-rays { position: absolute; top: 50%; left: 50%; width: 160vmax; height: 160vmax; pointer-events: none; opacity: 0; transition: opacity 1.15s ease-in-out; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.40) 0%, rgba(254,240,138,0.24) 20%, rgba(244,114,182,0.18) 38%, rgba(125,211,252,0.18) 58%, transparent 74%), repeating-conic-gradient(from 0deg, rgba(255,255,255,0.22) 0deg 8deg, rgba(254,240,138,0.26) 8deg 18deg, rgba(244,114,182,0.22) 18deg 28deg, rgba(125,211,252,0.26) 28deg 38deg, rgba(192,132,252,0.24) 38deg 48deg, rgba(110,231,183,0.20) 48deg 58deg, transparent 58deg 68deg); animation: mysticAuroraSpin 16s linear infinite; }
     .mystic-prism-rays.rays-on { opacity: 1; }
     @keyframes prismShimmerSweep { 0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; } 25% { opacity: 0.9; } 75% { opacity: 0.85; } 100% { transform: translateX(220%) skewX(-24deg); opacity: 0; } }
     .prism-shimmer-bar { position: absolute; inset: 0; width: 42%; pointer-events: none; background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 20%, rgba(254,240,138,0.45) 40%, rgba(255,255,255,0.88) 52%, rgba(125,211,252,0.45) 68%, rgba(244,114,182,0.28) 82%, transparent 100%); mix-blend-mode: screen; animation: prismShimmerSweep 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
@@ -496,6 +503,7 @@
       background: radial-gradient(circle at 50% 42%, rgba(254,249,195,0.42) 0%, rgba(217,119,6,0.28) 32%, transparent 65%), linear-gradient(135deg, #2e1042 0%, #713f12 22%, #831843 44%, #0c4a6e 66%, #4c1d95 85%, #713f12 100%);
       background-size: 240% 240%; animation: rainbowBgFlow 2.6s ease infinite;
     }
+    #fullscreenOverlay.overlay-rainbow:has(#fsNiziiroBgLayer:not(.hidden) img) { animation: none; }     /* 虹の絵で隠れている間は、下の色を動かさない */
 
     .secret-ok-btn { background: radial-gradient(circle at 35% 30%, #44403c 0%, #1c1917 65%, #0c0a09 100%); box-shadow: inset 0 2px 3px rgba(254,240,138,0.22), 0 3px 8px rgba(0,0,0,0.85); transition: transform 0.08s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
     .secret-ok-btn:active { transform: scale(0.90) translateY(1px); }
@@ -611,7 +619,7 @@
   <!-- =======================================================================
        極薄ヘッダー（ファーストビューを筐体と操作に集中）
        ======================================================================= -->
-  <header class="bg-[#180806]/92 border-b border-amber-500/45 shadow-lg sticky top-0 z-40 backdrop-blur-md">
+  <header style="background:#180806" class="border-b border-amber-500/45 shadow-lg sticky top-0 z-40">
     <div class="max-w-lg sm:max-w-4xl mx-auto px-2.5 py-1.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-amber-300 via-yellow-500 to-rose-700 flex items-center justify-center shadow border border-yellow-200/80">
@@ -619,7 +627,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="text-xs sm:text-sm font-black bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-300 bg-clip-text text-transparent truncate">
-            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v17.11</span>
+            リゼロ鬼がかり2 <span class="text-[10px] font-bold text-amber-200/80">v18.00</span>
           </h1>
         </div>
         <button id="testPill" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 border border-emerald-300/80 text-emerald-200 animate-pulse whitespace-nowrap">🧪 TEST</button>
@@ -1376,10 +1384,10 @@
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=72"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=136"></script>
-  <script src="newfx.js?v=8"></script>
+  <script src="effects.js?v=137"></script>
+  <script src="newfx.js?v=9"></script>
   <script src="records.js?v=123"></script>
-  <script src="game.js?v=151"></script>
+  <script src="game.js?v=152"></script>
   <script src="hall-link.js?v=2"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>

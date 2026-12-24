@@ -25,7 +25,7 @@ const NewFx = (() => {
 
   #nfOni { position:absolute; inset:0; z-index:1; overflow:hidden; display:none; background:radial-gradient(ellipse at 50% 72%, #4a2c00 0%, #1a0e00 50%, #050200 100%); }
   #oniRushStage.nf-on #nfOni { display:block; }
-  #oniRushStage.nf-on #oniHaikeiImg { opacity:0; }
+  #oniRushStage.nf-on #oniHaikeiImg { display:none; }     /* ★v18.00 隠れているのに動き続けていたので消す */
   /* ★v17.01 金の炎：左右がつながる画像を2枚並べて流すだけ（軽く。大きな層＋重ね方の効果でスマホが一部を描けなかった） */
   .nf-fire { position:absolute; top:-3%; bottom:-3%; left:0; width:200%; display:flex; will-change:transform; }
   .nf-fire > div { flex:1 1 0; background-position:center; background-size:cover; background-repeat:no-repeat; }
@@ -197,7 +197,7 @@ const NewFx = (() => {
     return cache[src].p;
   }
   function ready(list, ms = 2500) { return Promise.race([Promise.all(list.filter(Boolean).map(load)), new Promise(r => setTimeout(r, ms))]); }
-  function preload() { const all = Object.values(IMG).concat(BGN, MISC, ORF); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
+  function preload() { const all = MISC.concat(ORF, Object.values(IMG), BGN); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
 
   // ---------------- 状態に合わせて表示（0.4秒ごと。プレビュー中だけ）
   function nextNorm() {
@@ -280,6 +280,15 @@ const NewFx = (() => {
 
   // ---------------- 光のエフェクト（キャンバス）：稲妻・光の粒・桜・衝撃波
   //   全画面やカットインの中に置く（ゲーム本体のキラキラより上に出るように）
+  const dots = {};
+  function sparkDot(color) {     // ★v18.00 光の粒は、色ごとに1回だけ作った絵を貼る
+    if (dots[color]) return dots[color];
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, color); g.addColorStop(.25, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(32, 32, 32, 0, Math.PI * 2); x.fill();
+    return (dots[color] = c);
+  }
   function makeFx(host, { bolts = 0, sparks = null, rate = 1 } = {}) {
     const cv = document.createElement('canvas');
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6';
@@ -332,9 +341,7 @@ const NewFx = (() => {
           p.rot += p.vr * dt; ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, a * 1.5) * .9; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
           ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         } else {
-          ctx.globalAlpha = a; const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
-          g.addColorStop(0, p.c); g.addColorStop(.25, p.c); g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = a; ctx.drawImage(sparkDot(p.c), p.x - p.r * 4, p.y - p.r * 4, p.r * 8, p.r * 8);
         }
       }
       for (let i = bl.length - 1; i >= 0; i--) {
@@ -653,6 +660,6 @@ const NewFx = (() => {
 window.NewFx = NewFx;
 // ★v17 本番ON：読み込みが終わったら背景を組み立て、画像は少しずつ先読み
 (function () {
-  const start = () => { try { NewFx.setOn(true); } catch (e) { console.error(e); } setTimeout(() => { try { NewFx.preload(); } catch (e) {} }, 1200); };
+  const start = () => { try { NewFx.setOn(true); } catch (e) { console.error(e); } LoadQ.afterNormal(() => { try { NewFx.preload(); } catch (e) {} }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 })();

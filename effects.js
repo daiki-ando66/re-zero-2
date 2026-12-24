@@ -350,13 +350,55 @@ if (typeof StudioAudio !== 'undefined') {
 }
 
 // -------------------------------------------------------------------------
-// 2. 画像素材エンジン（rezeroロゴ全色生成・図柄・ロゴ・ウェディング素材）
+// 1.9 画像の読み込みの順番（★v18.00 軽量化）
+//   段1：座ってすぐ見える絵は、すぐ読む ／ 段2：通常時の演出の絵は、画面が開き終わってから
+//   段3：RUSH・ウェディング・めったに出ない絵は、最後に少しずつ
+//   ・LoadQ.now(f)：演出で使う時など、順番を待たずにすぐ読む ／ LoadQ.boost()：当たりやRUSHの時、残りを急いで全部読む
+//   ・読み終わった絵は keep で持ち続ける（図柄の切り替えのたびに読み直して、ちらつくのを防ぐ）
+// -------------------------------------------------------------------------
+const LoadQ = (() => {
+  const keep = {}, queue = [[], []], hooks = [];
+  let active = 0, limit = 3, started = false;
+  function now(src, cb) {
+    let o = keep[src];
+    if (!o) {
+      o = keep[src] = { el: new Image(), ok: false, failed: false, cbs: [] };
+      const fin = (ok) => { o.ok = ok; o.failed = !ok; const l = o.cbs; o.cbs = []; l.forEach(f => { try { f(ok, src); } catch (e) { console.error(e); } }); };
+      o.el.onload = () => fin(true); o.el.onerror = () => fin(false);
+      o.el.src = src;
+    }
+    if (cb) { if (o.ok || o.failed) cb(o.ok, src); else o.cbs.push(cb); }
+    return o;
+  }
+  function pump() {
+    if (!started) return;
+    while (active < limit) {
+      let job = queue[0].shift();
+      if (!job) { if (active && hooks.length) return; while (hooks.length) { try { hooks.shift()(); } catch (e) { console.error(e); } } job = queue[1].shift(); }
+      if (!job) return;
+      active++;
+      now(job.src, (ok, src) => { active--; try { if (job.cb) job.cb(ok, src); } catch (e) { console.error(e); } setTimeout(pump, 0); });
+    }
+  }
+  const start = () => { if (!started) { started = true; pump(); } };
+  if (document.readyState === 'complete') setTimeout(start, 200); else window.addEventListener('load', () => setTimeout(start, 200));
+  setTimeout(start, 6000);                                   // 何かの読み込みが詰まっても、6秒で必ず始める
+  return {
+    now,
+    add(tier, src, cb) { queue[tier === 3 ? 1 : 0].push({ src, cb }); pump(); },
+    afterNormal(fn) { hooks.push(fn); pump(); },              // 段2が終わったら呼ぶ
+    boost() { limit = 8; started = true; pump(); }
+  };
+})();
+
+// -------------------------------------------------------------------------
+// 2. 画像素材エンジン
+//   ★v18.00 白い背景を消す・色を変える・切り分けるは、開くたびにやらず、作り済みの cut_*.webp を読むだけにした
+//   （元の絵：rezero_logo.jpg / zugara.jpg / 0.jpg / pete.jpg など。絵を差し替える時の作り方は tools/README.md）
 // -------------------------------------------------------------------------
 const Assets = (() => {
-  let onigakariSrc = null;
-  let remLampUrl = null;
-  let botanUrl = null;
-  let premiaFrameUrl = null;
+  const abs = (f) => new URL(encodeURI(f), document.baseURI).href;       // img.src と比べられるように、完全なURLで持つ
+  let onigakariSrc = null, remLampUrl = null, premiaFrameUrl = null;
   const yakumono = { white: null, red: null, gold: null, rainbow: null };
   const peteFrames = new Array(6).fill(null);
   const digits = {};
@@ -365,354 +407,51 @@ const Assets = (() => {
     brainRush: null, wedding: null, brain6000: null, oniRush: null, oni6000: null,
     rezeroChain: null, rezeroPurple: null, furueru: null
   };
-  const vstock = { oniHaikei: null, v1500: null, v300: null, bg1500: null, bg300: null, restart: null, niziiro: null };
+  const vstock = { oniHaikei: null, v1500: null, v300: null, bg1500: null, bg300: null, restart: null, niziiro: null, niziiroFx: null };
+  const setImg = (ids, url) => ids.forEach(id => { const el = document.getElementById(id); if (el) el.src = url; });
+  const sync = () => { if (typeof syncRushStages === 'function') syncRushStages(); };
 
-  function applyCleanWhiteCutout(c, w, h, thresh = 230, softFlame = false) {
-    const imgData = c.getImageData(0, 0, w, h);
-    const d = imgData.data;
-    const total = w * h;
-    const visited = new Uint8Array(total);
-    const isBg = (idx) => {
-      const p = idx * 4;
-      const r = d[p], g = d[p + 1], b = d[p + 2];
-      return r > thresh && g > thresh && b > thresh && (Math.max(r, g, b) - Math.min(r, g, b)) < (softFlame ? 34 : 26);
-    };
+  function get(tier, f, set) {
+    const u = abs(f), done = (ok) => { if (ok) set(u); };
+    if (tier === 1) LoadQ.now(u, done); else LoadQ.add(tier, u, done);
+  }
+  function loadAll() {
+    // 段1：座ってすぐ見える絵
+    let nDig = 0;
+    const digitDone = () => { if (++nDig === 8 && typeof refreshAllDigitDisplays === 'function') refreshAllDigitDisplays(); };
+    get(1, 'cut_logo_white.webp', u => { yakumono.white = u; const el = document.getElementById('yakumonoLogoImg'); if (el && !el.src) el.src = u; });
+    for (let n = 1; n <= 8; n++) get(1, `cut_d${n}.webp`, u => { digits[n] = u; digitDone(); });
+    get(1, 'cut_rem.webp', u => { remLampUrl = u; setImg(['remLampImg', 'oniRemApproachImg', 'railRemImg'], u); sync(); });
 
-    const queue = new Int32Array(total);
-    let head = 0, tail = 0;
-    const push = (idx) => { if (!visited[idx]) { visited[idx] = 1; queue[tail++] = idx; } };
-    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
-    for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + (w - 1)); }
+    // 段2：通常時・当たりの演出の絵
+    get(2, 'cut_d0.webp', u => { digits[0] = u; });
+    get(2, 'cut_niziiro.webp', u => { vstock.niziiroFx = u; });      // 動く虹背景用（明るさ・あざやかさを先に付けた絵）
+    get(2, 'niziiro.jpg', u => { vstock.niziiro = u; });
+    get(2, 'cut_botan.webp', u => setImg(['brainBotanImg', 'reachBotanImg', 'uniBotanImg'], u));
+    ['red', 'gold', 'rainbow'].forEach(c => get(2, `cut_logo_${c}.webp`, u => { yakumono[c] = u; }));
+    get(2, 'onigakari.jpg', u => { onigakariSrc = u; });
+    get(2, '1500.jpg', u => { vstock.bg1500 = u; });
+    get(2, 'cut_v1500.webp', u => { vstock.v1500 = u; });
+    get(2, 'cut_oniRush.webp', u => { logos.oniRush = u; });
+    get(2, 'cut_premia.webp', u => { premiaFrameUrl = u; setImg(['premiaFrameImg'], u); });
 
-    while (head < tail) {
-      const idx = queue[head++];
-      if (!isBg(idx)) continue;
-      d[idx * 4 + 3] = 0;
-      const x = idx % w, y = (idx - x) / w;
-      if (x > 0) push(idx - 1);
-      if (x < w - 1) push(idx + 1);
-      if (y > 0) push(idx - w);
-      if (y < h - 1) push(idx + w);
-    }
-
-    if (softFlame) {
-      for (let pass = 0; pass < 4; pass++) {
-        const snap = new Uint8Array(total);
-        for (let i = 0; i < total; i++) snap[i] = d[i * 4 + 3];
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const idx = y * w + x;
-            if (snap[idx] === 0) continue;
-            if (snap[idx - 1] < 200 || snap[idx + 1] < 200 || snap[idx - w] < 200 || snap[idx + w] < 200) {
-              const p = idx * 4;
-              const r = d[p], g = d[p + 1], b = d[p + 2];
-              const minC = Math.min(r, g, b);
-              if (minC > 165) {
-                const newA = Math.max(0, Math.round(((255 - minC) / 90) * 255));
-                d[p + 3] = Math.min(d[p + 3], newA);
-                if (newA > 12) {
-                  const f = 255 / Math.max(60, newA);
-                  d[p] = Math.min(255, Math.round(Math.max(0, r - (255 - newA)) * f));
-                  d[p + 1] = Math.min(255, Math.round(Math.max(0, g - (255 - newA)) * f));
-                  d[p + 2] = Math.min(255, Math.round(Math.max(0, b - (255 - newA)) * f));
-                }
-              }
-            }
-          }
-        }
-      }
-      c.putImageData(imgData, 0, 0);
-      return;
-    }
-
-    const origA = new Uint8Array(total);
-    for (let i = 0; i < total; i++) origA[i] = d[i * 4 + 3];
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const idx = y * w + x;
-        if (origA[idx] === 0) continue;
-        const nTrans = (origA[idx - 1] === 0 ? 1 : 0) + (origA[idx + 1] === 0 ? 1 : 0) + (origA[idx - w] === 0 ? 1 : 0) + (origA[idx + w] === 0 ? 1 : 0);
-        if (nTrans > 0) {
-          const p = idx * 4;
-          const lum = (d[p] + d[p + 1] + d[p + 2]) / 3;
-          if (lum > 195) d[p + 3] = 0;
-          else d[p + 3] = Math.round(d[p + 3] * (nTrans >= 2 ? 0.45 : 0.72));
-        }
-      }
-    }
-    c.putImageData(imgData, 0, 0);
+    // 段3：RUSH・ウェディングの絵
+    for (let i = 0; i < 6; i++) get(3, `cut_pete${i}.webp`, u => { peteFrames[i] = u; if (i === 0) sync(); });
+    ['oni6000', 'brainRush', 'brain6000', 'rezeroChain', 'rezeroPurple', 'wedding'].forEach(k => get(3, `cut_${k}.webp`, u => { logos[k] = u; }));
+    get(3, 'cut_furueru.webp', u => { logos.furueru = u; setImg(['brainFurueruImg'], u); });
+    get(3, '300.jpg', u => { vstock.bg300 = u; });
+    get(3, 'cut_v300.webp', u => { vstock.v300 = u; });
+    get(3, 'restart.jpg', u => { vstock.restart = u; });
+    get(3, 'gensitu_bride.jpg', u => { wedding.bg1 = u; });
+    get(3, 'gensitu_text.webp', u => { wedding.gensitu = u; });
+    get(3, 'wd_kaidan.webp', u => { wedding.stairs = u; });
+    get(3, 'wd_hana.webp', u => { wedding.arch = u; });
+    get(3, 'wd_botan.webp', u => { wedding.btn = u; });
+    get(3, 'wd_onigakari.webp', u => { wedding.onigakari = u; });
+    get(3, 'oni_haikei.jpg', u => { vstock.oniHaikei = u; const el = document.getElementById('oniHaikeiImg'); if (el) el.src = u; });
   }
 
-
-  // ★rezero_logo.jpg / rezero.jpg：金フチを残して白文字内部だけ 赤/金/虹 へ着色生成★
-  function processYakumonoLogo(img0) {
-    try {
-      const img = img0;
-      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-      const scale = Math.min(1, 1200 / Math.max(iw, ih));
-      const w = Math.max(10, Math.round(iw * scale));
-      const h = Math.max(10, Math.round(ih * scale));
-      const baseCv = document.createElement('canvas'); baseCv.width = w; baseCv.height = h;
-      const bc = baseCv.getContext('2d');
-      bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
-      bc.drawImage(img, 0, 0, w, h);
-      applyCleanWhiteCutout(bc, w, h, 228, false);
-      const trimmed = trimTransparentCanvas(baseCv, 4);
-      yakumono.white = trimmed.toDataURL('image/png');
-
-      const tw = trimmed.width, th = trimmed.height;
-      const baseData = trimmed.getContext('2d').getImageData(0, 0, tw, th);
-
-      function makeVariant(mode) {
-        const cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
-        const c = cv.getContext('2d');
-        const out = c.createImageData(tw, th);
-        const s = baseData.data, d = out.data;
-        const stops = [
-          [244, 114, 182], [250, 204, 21], [74, 222, 128], [56, 189, 248], [192, 132, 252], [251, 113, 133]
-        ];
-        for (let y = 0; y < th; y++) {
-          const vy = y / Math.max(1, th - 1);
-          for (let x = 0; x < tw; x++) {
-            const p = (y * tw + x) * 4;
-            const r = s[p], g = s[p + 1], b = s[p + 2], a = s[p + 3];
-            d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = a;
-            if (a < 180) continue;
-            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-            // 金フチ(彩度高)と黒縁(暗部)は保護し、白文字内部だけ着色
-            if (mn > 195 && (mx - mn) < 34) {
-              const lum = (r + g + b) / 765;
-              if (mode === 'red') {
-                d[p]     = Math.min(255, Math.round((255 - vy * 35) * lum));
-                d[p + 1] = Math.round((155 - vy * 125) * lum);
-                d[p + 2] = Math.round((145 - vy * 120) * lum);
-              } else if (mode === 'gold') {
-                d[p]     = Math.min(255, Math.round(255 * lum));
-                d[p + 1] = Math.round((245 - vy * 70) * lum);
-                d[p + 2] = Math.round((185 - vy * 155) * lum);
-              } else if (mode === 'rainbow') {
-                const t = ((x / Math.max(1, tw)) * 1.15 + vy * 0.25) % 1;
-                const pos = t * (stops.length - 1);
-                const i0 = Math.floor(pos), i1 = Math.min(stops.length - 1, i0 + 1), f = pos - i0;
-                const cr = stops[i0][0] + (stops[i1][0] - stops[i0][0]) * f;
-                const cg = stops[i0][1] + (stops[i1][1] - stops[i0][1]) * f;
-                const cb = stops[i0][2] + (stops[i1][2] - stops[i0][2]) * f;
-                d[p]     = Math.min(255, Math.round((cr * 0.86 + 38) * lum));
-                d[p + 1] = Math.min(255, Math.round((cg * 0.86 + 38) * lum));
-                d[p + 2] = Math.min(255, Math.round((cb * 0.86 + 38) * lum));
-              }
-            }
-          }
-        }
-        c.putImageData(out, 0, 0);
-        return cv.toDataURL('image/png');
-      }
-
-      yakumono.red = makeVariant('red');
-      yakumono.gold = makeVariant('gold');
-      yakumono.rainbow = makeVariant('rainbow');
-
-      const el = document.getElementById('yakumonoLogoImg');
-      if (el && !el.src) el.src = yakumono.white;
-    } catch (e) {}
-  }
-
-  function processPremiaFrame(img) {
-    try {
-      const scale = Math.min(1, 960 / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.max(1, Math.round(img.naturalWidth * scale));
-      const h = Math.max(1, Math.round(img.naturalHeight * scale));
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const c = cv.getContext('2d');
-      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      c.drawImage(img, 0, 0, w, h);
-      const imgData = c.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      for (let i = 0; i < w * h; i++) {
-        const p = i * 4;
-        const r = d[p], g = d[p + 1], b = d[p + 2];
-        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        const sat = mx - mn;
-        if (mx < 58 && sat < 24) d[p + 3] = 0;
-        else if (mx < 90 && sat < 28) d[p + 3] = Math.round(((mx - 58) / 32) * 200);
-      }
-      c.putImageData(imgData, 0, 0);
-      return cv.toDataURL('image/png');
-    } catch (e) { return img.src; }
-  }
-
-  function trimTransparentCanvas(srcCv, pad = 3) {
-    const w = srcCv.width, h = srcCv.height;
-    const d = srcCv.getContext('2d').getImageData(0, 0, w, h).data;
-    let minX = w, minY = h, maxX = -1, maxY = -1;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (d[(y * w + x) * 4 + 3] > 20) {
-          if (x < minX) minX = x; if (x > maxX) maxX = x;
-          if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (maxX < minX || maxY < minY) return srcCv;
-    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
-    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
-    const out = document.createElement('canvas');
-    out.width = maxX - minX + 1; out.height = maxY - minY + 1;
-    out.getContext('2d').drawImage(srcCv, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
-    return out;
-  }
-
-  function processSingleImage(img, maxDim = 960, { softFlame = false, trim = false } = {}) {
-    try {
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.max(1, Math.round(img.naturalWidth * scale));
-      const h = Math.max(1, Math.round(img.naturalHeight * scale));
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const c = cv.getContext('2d');
-      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      c.drawImage(img, 0, 0, w, h);
-      applyCleanWhiteCutout(c, w, h, softFlame ? 226 : 230, softFlame);
-      return (trim ? trimTransparentCanvas(cv, 4) : cv).toDataURL('image/png');
-    } catch (e) { return img.src; }
-  }
-
-  function processDigitsGrid(img) {
-    try {
-      const W = img.naturalWidth, H = img.naturalHeight;
-      const fullCv = document.createElement('canvas'); fullCv.width = W; fullCv.height = H;
-      const fc = fullCv.getContext('2d'); fc.drawImage(img, 0, 0);
-      const fd = fc.getImageData(0, 0, W, H).data;
-
-      let midY = Math.round(H * 0.5), bestRowScore = -1;
-      for (let y = Math.round(H * 0.44); y <= Math.round(H * 0.56); y++) {
-        let whiteCnt = 0;
-        for (let x = 0; x < W; x += 2) { const p = (y * W + x) * 4; if (fd[p] > 235 && fd[p + 1] > 235 && fd[p + 2] > 235) whiteCnt++; }
-        if (whiteCnt > bestRowScore) { bestRowScore = whiteCnt; midY = y; }
-      }
-
-      const rows = [{ y0: 0, y1: midY }, { y0: midY, y1: H }];
-      let num = 1;
-      rows.forEach(row => {
-        const xs = [0];
-        [0.25, 0.50, 0.75].forEach(ratio => {
-          let bestX = Math.round(W * ratio), bestColScore = -1;
-          for (let x = Math.round(W * (ratio - 0.045)); x <= Math.round(W * (ratio + 0.045)); x++) {
-            let whiteCnt = 0;
-            for (let y = row.y0; y < row.y1; y += 2) { const p = (y * W + x) * 4; if (fd[p] > 235 && fd[p + 1] > 235 && fd[p + 2] > 235) whiteCnt++; }
-            if (whiteCnt > bestColScore) { bestColScore = whiteCnt; bestX = x; }
-          }
-          xs.push(bestX);
-        });
-        xs.push(W);
-
-        for (let col = 0; col < 4; col++) {
-          const sx = xs[col], sw = Math.max(10, xs[col + 1] - sx);
-          const sy = row.y0, sh = Math.max(10, row.y1 - sy);
-          const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
-          const c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-          c.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-          applyCleanWhiteCutout(c, sw, sh, 228, false);
-          digits[num++] = trimTransparentCanvas(cv, 3).toDataURL('image/png');
-        }
-      });
-      if (typeof refreshAllDigitDisplays === 'function') refreshAllDigitDisplays();
-    } catch (e) {}
-  }
-
-  function processPeteGrid(img) {
-    try {
-      const W = img.naturalWidth, H = img.naturalHeight;
-      const cw = W / 3, ch = H / 2;
-      const mx = Math.round(cw * 0.042), my = Math.round(ch * 0.048);
-      const sw = Math.max(10, Math.round(cw - mx * 2)), sh = Math.max(10, Math.round(ch - my * 2));
-      for (let idx = 0; idx < 6; idx++) {
-        if (peteFrames[idx]) continue;
-        const col = idx % 3, row = Math.floor(idx / 3);
-        const sx = Math.round(col * cw + mx), sy = Math.round(row * ch + my);
-        const outW = Math.min(640, Math.round(sw * 1.4)), outH = Math.min(640, Math.round(sh * 1.4));
-        const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
-        const c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-        c.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-        if (idx <= 3) applyCleanWhiteCutout(c, outW, outH, 226, false);
-        c.save(); c.globalCompositeOperation = 'destination-in';
-        const rad = Math.max(outW, outH) * 0.62;
-        const g = c.createRadialGradient(outW * 0.5, outH * 0.44, rad * 0.50, outW * 0.5, outH * 0.46, rad);
-        g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.80, 'rgba(0,0,0,0.96)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = g; c.fillRect(0, 0, outW, outH); c.restore();
-        peteFrames[idx] = cv.toDataURL('image/png');
-      }
-    } catch (e) {}
-  }
-
-  function tryLoadList(list, onSuccess) {
-    let i = 0;
-    function next() {
-      if (i >= list.length) return;
-      const src = list[i++];
-      const img = new Image();
-      img.onload = () => onSuccess(img, src);
-      img.onerror = next;
-      img.src = src;
-    }
-    next();
-  }
-
-  function preloadAll() {
-    // ★v7.1 ロゴ役物（ファイル名ゆれ両対応）★
-    tryLoadList(['rezero_logo.jpg'], processYakumonoLogo);
-
-    tryLoadList(['onigakari.jpg'], (_img, src) => { onigakariSrc = src; });
-    tryLoadList(['rem_lamp.jpg'], (img) => {
-      remLampUrl = processSingleImage(img, 920);
-      const r1 = document.getElementById('remLampImg'), r2 = document.getElementById('oniRemApproachImg');
-      if (r1) r1.src = remLampUrl; if (r2) r2.src = remLampUrl;
-      const r3 = document.getElementById('railRemImg'); if (r3) r3.src = remLampUrl;
-      if (typeof syncRushStages === 'function') syncRushStages();
-    });
-    tryLoadList(['botan.jpg'], (img) => {
-      botanUrl = processSingleImage(img, 680);
-      ['brainBotanImg', 'reachBotanImg', 'uniBotanImg'].forEach(id => { const el = document.getElementById(id); if (el) el.src = botanUrl; });
-    });
-    tryLoadList(['pete.jpg'], (img) => { processPeteGrid(img); if (typeof syncRushStages === 'function') syncRushStages(); });
-
-    tryLoadList(['zugara.jpg'], processDigitsGrid);
-    tryLoadList(['0.jpg'], (img) => { digits[0] = processSingleImage(img, 540, { softFlame: true, trim: true }); });
-
-    tryLoadList(['premia.jpg'], (img) => {
-      premiaFrameUrl = processPremiaFrame(img);
-      const pf = document.getElementById('premiaFrameImg');
-      if (pf) pf.src = premiaFrameUrl;
-    });
-
-    tryLoadList(['oni_rush.jpg'], (img) => { logos.oniRush = processSingleImage(img, 920, { trim: true }); });
-    tryLoadList(['oni_6000.jpg'], (img) => { logos.oni6000 = processSingleImage(img, 920, { softFlame: true, trim: true }); });
-    tryLoadList(['nougahurueru.jpg'], (img) => { logos.brainRush = processSingleImage(img, 880, { trim: true }); });
-    tryLoadList(['wd_logo.webp', 'wedding.jpg'], (img) => { logos.wedding = processSingleImage(img, 920, { trim: true }); });
-    tryLoadList(['hurueru6000.jpg'], (img) => { logos.brain6000 = processSingleImage(img, 880, { softFlame: true, trim: true }); });
-    tryLoadList(['rezero bonus.jpg'], (img) => { logos.rezeroChain = processSingleImage(img, 880, { trim: true }); });
-    tryLoadList(['pete rezero bonus.jpg'], (img) => { logos.rezeroPurple = processSingleImage(img, 880, { trim: true }); });
-    tryLoadList(['hurueru.jpg'], (img) => {
-      logos.furueru = processSingleImage(img, 840, { softFlame: true, trim: true });
-      const fImg = document.getElementById('brainFurueruImg'); if (fImg) fImg.src = logos.furueru;
-    });
-
-    tryLoadList(['gensitu_bride.jpg', 'wedding1.jpg'], (_img, src) => { wedding.bg1 = src; });   // v10.00 花嫁レム
-    tryLoadList(['gensitu_text.webp', 'gensitu.jpg'], (img, src) => { wedding.gensitu = /\.webp$/.test(src) ? src : processSingleImage(img, 920, { trim: true }); });   // v10.00 金文字（背景透明）
-    tryLoadList(['wd_kaidan.webp', 'kaidan.jpg'], (_img, src) => { wedding.stairs = src; });     // ★v11 軽い webp
-    tryLoadList(['wd_hana.webp', 'hana.jpg'], (_img, src) => { wedding.arch = src; });
-    tryLoadList(['wd_botan.webp', 'wed_botan.jpg'], (_img, src) => { wedding.btn = src; });
-    tryLoadList(['wd_onigakari.webp', 'wed_onigakari.jpg'], (_img, src) => { wedding.onigakari = src; });
-
-    tryLoadList(['v1500.jpg'], (img) => { vstock.v1500 = processSingleImage(img, 820, { trim: true }); });
-    tryLoadList(['v300.jpg'], (img) => { vstock.v300 = processSingleImage(img, 820, { trim: true }); });
-    tryLoadList(['1500.jpg'], (_img, src) => { vstock.bg1500 = src; });
-    tryLoadList(['300.jpg'], (_img, src) => { vstock.bg300 = src; });
-    tryLoadList(['restart.jpg'], (_img, src) => { vstock.restart = src; });
-    tryLoadList(['niziiro.jpg'], (_img, src) => { vstock.niziiro = src; try { if (_img && _img.decode) _img.decode().catch(() => {}); } catch (e) {} });
-    tryLoadList(['oni_haikei.jpg'], (_img, src) => { vstock.oniHaikei = src; const el = document.getElementById('oniHaikeiImg'); if (el) el.src = src; });
-  }
-
-  setTimeout(preloadAll, 10);
+  setTimeout(loadAll, 10);
 
   return {
     getYakumono: (col = 'white') => yakumono[col] || yakumono.white,
@@ -724,7 +463,7 @@ const Assets = (() => {
     getDigit: (n) => digits[n] || null,
     getLogo: (key) => logos[key] || null,
     getWedding: (key) => wedding[key] || null,
-    getVStock: (key) => vstock[key] || null
+    getVStock: (key) => vstock[key] || (key === 'niziiroFx' ? vstock.niziiro : null)
   };
 })();
 
@@ -736,9 +475,9 @@ if (!document.getElementById('v70-fx-css')) {
   st.id = 'v70-fx-css';
   st.textContent = `
     @keyframes niziiroZoomPulse {
-      0%   { transform: scale(1.02) rotate(0deg); filter: brightness(1.22) saturate(1.15); }
-      50%  { transform: scale(1.12) rotate(1.2deg); filter: brightness(1.06) saturate(1.22); }
-      100% { transform: scale(1.02) rotate(0deg); filter: brightness(1.22) saturate(1.15); }
+      0%   { transform: scale(1.02) rotate(0deg); }
+      50%  { transform: scale(1.12) rotate(1.2deg); }
+      100% { transform: scale(1.02) rotate(0deg); }
     }
     @keyframes ripHalfTop {
       0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
@@ -935,7 +674,7 @@ const StageBg = (() => {
 
   function tick(ts) {
     if (document.hidden) { rafId = null; return; }
-    if (lcdCovered()) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 300); return; }   // 覆われている間は描かない
+    if (lcdCovered() || stageHidden()) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 120); return; }   // 覆われている間は描かない
     const fi = FxLite.on ? 48 : 30;   // 軽量版は約20コマ／秒（背景はゆっくり動くだけなので見た目はほぼ同じ。動きの量は時間で補正）
     if (ts && ts - lastT < fi) { rafId = requestAnimationFrame(tick); return; }
     const K = FxLite.on ? 3 : 2;
@@ -1105,6 +844,16 @@ function fxCovered() {
   const vis = (id) => { const el = document.getElementById(id); return !!(el && !el.classList.contains('hidden')); };
   return vis('weddingCinemaOverlay') || vis('dataModal') || vis('settingsModal') || document.body.dataset.fullcover === '1';
 }
+// ★v18.00 新しい背景（通常時・鬼がかり・脳が震える）が上を全部覆っている間は true。レム告知は透けて見えるので対象外
+function stageHidden() {
+  if (!FxLite.on) return false;
+  const on = (id) => { const el = document.getElementById(id); return !!(el && el.classList.contains('nf-on') && !el.classList.contains('hidden')); };
+  if (on('oniRushStage') || on('brainRushStage')) return true;
+  const n = document.getElementById('nfNorm');
+  if (!n || !n.classList.contains('nf-show')) { stageHidden.since = 0; return false; }
+  const t = performance.now(); if (!stageHidden.since) stageHidden.since = t;
+  return t - stageHidden.since > 1100;                        // 0.9秒かけて現れるので、出きってから止める
+}
 function lcdCovered() {
   if (fxCovered()) return true;
   if (!FxLite.on) return false;
@@ -1203,6 +952,10 @@ const FxCanvas = (() => {
   }
 
   let lastT = 0, sleeping = false, empty = false;
+  // ★v18.00 光る線：毎コマのにじみ計算の代わりに、太くて薄い線を重ねる
+  function glowStroke(alpha, lw) {
+    [[16, 0.10], [9, 0.18], [4, 0.30], [0, 1]].forEach(([add, k]) => { ctx.globalAlpha = alpha * k; ctx.lineWidth = lw + add; ctx.stroke(); });
+  }
   const wake = () => { if (sleeping) { sleeping = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } };
   // ★v17.08 軽量化：描くものが何もない時（漂う粒もなし）は止めて、何か出た時に起こす
   function wakeNow() { if (empty) { empty = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } }
@@ -1246,14 +999,14 @@ const FxCanvas = (() => {
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i]; r.r += (r.maxR - r.r) * 0.16 + 4; r.alpha -= 0.036;
       if (r.alpha <= 0 || r.r >= r.maxR) { rings.splice(i, 1); continue; }
-      ctx.save(); ctx.globalAlpha = Math.max(0, r.alpha); ctx.strokeStyle = r.color; ctx.shadowColor = r.color; ctx.shadowBlur = 14; ctx.lineWidth = r.lw * r.alpha;
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.max(0, r.alpha); ctx.strokeStyle = r.color;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); glowStroke(Math.max(0, r.alpha), r.lw * r.alpha); ctx.restore();
     }
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i]; b.alpha -= 0.08;
       if (b.alpha <= 0) { bolts.splice(i, 1); continue; }
-      ctx.save(); ctx.globalAlpha = b.alpha; ctx.strokeStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = 14; ctx.lineWidth = 3.2;
-      ctx.beginPath(); b.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = b.alpha; ctx.strokeStyle = b.color;
+      ctx.beginPath(); b.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); glowStroke(b.alpha, 3.2); ctx.restore();
     }
     if (cracks.length > 0) {
       cracks.forEach(cr => {
@@ -1610,7 +1363,7 @@ async function triggerYakumonoDrop(opts = {}) { return Yakumono.drop(opts); }
 // 落下の前に虹背景を「見えない状態」で描画・デコードしておき、着地の瞬間は不透明度を上げるだけにする（着地フレームの重さ対策）
 function armNiziiroBack() {
   if (!lcdNiziiroBackLayer) return;
-  const src = Assets.getVStock('niziiro'); if (!src) return;
+  const src = Assets.getVStock('niziiroFx'); if (!src) return;
   if (!lcdNiziiroBackLayer.querySelector('img')) {
     lcdNiziiroBackLayer.innerHTML = `<img src="${src}" class="w-full h-full object-cover fx-niziiro-bg opacity-75" alt=""><div class="absolute inset-0" style="background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.66) 0%,rgba(0,0,0,.46) 48%,rgba(0,0,0,.12) 100%)"></div>`;
   }
@@ -1624,7 +1377,7 @@ function setLcdNiziiroBack(on, { instant = false } = {}) {
   if (!lcdNiziiroBackLayer) return;
   lcdNiziiroBackLayer.classList.remove('niziiro-armed');
   lcdNiziiroBackLayer.classList.toggle('niziiro-instant', !!(on && instant));
-  const src = Assets.getVStock('niziiro');
+  const src = Assets.getVStock('niziiroFx');
   if (on && src) {
     if (!lcdNiziiroBackLayer.querySelector('img')) {
       lcdNiziiroBackLayer.innerHTML = `<img src="${src}" class="w-full h-full object-cover fx-niziiro-bg opacity-75" alt=""><div class="absolute inset-0" style="background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.66) 0%,rgba(0,0,0,.46) 48%,rgba(0,0,0,.12) 100%)"></div>`;
@@ -1809,7 +1562,7 @@ function setBonusSceneBackdrop(kind = null) {
     layer.innerHTML = `<img src="${Assets.getVStock('bg1500')}" class="w-full h-full object-cover opacity-88" alt=""><div class="absolute inset-0 bg-black/30"></div>`;
     layer.classList.remove('hidden');
   } else if (kind === 'niziiro' && Assets.getVStock('niziiro')) {
-    layer.innerHTML = `<img src="${Assets.getVStock('niziiro')}" class="w-full h-full object-cover fx-niziiro-bg opacity-92" alt=""><div class="absolute inset-0 bg-black/26"></div>`;
+    layer.innerHTML = `<img src="${Assets.getVStock('niziiroFx')}" class="w-full h-full object-cover fx-niziiro-bg opacity-92" alt=""><div class="absolute inset-0 bg-black/26"></div>`;
     layer.classList.remove('hidden');
   } else if (kind === 'restart' && Assets.getVStock('restart')) {
     const src = Assets.getVStock('restart');
@@ -2085,6 +1838,7 @@ function hideIwakanAnswer() { subtleWhisperSlot.classList.add('hidden'); subtleW
 
 function setActiveScene(sceneName) {
   if (typeof state !== 'undefined') state.activeScene = sceneName;
+  if (sceneName !== 'normal') LoadQ.boost();                // 当たり・RUSHが近い：残りの絵を急いで読む
   Object.entries(scenePanes).forEach(([key, el]) => el.classList.toggle('hidden', key !== sceneName));
   if (sceneName !== 'bonus') {
     hideIwakanAnswer(); setBonusLogo(null); setBonusSceneBackdrop(null); bonusCountNum.classList.add('hidden');
@@ -2116,7 +1870,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
   setPremiaFrame(premia || mode === 'rainbow');
 
   const niziLayer = ensureFsNiziiroLayer();
-  const niziSrc = Assets.getVStock('niziiro');
+  const niziSrc = Assets.getVStock('niziiroFx');
   if (niziLayer) {
     if ((mode === 'rainbow' || mode === '6000') && niziSrc) {
       niziLayer.innerHTML = `<img src="${niziSrc}" class="w-full h-full object-cover fx-niziiro-bg" alt=""><div class="absolute inset-0 bg-radial from-transparent via-black/15 to-black/55"></div>`;
@@ -2321,12 +2075,12 @@ async function playExcellentYokoku(token) {
 //     背景(虹 or 金ピカ) → 同じ画像を大きくぼかして敷く → 回転する光の筋 → 後光 → 縁を溶かした本体 → 光の粒 → 虹枠/光の筋
 // =========================================================================
 const SpImg = (() => {
-  const cache = {};
-  const load = (f) => { if (cache[f]) return cache[f]; const im = new Image(); const o = { el: im, ok: false }; im.onload = () => { o.ok = true; }; im.src = f; cache[f] = o; return o; };
-  ['sp_rainrem.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg', 'btn.png', 'btn_gold.png', 'frame_gold.png', 'frame_gold_p.png', 'gold_bg.jpg', 'excellent.jpg',
-   'ochiburu.webp', 'mini_rem.webp', 'sp_tonari.jpg', 'ice.webp', 'oni_cm_bronze.webp', 'oni_cm_silver.webp', 'oni_cm_gold.webp', 'oni_cm6000.webp',
-   'atk_title.jpg', 'atk_hold.jpg', 'atk_clap.jpg', 'akirame.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp'].forEach(load);   // v10.00
-  return { get: (f) => { const o = load(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
+  // ★v18.00 開いた直後には読まない。通常時に出る絵は段2、RUSH・プレミアの絵は段3。読む前に出番が来たら、その場ですぐ読む
+  ['gold_bg.jpg', 'btn.png', 'btn_gold.png', 'akirame.jpg'].forEach(f => LoadQ.add(2, f));
+  ['sel_oni.webp', 'sel_brain.webp', 'sel_rem.webp', 'ochiburu.webp', 'mini_rem.webp', 'ice.webp', 'oni_cm_bronze.webp', 'oni_cm_silver.webp', 'oni_cm_gold.webp', 'oni_cm6000.webp',
+   'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_hold.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
+   'excellent.jpg', 'sp_tonari.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
+  return { get: (f) => { const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
 })();
 (function injectSpCss() {
   const css = `
@@ -3072,18 +2826,19 @@ function fireMegaQuakeBrainBreak() {
 // 13. 🧠 脳が震えるRUSH / 💙 レム告知 / 🔥 鬼がかりRUSH 演出群
 // -------------------------------------------------------------------------
 function fireBrainEvoFlash() { brainEvoFlash.classList.remove('flash-fire'); void brainEvoFlash.offsetWidth; brainEvoFlash.classList.add('flash-fire'); }
+const PETE_IDLE = 'cut_pete_idle.webp'; LoadQ.add(3, PETE_IDLE);
 function setBrainPeteLevel(lv = 0, { withFlash = false } = {}) {
   const src = Assets.getPeteFrame(lv); if (!src) return;
   const idx = Math.max(0, Math.min(5, lv));
   try { brainRushStage.dataset.lv = idx; } catch (e) {}
   const prevSlot = brainPeteSlot, nextSlot = 1 - brainPeteSlot;
   if (withFlash) fireBrainEvoFlash();
-  brainPeteImgs[nextSlot].src = src;
+  brainPeteImgs[nextSlot].src = idx === 0 ? PETE_IDLE : src;    // ★v18.00 待機中の絵は、紫の光まで描き込んだもの（光の計算を毎コマしない）
   brainPetePositions[nextSlot].className = 'brain-pete-pos' + (idx >= 4 ? ' pete-cover-pos' : '');
   brainPeteImgs[nextSlot].className = 'brain-pete-img' + (idx >= 4 ? ' pete-cover-img' : '');
   void brainPeteImgs[nextSlot].offsetWidth;
   brainPetePositions[prevSlot].classList.remove('pete-shown'); brainPeteImgs[prevSlot].classList.remove('pete-breath', 'pete-punch');
-  brainPetePositions[nextSlot].classList.add('pete-shown'); brainPeteImgs[nextSlot].classList.add(idx === 0 ? 'pete-breath' : 'pete-punch');
+  brainPetePositions[nextSlot].classList.add('pete-shown'); brainPeteImgs[nextSlot].classList.add(...(idx === 0 ? ['pete-breath', 'pete-baked'] : ['pete-punch']));
   brainPeteSlot = nextSlot;
 }
 function setBrainTextSwarm(lv = 0, { isGoldButtonGa = false, customWord = null } = {}) {
@@ -4862,37 +4617,15 @@ async function playAkirameOnResult(token) {
 }
 
 // ---------------------------------------------------------------- 「6000」の数字アートの6を、0と同じ金色にする（図柄の6は青のまま）
-const Gold6 = (() => {
-  let url = null, busy = false, tries = 0;
-  function make() {
-    const s = Assets.getDigit(6); if (!s || busy || url) return;
-    busy = true;
-    const im = new Image();
-    im.onload = () => {
-      try {
-        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-        const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-        const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-        const pal = [[60, 30, 0], [190, 120, 10], [250, 200, 60], [255, 248, 210]];
-        for (let i = 0; i < p.length; i += 4) {
-          const L = (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255, t = Math.min(2.999, Math.pow(L, 0.85) * 3), k = Math.floor(t), f = t - k;
-          for (let ch = 0; ch < 3; ch++) p[i + ch] = pal[k][ch] + (pal[k + 1][ch] - pal[k][ch]) * f;
-        }
-        g.putImageData(d, 0, 0); url = c.toDataURL('image/png');
-      } catch (e) {}
-      busy = false;
-    };
-    im.onerror = () => { busy = false; };
-    im.src = s;
-  }
-  const iv = setInterval(() => { tries++; make(); if (url || tries > 40) clearInterval(iv); }, 1500);
-  return { get() { if (!url) make(); return url; } };
+const Gold6 = (() => {     // ★v18.00 作り済みの絵を読むだけ
+  let url = null;
+  LoadQ.add(3, new URL('cut_gold6.webp', document.baseURI).href, (ok, src) => { if (ok) url = src; });
+  return { get() { return url; } };
 })();
 
 // ---------------------------------------------------------------- RUSHセレクト画面（3枚のカードを横に並べる。真ん中が選択中・スワイプ／タップで切り替え・真ん中をタップで決定）
 const RushSelect = (() => {
   const CARDS = [{ m: 'onigakari', f: 'sel_oni.webp', n: '鬼がかりRUSH' }, { m: 'brain', f: 'sel_brain.webp', n: '脳が震えるRUSH' }, { m: 'rem', f: 'sel_rem.webp', n: '鬼がかりRUSH レム告知' }];
-  CARDS.forEach(c => SpImg.get(c.f));
   let busy = null, confirmFn = null;
   const selBtn = () => document.getElementById('btnRushSelect');
   function setBtn(on) {     // ★v17.03 開いている間は下の赤いボタンが「決定」になる
