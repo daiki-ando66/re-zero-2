@@ -1083,7 +1083,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v17.11';
+const APP_VERSION = 'v18.00';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2452,6 +2452,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v18.00', date: '2026/12', items: ['大幅に軽くしました。開いた直後の固まりをなくし、通常時・RUSH・当たりの演出の動きをなめらかにしました（確率・出玉は変わりません）'] },
   { v: 'v17.11', date: '2026/12', items: ['長押しで文字や画像が選択されないようにしました'] },
   { v: 'v17.10', date: '2026/12', items: ['ホールの「みんなの履歴」に、当たり・RUSHが出るように'] },
   { v: 'v17.09', date: '2026/12', items: ['ダイヤの数字からコンマをなくしました（数字だけで見やすく）'] },
@@ -3253,10 +3254,10 @@ window.addEventListener('resize', () => {
 
   // ★v11 読み込みは画面を開いてすぐではなく、少し後に裏で（ゲームの画像の読み込みを邪魔しない）。webp が無ければ元の jpg
   const loadOne = (list, done) => { const tryN = (i) => { if (i >= list.length) return; const im = new Image(); im.onload = () => done(list[i]); im.onerror = () => tryN(i + 1); im.src = encodeURI(list[i]); }; tryN(0); };
-  setTimeout(() => {
+  LoadQ.afterNormal(() => {
     SCENE_FILES.forEach((item, idx) => loadOne([item.name, item.old], (u) => { loadedScenes[idx] = encodeURI(u); }));
     loadOne(['wd_botan.webp', 'wed_botan.jpg'], (u) => { directWedBtn = u; });
-  }, 3000);
+  });
 
   const WeddingAudio = (() => {
     let ctx = null, padNodes = [];
