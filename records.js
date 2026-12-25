@@ -647,8 +647,6 @@ const Records = (() => {
     ["p_holdbtn", "プレミア演出", "長押しの覚悟", "ボタン長押しを見る", "g", "q", 1],
     ["p_kaworu", "プレミア演出", "最後のシ者", "最後のシ者を見る", "r", "q", 1],
     ["p_o3000", "プレミア演出", "三千の啓示", "3,000濃厚の演出を見る", "w", "show", 1],
-    ["p_o6000", "プレミア演出", "六千の啓示", "6,000濃厚の演出を見る（裏OKボタン）", "b", "show", 0],
-    ["p_ippatsu", "プレミア演出", "一発の啓示", "一発告知を見る（裏OKボタン）", "b", "show", 0],
     ["p_revive", "プレミア演出", "死に戻りの証", "リザルト死に戻り復活を見る", "g", "show", 1],
     ["p_atk", "プレミア演出", "鬼の一撃", "落ちブルATTACKを見る", "g", "q", 1],
     ["p_swarm", "プレミア演出", "六千の群れ", "6000群予告を見る", "g", "q", 1],
@@ -704,9 +702,6 @@ const Records = (() => {
     ["nc3_last300", "プレミア回数", "やっぱり300", "「300だけどね」を3回", "p", "hide", 0],
     ["nc10_last300", "プレミア回数", "300の申し子", "「300だけどね」を10回", "p", "hide", 0],
     ["nsp30", "プレミア回数", "超プレミアの化身", "超プレミアを合計30回見る", "r", "hide", 0],
-    ["nok1", "裏ボタン", "裏ボタンの目覚め", "裏ボタン（OK）を光らせる", "w", "show", 0],
-    ["nok10", "裏ボタン", "裏ボタンの使い手", "裏ボタン（OK）を10回光らせる", "b", "show", 0],
-    ["nok30", "裏ボタン", "裏ボタンの達人", "裏ボタン（OK）を30回光らせる", "s", "show", 0],
     ["k1", "王者", "日間王者", "日間収支で1位になる", "s", "show", 1],
     ["k5", "王者", "常勝", "日間収支で通算5回1位になる", "g", "show", 0],
     ["km", "王者", "月間王者", "月間収支で1位になる", "g", "hide", 0],
@@ -731,7 +726,7 @@ const Records = (() => {
     ['n3w10', 'n3w20', 'n3w30'], ['n3l10', 'n3l20', 'n3l30'], ['n5w', 'n5w10'], ['s10000', 's100000', 's1000000'], ['c10', 'c20', 'c25', 'c30'], ['d30000', 'd50000', 'd60000', 'd70000', 'd80000', 'd90000', 'd100000'],
     ['e1', 'e10', 'e30'], ['h2000', 'h2500', 'h3000'], ['ne7', 'ne10', 'ne15'], ['nh1000x2', 'nh1000x3'], ['nq50x3', 'nq30x3'], ['b100', 'b500'], ['nsp5', 'nsp10', 'nsp15', 'nsp20', 'nsp30'],
     ['p_sp', 'nc3_sp'], ['p_t77', 'nc3_t77'], ['p_swarm', 'nc3_swarm'], ['p_gen', 'nc3_gen', 'nc7_gen'], ['p_akirame', 'nc3_akirame'], ['p_push', 'nc3_push'], ['p_rainrem', 'nc3_rainrem'], ['p_holdbtn', 'nc3_holdbtn'],
-    ['p_kaworu', 'nc3_kaworu'], ['p_excellent', 'nc3_excellent'], ['p_t6000', 'nc3_t6000'], ['p_atk', 'nc2_atk'], ['p_hikkome', 'nc3_hikkome'], ['nok1', 'nok10', 'nok30'], ['k1', 'k5'], ['nt5', 'nt10', 'nt15', 'nt20', 'nt25', 'nt30', 'nt40', 'nt50', 'nt60', 'nt75', 'nt100'],
+    ['p_kaworu', 'nc3_kaworu'], ['p_excellent', 'nc3_excellent'], ['p_t6000', 'nc3_t6000'], ['p_atk', 'nc2_atk'], ['p_hikkome', 'nc3_hikkome'], ['k1', 'k5'], ['nt5', 'nt10', 'nt15', 'nt20', 'nt25', 'nt30', 'nt40', 'nt50', 'nt60', 'nt75', 'nt100'],
     ['p_akirame', 'nc3_akirame', 'nc10_akirame'], ['p_push', 'nc3_push', 'nc5_push'], ['p_hikkome', 'nc3_hikkome', 'nc5_hikkome'], ['p_rainrem', 'nc3_rainrem', 'nc10_rainrem'], ['p_holdbtn', 'nc3_holdbtn', 'nc10_holdbtn'], ['p_excellent', 'nc3_excellent', 'nc10_excellent'], ['p_atk', 'nc2_atk', 'nc10_atk'], ['p_kaworu', 'nc3_kaworu', 'nc5_kaworu'], ['ev4', 'evx4_3', 'evx4_5'],
     ['nx7', 'nx10', 'nx12', 'nx15'], ['th4', 'th5', 'th6', 'th7', 'th8'], ['wh3', 'wh4'], ['bb3_2', 'bb3_3'], ['f1_1', 'f1_5', 'f1_8'], ['r6_7', 'r6_9', 'r6_10', 'r6_12', 'r6_15'], ['s6_5', 's6_6', 's6_7', 's6_8'], ['rr4', 'rr5'], ['r3_3', 'r3_4'], ['ew2', 'ew3', 'ew4'],     // ★v16
     ['h2000', 'h2500', 'h3000', 'h3500', 'h4000'], ['nh1000x2', 'nh1000x3', 'nh1000x4'], ['nq30x3', 'nq30x4'], ['ne7', 'ne10', 'ne15', 'ne20'], ['wh3', 'wh4', 'wh5'],     // ★v17.03
@@ -769,7 +764,6 @@ const Records = (() => {
     if ((m = /^nh(\d+)x(\d+)$/.exec(id))) return R((st['h' + m[1]] || 0) >= +m[2], Math.min(st['h' + m[1]] || 0, +m[2]), +m[2]);
     if ((m = /^nq(\d+)x(\d+)$/.exec(id))) return R((st['q' + m[1]] || 0) >= +m[2], Math.min(st['q' + m[1]] || 0, +m[2]), +m[2]);
     if ((m = /^b(\d+)$/.exec(id))) return R(s.n6000 >= +m[1], Math.min(s.n6000, +m[1]), +m[1]);
-    if ((m = /^nok(\d+)$/.exec(id))) { const t = pm.okbtn || 0; return R(t >= +m[1], Math.min(t, +m[1]), +m[1]); }
     if (id === 'p_mania') { const t = Object.keys(pm).filter(k => k !== 'okbtn').reduce((a, k) => a + pm[k], 0); return R(t >= 30, Math.min(t, 30), 30); }
     if ((m = /^p_(.+)$/.exec(id))) return R(cnt(m[1]) >= 1);
     if ((m = /^nsp(\d+)$/.exec(id))) { const t = SUPER_PM.reduce((a, k) => a + cnt(k), 0) + ((s.wv || [])[4] || 0); return R(t >= +m[1], Math.min(t, +m[1]), +m[1]); }
@@ -1545,7 +1539,7 @@ const Records = (() => {
     ['超プレミア', [['last300', '300だけどね', 'nf_300.webp'], ['lastRestart', 'Re:（ST最終回転）', 'nf_re.webp'], ['kaworu', '最後のシ者', 'kaworu.jpg'], ['hikkome', 'もう引っ込められませんよ', 'sp_hikkome.jpg'],
       ['excellent', 'Excellent予告', 'excellent.jpg'], ['push', 'PUSH', 'sp_push.jpg'], ['atk', '落ちブルATTACK', 'atk_title.jpg'], ['akirame', '諦め注意', 'akirame.jpg'], ['holdbtn', 'ボタン長押し', 'nf_hold.webp'], ['rainrem', '虹レム', 'sp_rainrem.jpg']]],
     ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'nf_swarm.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
-      ['gen', '言質とりました', 'gensitu.jpg'], ['last1500', '土壇場の1500', 'nf_last1500.webp'], ['revive', 'リザルト死に戻り復活', 'restart.jpg'], ['o6000', '6000濃厚（裏OK）', 'oni_6000.jpg'], ['ippatsu', '一発告知（裏OK）', '', '⚡'],
+      ['gen', '言質とりました', 'gensitu.jpg'], ['last1500', '土壇場の1500', 'nf_last1500.webp'], ['revive', 'リザルト死に戻り復活', 'restart.jpg'],
       ['cm6000', '6000図柄揃い', 'oni_cm6000.webp'], ['cmgold', '金の鬼図柄揃い', 'oni_cm_gold.webp'], ['shirobare', '白バレ', '', '⚪'], ['whale', '白鯨襲来', '', '🐋'], ['o3000', '3000濃厚', '', '🔱'], ['rbow', '虹バレ', 'niziiro.jpg'], ['ochiscroll', '落ちブルの縦文字', 'ochiburu.webp']]],
     ['レムの違和感', [['nfReverseOut', 'レムが逆向きで左へ', 'nf_walk1.webp', '', 1], ['nfReverse', 'レムが逆向きに歩く', 'nf_walk1.webp', '', 1], ['nfWalkOut', 'レムが右へ歩き去る', 'nf_walk1.webp'], ['nfApproach', 'レムが迫る', 'nf_walk2.webp'],
       ['nfKanji', '鬼の文字が虹色', 'nf_kanji.webp'], ['nfVanish', 'レムが消える', 'nf_walk2.webp']]],

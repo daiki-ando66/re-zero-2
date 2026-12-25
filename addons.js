@@ -4,7 +4,7 @@
 //  2. 大当たり画面のロゴサイズ・余白調整＆違和感答え合わせ枠を右上へ移設（文字被りゼロ）
 //  3. レム告知の重複pt表示を撤去＆スマホ1画面に全操作ボタンが収まるようスリム化
 //  4. 単体ロゴ（oni_rush / oni_6000：jpg/png/webp全対応）＆レム点灯時数字消去
-//  5. 実機図柄法則＆PCスペース長押しハンドル（演出時自動停止・Oキー裏OK）
+//  5. 実機図柄法則＆PCスペース長押しハンドル（演出時自動停止）
 // =========================================================================
 (function initV43Pack() {
   // -----------------------------------------------------------------------
@@ -395,7 +395,7 @@
           <div class="rounded-xl bg-black/55 border border-amber-800/50 p-2.5 text-[10px] text-amber-100/85 space-y-1">
             <div class="font-black text-amber-300">⌨️ PCキーボード操作</div>
             <div>・<strong>Space単押し</strong>：1回転 ／ <strong>長押し</strong>：連続回転（演出発生で自動停止）</div>
-            <div>・<strong>リーチ中Space</strong>：PUSHジャッジ ／ <strong>Oキー</strong>：裏OKボタン</div>
+            <div>・<strong>リーチ中Space</strong>：PUSHジャッジ</div>
           </div>
         </div>
       </div>
@@ -444,7 +444,7 @@
   }
 
   // -----------------------------------------------------------------------
-  // 6. PCキーボード「スペース長押しハンドル」＆「Oキー裏OK」
+  // 6. PCキーボード「スペース長押しハンドル」
   // -----------------------------------------------------------------------
   let spaceDown = false;
   let spaceHoldDelay = null;
@@ -512,12 +512,6 @@
   window.addEventListener('keydown', (e) => {
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-    if (e.code === 'KeyO' && !e.repeat) {
-      const okBtn = document.getElementById('btnSecretOk');
-      if (okBtn) okBtn.click();
-      return;
-    }
 
     if (e.code !== 'Space') return;
     e.preventDefault();
