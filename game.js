@@ -689,7 +689,7 @@ async function startNormalReach(res) {
     pushButtonArea.classList.remove('hidden');
     btnOniPush.classList.remove('botan-rise-in'); void btnOniPush.offsetWidth; btnOniPush.classList.add('botan-rise-in');
     reachBotanText.textContent = sc.isWhale ? '撃破' : 'PUSH';
-    pushHintText.textContent = sc.isWhale ? 'タップ / Spaceで白鯨撃破!!' : 'タップ / Spaceでジャッジ！（OKで裏告知）';
+    pushHintText.textContent = sc.isWhale ? 'タップ / Spaceで白鯨撃破!!' : 'タップ / Spaceでジャッジ！';
 
     const btnCol = (sc.isWhale || sc.isPremier) ? 'rainbow' : sc.cutinColor === 'gold' ? 'gold' : sc.cutinColor === 'red' ? 'red' : '';
     setReachBotanState({ vibe: btnCol === 'gold' || btnCol === 'rainbow' ? 'weak' : 'idle', color: btnCol });
@@ -718,69 +718,18 @@ async function startNormalReach(res) {
 
 btnOniPush.addEventListener('click', () => { if (state.phase === 'REACH') resolveNormalReach(); });
 
-// ★v11 裏ボタン（OK）：どれも40%・1つの当たりにつき1回だけ。光れば確定（ガセなし）。演出は飛ばさない
-const OK_RATE = 0.4;
-const okRoll = () => (TestMode.active && DevForce.okForce) || Math.random() < OK_RATE;     // テスト：必ず成功
-function okLight(kind) {     // kind: 'rb'＝虹（6000濃厚）／'red'＝赤（当たり濃厚）
-  btnSecretOk.classList.remove('ok-rb', 'ok-red'); btnSecretOk.classList.add(kind === 'rb' ? 'ok-rb' : 'ok-red', 'res-furu');
-  window.__okLit = true;
-  try { if (kind === 'rb') { StudioAudio.playKyuin(); FxCanvas.burstRainbow(30); } else { StudioAudio.playSlash(); FxCanvas.spawnRing('#ef4444', 200, 6); } } catch (e) {}
-  pmNote('okbtn');
+// ★v18.02 右下のPUSH：液晶に出ているボタンを押す（裏ボタンは廃止）
+const btnPush = document.getElementById('btnPush');
+let pushHeld = null;
+function pushReady() {
+  const st = window.__spaceTarget; if (st && st.el && st.el.isConnected) return st;
+  if (canTapUniBotan()) return { down: triggerUniBotanTap };
+  if (state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) return { down: () => btnOniPush.click() };
+  return null;
 }
-function okUnlight() { if (!window.__okLit) return; window.__okLit = false; btnSecretOk.classList.remove('ok-rb', 'ok-red', 'res-furu'); }
-function okTarget() {      // 20回転以内（残保留を含む）にある当たり
-  const r = state.reserveQueue.find(x => x.hit); if (r) return r;
-  const i = state.stLookaheadQueue.findIndex(x => x.hit); return (i >= 0 && i < 20) ? state.stLookaheadQueue[i] : null;
-}
-function promoOkFlash() {     // 300・1500・Re:Start の画面（6000へ昇格する時だけ待ち受けがある）：40%で枠が一瞬虹に光る
-  if (window.__promoOkTok === seqToken) return; window.__promoOkTok = seqToken;
-  if (!okRoll()) return;
-  try { const els = spRainbowFrame(lcdFrame, 60); setTimeout(() => els.forEach(e => e.remove()), 750); } catch (e) {}
-  lcdFrame.classList.add('fx-rainbow'); setTimeout(() => lcdFrame.classList.remove('fx-rainbow'), 750);
-  try { StudioAudio.playKyuin(); vibe([60, 30, 100]); } catch (e) {}
-  pmNote('okbtn');
-}
-btnSecretOk.addEventListener('click', () => {
-  if (canInterruptPromotion()) { promoOkFlash(); return; }      // ★v11 押しても演出は飛ばさない（40%で枠が虹に光るだけ）
-  if (state.phase === 'REACH') {
-    const sc = state.pendingReach;
-    if (!sc || sc.secretRevealed || sc.ochiburu || !sc.isHit) return;
-    sc.secretRevealed = true; BgmEngine.cut();
-    if (sc.is3000) {
-      pmNote('o3000'); sc.ochiburu = true; StudioAudio.playOchiburu(true); setLcdNiziiroBack(true);
-      setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
-      lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true });
-      triggerLamp('rainbow', '3,000!!'); 
-      FxCanvas.spawnRing('#fef08a', 300, 9); FxCanvas.spawnLightning('#fef08a', 5); FxCanvas.burstRainbow(64);
-      reachYokokuBadge.textContent = '鬼がかり3,000濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/95 border border-yellow-200 text-yellow-200 shadow pop-in';
-      pushHintText.textContent = 'タップ / Spaceで3,000BONUSへ!!';
-    } else {
-      pmNote('ippatsu'); StudioAudio.playDon(); StudioAudio.playJakin(); setLcdNiziiroBack(true); setAmbientBg('rainbow'); setPremiaFrame(true); lcdFrame.classList.add('fx-rainbow', 'shake-burst');
-      setReachBotanState({ vibe: 'mid', color: 'rainbow' }); triggerLamp('rainbow', '一発告知!!');
-      FxCanvas.spawnLightning('#fef08a', 5); FxCanvas.burstRainbow(58);
-      reachYokokuBadge.textContent = '大当り濃厚!!'; reachYokokuBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-black/95 border border-amber-300 rainbow-grad-text shadow pop-in';
-      pushHintText.textContent = 'タップ / Spaceで図柄揃いへ!!';
-    }
-    return;
-  }
-  if (state.pendingRushHit) {
-    const ph = state.pendingRushHit; if (ph.okRolled) return; ph.okRolled = true;
-    if (ph.type !== 'BONUS_6000' || ph.okRevealed || !okRoll()) return;      // ★v11 6000の時だけ40%で「6000濃厚」（演出は飛ばさない）
-    ph.okRevealed = true; pmNote('o6000'); okLight('rb'); BgmEngine.cut(); StudioAudio.playOchiburu(true);
-    setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '6,000!!'); FxCanvas.spawnLightning('#fef08a', 5);
-    rushTopBadge.classList.remove('hidden'); rushTopBadge.textContent = '鬼がかり6,000濃厚!!';
-    rushTopBadge.className = 'pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border border-yellow-200 rainbow-grad-text shadow-lg pop-in whitespace-nowrap';
-    return;
-  }
-  // ★v11 RUSH中：先バレ中なら6000の時だけ虹、先バレが無くても20回転以内に当たりがあれば赤（6000なら虹）
-  if (state.phase === 'RUSH' || (state.phase === 'ANIMATING' && !state.pendingRushHit)) {
-    const t = okTarget(); if (!t || t.okRolled) return; t.okRolled = true;
-    const sb = !!(state.longSb || t.remSakibare || t.longSb);
-    const is6 = t.bonusType === 'BONUS_6000';
-    if (sb && !is6) return;
-    if (okRoll()) okLight(is6 ? 'rb' : 'red');
-  }
-});
+btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) pushHeld.down(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; if (h && h.up) h.up(); }));
+setInterval(() => { if (!document.hidden) btnPush.classList.toggle('ready', !!pushReady()); }, 150);
 
 async function resolveNormalReach() {
   const sc = state.pendingReach;
@@ -989,13 +938,13 @@ async function playLongSb(tok) {
 function applyLongSbHold() {
   const L = state.longSb; if (!L) return;
   if (L.kind === 'pokyun') { setCabinetGlow('rem'); setRemLampVisual('lit', { bringFront: false }); }
-  else if (L.kind === 'botaburu') { const b = document.getElementById('btnSecretOk'); if (b) { b.classList.add('res-furu'); IwakanHold.add(() => b.classList.remove('res-furu')); } }
+  else if (L.kind === 'botaburu') { const b = document.getElementById('btnPush'); if (b) { b.classList.add('res-furu'); IwakanHold.add(() => b.classList.remove('res-furu')); } }
   else if (L.kind === 'rainbowbg') { setAmbientBg('rainbow'); setLcdNiziiroBack(true); IwakanHold.add(() => { try { setLcdNiziiroBack(false); } catch (e) {} }); }
   else if (L.kind === 'resoni' && state.rushMode !== 'brain') { window.__resHold = 'ALL_ONI'; updateReserveSlots('NORMAL', 'ALL_ONI'); IwakanHold.add(() => { window.__resHold = null; }); }
   const auto = document.getElementById('btnRushAuto'); if (auto) auto.textContent = '🔒 先バレ中';
 }
 function fillStLookaheadQueue(spare = 0) {
-  const cap = infiniteRushMode ? 4 : Math.min(21, Math.max(1, state.stRemaining + spare));     // ★v11 20回転先まで先に決めておく（遠い先バレ・裏ボタン用。決める順番が早いだけで確率は同じ）
+  const cap = infiniteRushMode ? 4 : Math.min(21, Math.max(1, state.stRemaining + spare));     // ★v11 20回転先まで先に決めておく（遠い先バレ用。決める順番が早いだけで確率は同じ）
   while (state.stLookaheadQueue.length < cap) {
     if (state.stLookaheadQueue.some(s => s.hit)) break;
     const isHit = Math.random() < SPEC.ST_PROB;
@@ -1083,7 +1032,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.01';
+const APP_VERSION = 'v18.02';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1692,12 +1641,11 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
   const is6000 = bonusType === 'BONUS_6000';
-  state.phase = 'ANIMATING'; state.pendingRushHit = { type: bonusType, okRevealed: false };
+  state.phase = 'ANIMATING'; state.pendingRushHit = { type: bonusType };
   setControlMode('BUSY'); updateStatsUI();
 
   let currentIwakan = '', direct6000AlreadyAnnounced = false, alarmAlreadyPlaying = false, alignedDig = null;
   const fromLong = !!state.longSb; state.longSb = null;
-  setTimeout(okUnlight, 1200);     // 裏ボタンの光は当たりの演出に入ったら消す
   if (cmSudden && state.rushMode === 'onigakari' && !fromRemSakibare) state.cmStreak = { seq: [cmSudden, cmSudden, cmSudden], pos: 2, hit: true, sudden: true };     // ★v11 突発の鬼図柄     // ★v10 遠い先バレで前倒しした分、当たりの回転の違和感は出さない
 
   try {
@@ -1896,8 +1844,8 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       }
       }
     }
-    // ★v11 裏OKで6000濃厚を見せても、演出は飛ばさない（昇格演出はそのまま）
-    if (is6000 && plan.kind === 'direct') { direct6000AlreadyAnnounced = true; alarmAlreadyPlaying = alarmAlreadyPlaying || !!(state.pendingRushHit && state.pendingRushHit.okRevealed); }
+    // ★v11 演出は飛ばさない（昇格演出はそのまま）
+    if (is6000 && plan.kind === 'direct') { direct6000AlreadyAnnounced = true; alarmAlreadyPlaying = alarmAlreadyPlaying; }
 
     clearIwakanEffects(); state.pendingRushHit = null;
 
@@ -2058,7 +2006,6 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
 }
 
 function finishRush(revivalType = null, kaworu = false) {
-  try { okUnlight(); } catch (e) {}
   BgmEngine.cut(); StudioAudio.playFail();
   state.phase = 'ANIMATING'; setControlMode('BUSY');
   setAmbientBg(''); setCabinetGlow('idle'); setSunburst(false); setVStockBadge(false); setPremiaFrame(false); FxCanvas.setAmbient('ember');
@@ -2225,7 +2172,6 @@ function endHandlePress() { handleActive = false; handleLocked = false; stopHand
 window.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'KeyO' && !e.repeat) { btnSecretOk.click(); return; }
   if (e.code !== 'Space') return;
   e.preventDefault();
   if (typeof RushSelect !== 'undefined' && RushSelect.isOpen()) return;
@@ -2452,6 +2398,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v18.02', date: '2026/12', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）。遊び方のページを追加しました', '裏ボタンをやめて、普通のPUSHボタンにしました（裏ボタンの称号もなくしました）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'v18.01', date: '2026/12', items: ['飾りだけの光や動きを減らして、さらに軽くしました（当たりの合図になる演出・確率・出玉は変わりません）'] },
   { v: 'v18.00', date: '2026/12', items: ['大幅に軽くしました。開いた直後の固まりをなくし、通常時・RUSH・当たりの演出の動きをなめらかにしました（確率・出玉は変わりません）'] },
   { v: 'v17.11', date: '2026/12', items: ['長押しで文字や画像が選択されないようにしました'] },
@@ -2502,7 +2449,7 @@ async function runRushFxTest({ hit = null, mode = 'onigakari', setup = null } = 
   state.longSb = null; state.skipResume = false; try { clearIwakanEffects(); } catch (e) {}
   state.reserveQueue = []; state.remSakibareActive = false;
   state.stLookaheadQueue = [{ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }];
-  DevForce.okForce = false; try { okUnlight(); } catch (e) {}
+  
   if (hit) DevForce.nextRushHit = hit;
   if (setup) setup();
   showToast('🧪 TEST', 900);
@@ -2557,21 +2504,10 @@ const NEW_FX_TESTS = {
   n_skipcm:   { setup: () => { cmStreakTest(['gold', 'gold', 'gold'], 'BONUS_1500'); setTimeout(() => { if (state.phase === 'RUSH') { state.skipResume = false; runRushSkip(); } }, 2600); } },
   n_cmsud:    { setup: () => { state.stLookaheadQueue = [{ hit: true, bonusType: 'BONUS_1500', isReserve: false, remSakibare: false, remPat: 'NORMAL', cmSudden: 'gold' }]; } },
   n_cmsud6:   { setup: () => { state.stLookaheadQueue = [{ hit: true, bonusType: 'BONUS_6000', isReserve: false, remSakibare: false, remPat: 'NORMAL', cmSudden: '6000' }]; } },
-  n_ok20:     { setup: () => { okTest('BONUS_1500'); } },
-  n_ok6:      { setup: () => { okTest('BONUS_6000'); } },
-  n_okpromo:  { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'c1500'; DevForce.okForce = true; setTimeout(() => showToast('🧪 1500の画面でOKを押してください', 2600), 400); } },
   n_akirame:  { hit: 'BONUS_6000', setup: () => { state.stRemaining = 3; state.rushDisp = Math.min(state.rushDisp, 20000); DevForce.akirame = true; updateStatsUI(); setTimeout(() => showToast('🧪 ハズレのまま あと2回転 回してください', 3200), 900); } },
 };
 // テスト：鬼図柄。いまの回転から始めて、当たりがあれば3回転目で揃う（あと2回転は手で回す）
 // テスト：遠い先バレ。10回転先に当たりを置いて、先バレを出したら当たりまで自動で回る
-// テスト：裏ボタン。12回転先に当たりを置く（必ず成功）。OKを押してから手で回す
-function okTest(hitType) {
-  const M = () => ({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
-  const q = []; for (let i = 0; i < 13; i++) q.push(M());
-  q.push({ hit: true, bonusType: hitType, isReserve: false, remSakibare: false, remPat: 'NORMAL', cmRolled: true, longRolled: true });
-  state.stLookaheadQueue = q; if (state.stRemaining < 40) state.stRemaining = 60; DevForce.okForce = true;
-  setTimeout(() => showToast('🧪 OKボタンを押してください（そのあとRUSHオート）', 3000), 900);
-}
 function longSbTest(kind, hitType = 'BONUS_6000') {
   const M = () => ({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
   const q = []; for (let i = 0; i < 11; i++) q.push(M());
@@ -2806,7 +2742,6 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI(); LiveSlump.record(true);
 });
 
-document.getElementById('btnSpin1').addEventListener('click', () => { if (state.phase === 'NORMAL') { stopAuto(); stepHandleSpin(false); } });
 
 document.getElementById('btnAutoSakibare').addEventListener('click', () => {
   if (state.phase !== 'NORMAL') return;
@@ -2838,21 +2773,11 @@ document.getElementById('btnAutoHit').addEventListener('click', () => {
   }, 36);
 });
 
-// リセットは誤タップ防止の2段階：1回目で「もう一度押すとリセット」に変わり、2.5秒以内にもう一度押したときだけ実行（連打で誤爆しないよう直後の0.4秒は無効）
+// ★v18.02 左上の「‹ 🏠」：ホールに戻る
 (function () {
-  const btn = document.getElementById('btnResetPlay'); if (!btn) return;
-  if (window.KA && KA.unit) { KA.mountHome(btn); btn.addEventListener('click', () => { try { stopAuto(); } catch (e) {} }, true); return; }   // ★v17.04 リセットは廃止 →「🏠 ホール」
-  const label = btn.textContent, base = btn.className; let armedAt = 0, tm = null;
-  const disarm = () => { armedAt = 0; btn.textContent = label; btn.className = base; if (tm) { clearTimeout(tm); tm = null; } };
-  btn.addEventListener('click', () => {
-    const now = Date.now();
-    if (!armedAt) {
-      armedAt = now; btn.textContent = 'もう一度で実行'; btn.className = base.replace('text-slate-400', 'text-white').replace('bg-slate-950', 'bg-red-800').replace('border-slate-800', 'border-red-400');
-      tm = setTimeout(disarm, 2500); return;
-    }
-    if (now - armedAt < 400) return;
-    disarm(); resetPlayData();
-  });
+  const btn = document.getElementById('btnResetPlay');
+  if (window.KA && KA.unit) { KA.mountHome(btn); btn.addEventListener('click', () => { try { stopAuto(); } catch (e) {} }, true); } else btn.onclick = () => { location.href = '/'; };
+  btn.textContent = '‹ 🏠';
 })();
 
 function resetPlayData() {
@@ -2888,7 +2813,6 @@ function startRushAutoLoop() {
   }, 55);
 }
 
-document.getElementById('btnRush1').addEventListener('click', () => { if (state.phase === 'RUSH' && !state.longSb) { stopAuto(); state.autoResume = false; handleRushEvent(spinRushOnce(), { fromAuto: false }); } });
 document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); state.autoResume = false; return; } startRushAutoLoop(); });
 // スキップ：当たりまで一気に回す。鬼図柄と遠い先バレだけは止めて見せる（鬼図柄は見せ終わったらスキップに戻る）
 function runRushSkip() {
@@ -3131,12 +3055,15 @@ const DataPanel = (() => {
   const num = (n) => Math.round(n).toLocaleString();
   const signed = (n) => `${n >= 0 ? '+' : ''}${num(n)}`;
 
+  const groupOf = (t) => ['life', 'records', 'titles'].includes(t) ? 'my' : 'unit';
   function paintTabs() {
+    $('dataTitle').textContent = groupOf(tab) === 'my' ? '💰 マイデータ' : '📊 台データ';
     document.querySelectorAll('.data-tab').forEach(b => {
       const on = b.dataset.dtab === tab;
       b.className = 'data-tab flex-1 py-2 rounded-xl text-[11px] sm:text-xs font-black border transition whitespace-nowrap '
         + (on ? 'bg-gradient-to-r from-rose-700 via-amber-600 to-yellow-600 text-white border-yellow-200/60 shadow'
               : 'bg-[#1e0d08]/90 text-amber-200/70 border-amber-900/60')
+        + (groupOf(b.dataset.dtab) !== groupOf(tab) ? ' hidden' : '')      // ★v18.02 台データとマイデータを分けた
         + ((b.dataset.dtab === 'sim' && !TestMode.active) ? ' hidden' : '')
         + ((b.dataset.dtab === 'hall' && !(window.KA && KA.unit)) ? ' hidden' : '');
       if (b.dataset.dtab === 'titles') {     // ★v13 新しく取った称号があれば NEW の印
@@ -3194,7 +3121,7 @@ const DataPanel = (() => {
   function open(t) {
     opened = true; stopAuto(); stopHandleHold(false);
     dataModal.classList.remove('hidden');
-    setTab(t || tab);
+    setTab(t && groupOf(t) !== groupOf(tab) ? t : tab);
   }
   function close() {
     opened = false; dataModal.classList.add('hidden');
@@ -3203,7 +3130,11 @@ const DataPanel = (() => {
   return { open, close, setTab, refresh, isOpen: (t) => opened && (!t || tab === t) };
 })();
 
-document.getElementById('btnOpenData').addEventListener('click', () => DataPanel.open());
+document.getElementById('btnOpenData').addEventListener('click', () => DataPanel.open('stats'));
+document.getElementById('btnOpenMy').addEventListener('click', () => DataPanel.open('life'));
+{ const hm = document.getElementById('howModal'), off = () => hm.classList.add('hidden');
+  document.getElementById('btnOpenHow').addEventListener('click', () => { stopAuto(); stopHandleHold(false); hm.classList.remove('hidden'); });
+  document.getElementById('btnCloseHow').addEventListener('click', off); hm.addEventListener('click', (e) => { if (e.target === hm) off(); }); }
 document.getElementById('btnCloseData').addEventListener('click', () => DataPanel.close());
 dataModal.addEventListener('click', (e) => { if (e.target === dataModal) DataPanel.close(); });
 document.querySelectorAll('.data-tab').forEach(b => b.addEventListener('click', () => DataPanel.setTab(b.dataset.dtab)));

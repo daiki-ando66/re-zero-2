@@ -1151,7 +1151,6 @@ const reachBotanImg = document.getElementById('reachBotanImg');
 const reachBotanRing = document.getElementById('reachBotanRing');
 const reachBotanGlow = document.getElementById('reachBotanGlow');
 const reachBotanText = document.getElementById('reachBotanText');
-const btnSecretOk = document.getElementById('btnSecretOk');
 
 const universalBotanOverlay = document.getElementById('universalBotanOverlay');
 const uniBotanLabel = document.getElementById('uniBotanLabel');
@@ -1850,7 +1849,6 @@ function setActiveScene(sceneName) {
   }
   if (sceneName !== 'reach') { pushButtonArea.classList.add('hidden'); setReachActor(null); }
   if (sceneName !== 'rush-idle') { rushTopBadge.classList.add('hidden'); hiddenRemBadge.classList.add('hidden'); }
-  btnSecretOk.classList.toggle('secret-ok-active', sceneName === 'reach' || sceneName === 'rush-idle' || sceneName === 'bonus');
   syncRushStages();
 }
 
@@ -4168,8 +4166,6 @@ const REM15_PATS = ['SP_BLINK', 'SILENT'];                                      
     filter: drop-shadow(0 0 10px rgba(125,211,252,.85)) drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
   .v9-title { font-weight:900; font-style:italic; letter-spacing:.04em; white-space:nowrap;
     background: linear-gradient(180deg,#fff 0%,#fde68a 38%,#f97316 58%,#fff7d1 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #btnSecretOk.ok-rb { background: linear-gradient(100deg,#f43f5e,#f59e0b,#84cc16,#22d3ee,#a855f7,#f43f5e) !important; background-size: 220% 100% !important; animation: recRbOk 1.2s linear infinite, v9Furu .08s linear infinite; box-shadow: 0 0 18px 4px rgba(255,255,255,.75) !important; color:#fff !important; }
-  #btnSecretOk.ok-red { background: radial-gradient(circle,#fecaca,#dc2626 60%,#7f1d1d) !important; box-shadow: 0 0 16px 4px rgba(239,68,68,.85) !important; color:#fff !important; }
   @keyframes recRbOk { 0% { background-position: 0% 50%; } 100% { background-position: 220% 50%; } }
   .rsel-card { position:absolute; left:50%; top:58%; height:auto; max-width:none !important; transition: transform .34s cubic-bezier(.2,.9,.3,1), opacity .34s, filter .34s; will-change: transform; -webkit-user-drag:none; }
   `;
