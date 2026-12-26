@@ -1109,7 +1109,7 @@ const Records = (() => {
     const f = { profit: 'profit', wed: 'wed', pk: 'pk', tr: 'tr', tt: 'tt', cw: 'cw', spins: 'spins', rushes: 'rushes', mc: 'mc', n6000: 'n6000', lk: 'lk', hp: 'spins' }[metric] || 'profit';
     return Object.assign({}, base, { field: f, dir: (metric === 'tr' || (metric === 'profit' && worst)) ? 'asc' : 'desc' }, metric === 'hp' ? { hp: true } : {});
   }
-  function curMetric() { const mt = ui.rm || 'profit'; return mt === 'more' ? (ui.more || 'wed') : mt; }
+  function curMetric() { const mt = ui.rm || 'rush'; return mt === 'more' ? (ui.more || 'wed') : mt; }
   function curPer(metric) { if (metric === 'tt' || metric === 'cw') return 'a'; const p = ui.rp || 'd'; return ((metric === 'hp' || metric === 'lk') && p === 'a') ? 'd' : p; }
   function curSpec() { const m = curMetric(); return specOf(m, curPer(m), !!ui.worst); }
   const perKind = (per) => per === 'y' ? 'byday' : per === 'd' ? 'bday' : per === 'm' ? 'bmonth' : per === 'pm' ? 'bpmonth' : 'ball';
@@ -1165,9 +1165,9 @@ const Records = (() => {
   }
   function rankSection() {
     if (!onlineEnabled()) return '';
-    const metric = curMetric(), per = curPer(metric), mt = ui.rm || 'profit', sp = curSpec(), b = boards[bk(sp)];
+    const metric = curMetric(), per = curPer(metric), mt = ui.rm || 'rush', sp = curSpec(), b = boards[bk(sp)];
     const chip = (attr, id, on, l) => `<button class="rec-pt${on ? ' on' : ''}" ${attr}="${id}" style="padding:6px 0">${l}</button>`;
-    const mchips = [['profit', '収支'], ['rush', '出玉'], ['hist', '履歴'], ['more', 'その他']].map(([id, l]) => chip('data-rk-m', id, mt === id, l)).join('');
+    const mchips = [['rush', 'RUSH出玉'], ['profit', '収支'], ['hist', '履歴'], ['more', 'その他']].map(([id, l]) => chip('data-rk-m', id, mt === id, l)).join('');
     const hasPer = ['profit', 'rush', 'wed', 'pk', 'tr', 'spins', 'rushes', 'mc', 'n6000', 'hp', 'lk'].includes(metric);
     const pchips = hasPer ? `<div style="display:flex;gap:5px;margin-bottom:6px">${(metric === 'hp' || metric === 'lk' ? ['y', 'd', 'm', 'pm'] : ['y', 'd', 'm', 'pm', 'a']).map(id => chip('data-rk-p', id, per === id, id === 'a' && metric === 'rush' ? '歴代' : PER_LAB[id])).join('')}</div>` : '';
     const sub = mt === 'profit' ? `<div style="display:flex;gap:5px;margin-bottom:6px">${chip('data-rk-w', '0', !ui.worst, 'ベスト')}${chip('data-rk-w', '1', !!ui.worst, 'ワースト')}</div>`
@@ -1538,7 +1538,7 @@ const Records = (() => {
   const ZUKAN = [
     ['超プレミア', [['last300', '300だけどね', 'nf_300.webp'], ['lastRestart', 'Re:（ST最終回転）', 'nf_re.webp'], ['kaworu', '最後のシ者', 'kaworu.jpg'], ['hikkome', 'もう引っ込められませんよ', 'sp_hikkome.jpg'],
       ['excellent', 'Excellent予告', 'excellent.jpg'], ['push', 'PUSH', 'sp_push.jpg'], ['atk', '落ちブルATTACK', 'atk_title.jpg'], ['akirame', '諦め注意', 'akirame.jpg'], ['holdbtn', 'ボタン長押し', 'nf_hold.webp'], ['rainrem', '虹レム', 'sp_rainrem.jpg']]],
-    ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'nf_swarm.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
+    ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'cut_oni6000.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
       ['gen', '言質とりました', 'gensitu.jpg'], ['last1500', '土壇場の1500', 'nf_last1500.webp'], ['revive', 'リザルト死に戻り復活', 'restart.jpg'],
       ['cm6000', '6000図柄揃い', 'oni_cm6000.webp'], ['cmgold', '金の鬼図柄揃い', 'oni_cm_gold.webp'], ['shirobare', '白バレ', '', '⚪'], ['whale', '白鯨襲来', '', '🐋'], ['o3000', '3000濃厚', '', '🔱'], ['rbow', '虹バレ', 'niziiro.jpg'], ['ochiscroll', '落ちブルの縦文字', 'ochiburu.webp']]],
     ['レムの違和感', [['nfReverseOut', 'レムが逆向きで左へ', 'nf_walk1.webp', '', 1], ['nfReverse', 'レムが逆向きに歩く', 'nf_walk1.webp', '', 1], ['nfWalkOut', 'レムが右へ歩き去る', 'nf_walk1.webp'], ['nfApproach', 'レムが迫る', 'nf_walk2.webp'],
@@ -1714,7 +1714,7 @@ const Records = (() => {
       } else { b.dataset.armed = '1'; b.textContent = '⚠️ もう一度押すと全削除'; dangerTimer = setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ 全記録を削除'; }, 4000); }
     }
   }
-  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
+  function mount(root) { ui.root = root; ui.rm = ''; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
   return { setGuard: (fn) => { guard = fn; }, titleSnapshot, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender, mountTitles, titlesRender, hasNewTitle, syncServerTime,

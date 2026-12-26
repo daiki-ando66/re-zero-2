@@ -95,6 +95,7 @@ function drawNewStHead(prevType) {
 let rotRate = 16.5;
 let exchangeRate = 4.0;
 let infiniteRushMode = false;
+(() => { try { if (!localStorage.getItem('dayan:autoBtnV')) { localStorage.setItem('dayan:autoBtnV', '1'); localStorage.setItem('dayan:autoBtn', '0'); } } catch (e) {} })();      // 自動ボタンは初めはオフ。前にONにした端末も、一度だけオフに戻す（リゼロ・リコリコ共通）
 function autoBtnOn() { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } }     // ★v17.07 自動ボタン
 let rankTok = 0;
 Records.setGuard(() => (typeof TestMode !== 'undefined' && TestMode.active) || infiniteRushMode);   // テスト／無限STは記録しない
@@ -120,6 +121,7 @@ const state = {
   sakibareWins: 0,
   totalInvestYen: 0,
   balls: 0,
+  dayBase: { diff: 0, inv: 0, spins: 0, mc: 0, top: 0 },   // v18.03 座った時点までの今日の分（画面の収支・グラフ・総投資・総回転は、これ＋座ってからの増減）
   sitBalls: 0,       // ★v17.04 台に座ったときの持ち玉（収支・差玉は「座ってから」の増減で見る）
   unspentFrac: 0,
   spentBalls: 0,
@@ -193,7 +195,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // =========================================================================
-// 直近セッション リアルタイム差玉スランプグラフ（0発スタート・自動間引き）
+// 今日の差玉スランプグラフ（座り直しても続きから・日付が変わると0から・自動間引き）
 // =========================================================================
 const LiveSlump = (() => {
   let canvas = null, diffEl = null, peakEl = null, bestEl = null;
@@ -219,7 +221,7 @@ const LiveSlump = (() => {
         <canvas id="liveSlumpCanvas" class="w-full h-full block"></canvas>
       </div>
       <div class="flex items-center justify-between mt-1 text-[10px] text-slate-400">
-        <span>0回転・0発スタート（直近セッション）</span>
+        <span>今日のリゼロ（日付が変わると0から）</span>
         <span id="liveSlumpPeak" class="num-fixed">最高: 0 / 最低: 0</span>
       </div>
     `;
@@ -232,7 +234,7 @@ const LiveSlump = (() => {
   }
 
   function currentDiffBalls() {
-    return Math.round(state.balls - state.sitBalls - (state.totalInvestYen / 500) * 125);
+    return state.dayBase.diff + Math.round(state.balls - state.sitBalls - (state.totalInvestYen / 500) * 125);
   }
 
   function record(force = false) {
@@ -277,7 +279,7 @@ const LiveSlump = (() => {
       diffEl.textContent = `${cur >= 0 ? '+' : ''}${cur.toLocaleString()}発`;
       diffEl.className = `text-[11px] font-black num-fixed ${cur > 0 ? 'text-emerald-400' : cur < 0 ? 'text-rose-400' : 'text-white'}`;
     }
-    if (bestEl) bestEl.textContent = `最大 ${state.sessionMaxChains}連 / ${state.sessionMaxOneShot.toLocaleString()}個`;
+    if (bestEl) bestEl.textContent = `最大 ${Math.max(state.dayBase.mc, state.sessionMaxChains)}連 / ${Math.max(state.dayBase.top, state.sessionMaxOneShot).toLocaleString()}個`;
 
     const peak = Math.max(0, ...pts, cur), bottom = Math.min(0, ...pts, cur);
     if (peakEl) peakEl.textContent = `最高: ${peak >= 0 ? '+' : ''}${peak.toLocaleString()} / 最低: ${bottom >= 0 ? '+' : ''}${bottom.toLocaleString()}`;
@@ -441,11 +443,11 @@ function flushStatsUI() {
   try { RushHud.update(); } catch (e) {}
   UiBatch.text('hudRushRemain', state.stRemaining);
   UiBatch.text('dashCurSpin', state.currentSpin.toLocaleString());
-  UiBatch.text('dashTotalSpin', `総 ${state.totalNormalSpins.toLocaleString()}`);
-  UiBatch.text('dashInvest', `${state.totalInvestYen.toLocaleString()}円`);
+  UiBatch.text('dashTotalSpin', `総 ${(state.dayBase.spins + state.totalNormalSpins).toLocaleString()}`);
+  UiBatch.text('dashInvest', `${(state.dayBase.inv + state.totalInvestYen).toLocaleString()}円`);
   UiBatch.text('dashBalls', `${Math.floor(state.balls).toLocaleString()}発`);
 
-  const bal = Math.round((state.balls - state.sitBalls) * exchangeRate) - state.totalInvestYen;
+  const bal = state.dayBase.diff * exchangeRate + Math.round((state.balls - state.sitBalls) * exchangeRate) - state.totalInvestYen;
   const balTxt = `${bal >= 0 ? '+' : ''}${bal.toLocaleString()}円`;
   const tone = bal > 0 ? 'text-emerald-400' : bal < 0 ? 'text-rose-400' : 'text-white';
   UiBatch.text('dashBalance', balTxt); UiBatch.tone('dashBalance', tone, BAL_TONES);
@@ -1032,7 +1034,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.02';
+const APP_VERSION = 'v18.03';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1631,7 +1633,7 @@ async function playOniHitYokoku({ is6000, tok }) {
     return { note: n, confirm: true };
   }
   if (pick === 'gen') { pmNote('gen'); if (window.__preAlign) window.__preAlign(); return { note: await playGensituYokoku(tok), confirm: true }; }
-  if (pick === 'swarm') { pmNote('swarm'); if (window.__preAlign) window.__preAlign(7); return { note: await play6000Swarm(tok), reveal6000: true, confirm: true }; }
+  if (pick === 'swarm') { pmNote('swarm'); return { note: await play6000Swarm(tok, () => { if (window.__preAlign) window.__preAlign(7); }), reveal6000: true, confirm: true }; }
   return { note: '' };
 }
 
@@ -2787,6 +2789,7 @@ function resetPlayData() {
   if (rushStatusBar) rushStatusBar.classList.add('hidden');
   if (rushMetaHud) rushMetaHud.classList.add('hidden');
   setVStockBadge(false);
+  state.dayBase = { diff: 0, inv: 0, spins: 0, mc: 0, top: 0 };
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
     totalInvestYen: 0, balls: 0, sitBalls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
