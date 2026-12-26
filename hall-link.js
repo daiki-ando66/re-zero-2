@@ -19,7 +19,7 @@ const Hall = (() => {
       const ds = state.totalNormalSpins - lastSp, dh = state.firstHits - lastHits;
       if (ds > 0) KA.track('spin', ds);
       if (dh > 0) KA.track('hit', dh);
-      if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); }
+      if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); saveGraph(); }
     }
     lastSp = state.totalNormalSpins; lastHits = state.firstHits;
     KA.busy(!test() && (state.phase === 'RUSH' || state.rushOpen || !!state.pendingRushHit));
@@ -32,12 +32,23 @@ const Hall = (() => {
     try { normalSub.textContent = '日付が変わったので精算しました'; } catch (e) {}
     sync(); updateStatsUI();
   }
+  // v18.03：座った時に今日の分を記録から読んで、収支・差玉グラフを続きから（座り直しても0に戻らない）。グラフの点は GKEY に残す。無ければ記録の点（約100回転ごと）から
+  const GKEY = 'rezero-oni2:dayGraph';
+  function loadDay() {
+    const d = KA.jst().d, t = Records._data().life.days[d]; if (!t) return;
+    const f = (v) => Math.round((v || 0) / 4), diff = f(t.profit); let g = null; try { g = JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) {}
+    const a = g && g.day === d && Array.isArray(g.p) && g.p.length ? g.p : [0, ...(t.pts || []).map(f)]; if (a[a.length - 1] !== diff) a.push(diff);
+    state.dayBase = { diff, inv: t.invest || 0, spins: t.spins || 0, mc: t.mc || 0, top: t.maxDisp || 0 }; state.sessionGraphPoints = a;
+    try { LiveSlump.draw(); } catch (e) {}
+  }
+  function saveGraph() { if (!on || !ready || hold || test()) return; try { localStorage.setItem(GKEY, JSON.stringify({ day: KA.jst().d, p: state.sessionGraphPoints })); } catch (e) {} }
   function init() {
     if (!on) return;
     KA.init({ machine: 'rezero', isTest: test, isIdle, onDayEnd,
-      onSave: () => { try { lifeSync(); summary(); } catch (e) {} },
+      onSave: () => { try { lifeSync(); summary(); saveGraph(); } catch (e) {} },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
     state.balls = KA.wallet.balls; state.sitBalls = state.balls; state.totalInvestYen = 0;
+    loadDay();
     KA.wallet.resetRef(0);
     lastSp = state.totalNormalSpins; lastHits = state.firstHits;
     ready = true;
