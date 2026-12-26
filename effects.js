@@ -4704,32 +4704,32 @@ const RushSelect = (() => {
 })();
 
 // ---------------------------------------------------------------- 6000群予告（「6000」の群れが画面を横切る：6000濃厚）
-async function play6000Swarm(token) {
+// ★v18.03 背景は変えず、暗くもしない。いまの画面のまま、前触れなしに群れが突っ込んでくる
+//   onCover：群れがいちばん濃い時に1回呼ぶ（後ろの図柄を揃える。背景が見えているので、先に揃えるとばれる）
+async function play6000Swarm(token, onCover = null) {
   if (!lcdFrame) return '';
   const logo = Assets.getLogo('oni6000') || Assets.getLogo('brain6000');
   const wrap = v9Layer(49, 'transparent');
   try {
-    const dim = spDiv(wrap, 'position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.45);opacity:0;');
-    const nfS = window.NewFx && NewFx.img('swarm');     // ★v16.02 プレビュー：鬼レムと金の嵐
-    if (nfS) dim.style.background = `linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45)),url(${nfS}) center/cover`;
-    dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
-    try { StudioAudio.playPuchun(); } catch (e) {}
     const W = lcdFrame.clientWidth || 360, H = lcdFrame.clientHeight || 300;
-    const n = 18;
+    const n = 26;
     for (let i = 0; i < n; i++) {
-      const sz = Math.round(W * (0.2 + Math.random() * 0.28));
-      const y = Math.round(H * (0.06 + Math.random() * 0.82));
-      const rot = -10 + Math.random() * 20;
+      const lead = i < 3;                                             // 先頭の3つは大きく速く
+      const sz = Math.round(W * (lead ? 0.52 + i * 0.05 : 0.2 + Math.random() * 0.32));
+      const y = Math.round(H * (lead ? [0.5, 0.24, 0.78][i] : 0.06 + Math.random() * 0.86));
+      const rot = -10 + Math.random() * 20, z = 2 + Math.round(sz / W * 20);
       let el;
-      if (logo) el = v9Img(wrap, logo, 'v9-abs', `left:0;top:${y}px;width:${sz}px;height:auto;z-index:${2 + (i % 5)};filter:drop-shadow(0 0 8px rgba(253,224,71,.9));`);
-      else { el = spDiv(wrap, `position:absolute;left:0;top:${y}px;z-index:${2 + (i % 5)};font-weight:900;font-size:${Math.round(sz * 0.3)}px;color:#fde68a;-webkit-text-stroke:2px #7c2d12;`); el.textContent = '6000'; }
-      const dur = 950 + Math.random() * 550, delay = i * 65;
+      if (logo) el = v9Img(wrap, logo, 'v9-abs', `left:0;top:${y}px;width:${sz}px;height:auto;z-index:${z};will-change:transform;filter:drop-shadow(0 0 8px rgba(253,224,71,.9));`);
+      else { el = spDiv(wrap, `position:absolute;left:0;top:${y}px;z-index:${z};will-change:transform;font-weight:900;font-size:${Math.round(sz * 0.3)}px;color:#fde68a;-webkit-text-stroke:2px #7c2d12;`); el.textContent = '6000'; }
+      const dur = lead ? 620 + i * 60 : 720 + Math.random() * 480, delay = lead ? i * 50 : 120 + (i - 3) * 48;
       el.animate([{ transform: `translate(${W + 20}px,-50%) rotate(${rot}deg)` }, { transform: `translate(${-sz - 30}px,-50%) rotate(${-rot}deg)` }], { duration: dur, delay, easing: 'linear', fill: 'both' });
     }
-    try { FxCanvas.burstGold(40); } catch (e) {}
-    await wait(65 * n + 1300, token);
-    try { FxCanvas.burstRainbow(60); setPremiaFrame(true); StudioAudio.playPokyun(true); } catch (e) {}
-    v9Flash(wrap, 360, '#fde68a', 20, .8);
+    try { StudioAudio.playPokyun(true); } catch (e) {}
+    await wait(760, token);
+    if (onCover) onCover();
+    await wait(1480, token);
+    try { FxCanvas.burstRainbow(60); setPremiaFrame(true); } catch (e) {}
+    v9Flash(wrap, 320, '#fde68a', 40, .7);
     await wait(320, token);
     return '6000群予告';
   } finally { wrap.remove(); }

@@ -4,7 +4,7 @@
 //   C：新演出（鬼文字虹の先バレ／レムが消える／レムが迫る／レム通過予告→鬼がかりリーチ）
 //   抽選の確率は game.js 側。ここは見せ方だけ。テストモードのボタンでOFFにして見比べられる
 const NewFx = (() => {
-  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_hold.webp', swarm: 'nf_swarm.webp', s300: 'nf_300.webp' };
+  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_hold.webp', s300: 'nf_300.webp' };
   const BGN = ['nf_bgn1.webp', 'nf_bgn2.webp', 'nf_bgn3.webp', 'nf_bgn4.webp'];
   const MISC = ['nf_gflame1.webp', 'nf_gflame2.webp', 'nf_kanji.webp', 'nf_kanji_mask.webp', 'nf_walk1.webp', 'nf_walk2.webp', 'nf_brain.webp', 'nf_rem.webp'];
   const ORF = ['nf_emblem.webp', 'nf_mstar.webp', 'nf_onirem.webp', 'nf_goldrem.webp', 'nf_kline.webp'];     // 鬼がかりリーチ

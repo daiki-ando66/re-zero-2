@@ -1538,7 +1538,7 @@ const Records = (() => {
   const ZUKAN = [
     ['超プレミア', [['last300', '300だけどね', 'nf_300.webp'], ['lastRestart', 'Re:（ST最終回転）', 'nf_re.webp'], ['kaworu', '最後のシ者', 'kaworu.jpg'], ['hikkome', 'もう引っ込められませんよ', 'sp_hikkome.jpg'],
       ['excellent', 'Excellent予告', 'excellent.jpg'], ['push', 'PUSH', 'sp_push.jpg'], ['atk', '落ちブルATTACK', 'atk_title.jpg'], ['akirame', '諦め注意', 'akirame.jpg'], ['holdbtn', 'ボタン長押し', 'nf_hold.webp'], ['rainrem', '虹レム', 'sp_rainrem.jpg']]],
-    ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'nf_swarm.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
+    ['プレミア', [['nfPass', 'レム通過予告', 'nf_emblem.webp'], ['t6000', '信頼度6000%', 'nf_ci6000.webp'], ['swarm', '6000群予告', 'cut_oni6000.webp'], ['t77', '信頼度77%', 'nf_ci77.webp'], ['sp', '鬼がかってますねSP', 'wd_onigakari.webp'],
       ['gen', '言質とりました', 'gensitu.jpg'], ['last1500', '土壇場の1500', 'nf_last1500.webp'], ['revive', 'リザルト死に戻り復活', 'restart.jpg'],
       ['cm6000', '6000図柄揃い', 'oni_cm6000.webp'], ['cmgold', '金の鬼図柄揃い', 'oni_cm_gold.webp'], ['shirobare', '白バレ', '', '⚪'], ['whale', '白鯨襲来', '', '🐋'], ['o3000', '3000濃厚', '', '🔱'], ['rbow', '虹バレ', 'niziiro.jpg'], ['ochiscroll', '落ちブルの縦文字', 'ochiburu.webp']]],
     ['レムの違和感', [['nfReverseOut', 'レムが逆向きで左へ', 'nf_walk1.webp', '', 1], ['nfReverse', 'レムが逆向きに歩く', 'nf_walk1.webp', '', 1], ['nfWalkOut', 'レムが右へ歩き去る', 'nf_walk1.webp'], ['nfApproach', 'レムが迫る', 'nf_walk2.webp'],
