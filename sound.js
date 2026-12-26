@@ -1010,6 +1010,23 @@ const StudioAudio = (() => {
     o.start(now); o.stop(now + 0.54);
   }
 
+  // ★v18.03 称号獲得：小さく「チャリン」（先バレの音は使わない。バイブもなし）
+  function playTitle(secret = false) {
+    const c = init(); if (!c) return;
+    const now = c.currentTime;
+    (secret ? [2093, 2637, 3136, 4186] : [2637, 3520]).forEach((f, i) => {
+      const t = now + i * 0.085;
+      [[1, 0.085, 0.75], [2.76, 0.032, 0.32], [5.4, 0.014, 0.14]].forEach(([m, v, len]) => {      // 金属の鳴り（倍音をずらす）
+        if (f * m > 15000) return;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f * m, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(dryBus); g.connect(wetSend);
+        o.start(t); o.stop(t + len + 0.02);
+      });
+    });
+  }
+
   function playFail() {
     const c = init(); if (!c) return;
     const now = c.currentTime;
@@ -1033,6 +1050,6 @@ const StudioAudio = (() => {
     toggleMute: () => { params.muted = !params.muted; if (masterGain) masterGain.gain.value = params.muted ? 0 : params.volume; return params.muted; },
     playPokyun, playSoftHeartbeat, playPuchun, playCrackNoise, playSlash,
     playOchiburu, playKyuin, playWhaleSiren, playReStart,
-    play1500Jackpot, play3000Jackpot, play6000Fanfare, playFail
+    play1500Jackpot, play3000Jackpot, play6000Fanfare, playFail, playTitle
   };
 })();

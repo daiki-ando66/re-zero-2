@@ -2710,7 +2710,7 @@ const TitlePop = (() => {
     return new Promise(res => {
       const el = document.createElement('div'); el.className = 'ttl-pop' + (secret ? ' secret' : ''); el.innerHTML = html; document.body.appendChild(el);
       el.animate([{ transform: 'translate(-50%,-140%)', opacity: 0 }, { transform: 'translate(-50%,8%)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
-      try { StudioAudio.playPokyun(secret); FxCanvas.burstGold(30); if (secret) FxCanvas.burstRainbow(40); } catch (e) {}
+      try { StudioAudio.playTitle(secret); FxCanvas.burstGold(30); if (secret) FxCanvas.burstRainbow(40); } catch (e) {}
       let closed = false;
       const close = () => { if (closed) return; closed = true; el.animate([{ opacity: 1, transform: 'translate(-50%,0)' }, { opacity: 0, transform: 'translate(-50%,-60%)' }], { duration: 320, fill: 'forwards' }); setTimeout(() => { el.remove(); res(); }, 330); };
       el.addEventListener('click', close); setTimeout(close, ms);

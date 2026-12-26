@@ -47,7 +47,7 @@ const NewFx = (() => {
   @keyframes nfRbMove { from { background-position:0% 50%; } to { background-position:150% 50%; } }
   .nf-walk { position:absolute; bottom:-20%; left:50%; height:96%; aspect-ratio:3/4; opacity:.66; transform:translateX(-50%); transform-origin:50% 85%; }
   .nf-shade { position:absolute; left:0; right:0; top:52%; height:48%; background:radial-gradient(ellipse 70% 55% at 50% 60%, rgba(0,0,0,.45), transparent 72%); }
-  .nf-walk img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:nfLurch 2.6s ease-in-out infinite; transform-origin:50% 90%; }
+  .nf-walk img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:nfLurch 2.6s ease-in-out infinite; transform-origin:50% 90%; will-change:transform; }
   .nf-walk img + img { opacity:0; }
   .nf-walk.f2 img:first-child { opacity:0; } .nf-walk.f2 img + img { opacity:1; }
   @keyframes nfLurch { 0%,100% { transform:rotate(-2deg) translateY(0); } 50% { transform:rotate(2.5deg) translateY(1.5%); } }
@@ -167,7 +167,7 @@ const NewFx = (() => {
   html:not(.fx-classic) .nf-fire.f1 { display:none; }
   html:not(.fx-classic) .nf-fire.f2 { animation:nfScroll 26s linear infinite reverse; }
   html:not(.fx-classic) .nf-kanji { animation:none; opacity:.87; }
-  html:not(.fx-classic) .nf-walk img { animation:none; }
+  /* ★v18.03 歩くレムの体の揺れは戻した（止まって見えるため） */
   html:not(.fx-classic) #nfBrain img { animation:none; transform:scale(1.03); }
   html:not(.fx-classic) #nfBrain .nf-aura { animation:none; opacity:.8; }
   html:not(.fx-classic) #nfRem .nf-rk { animation:none; }

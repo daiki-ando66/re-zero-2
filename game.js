@@ -95,6 +95,7 @@ function drawNewStHead(prevType) {
 let rotRate = 16.5;
 let exchangeRate = 4.0;
 let infiniteRushMode = false;
+(() => { try { if (!localStorage.getItem('dayan:autoBtnV')) { localStorage.setItem('dayan:autoBtnV', '1'); localStorage.setItem('dayan:autoBtn', '0'); } } catch (e) {} })();      // 自動ボタンは初めはオフ。前にONにした端末も、一度だけオフに戻す（リゼロ・リコリコ共通）
 function autoBtnOn() { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } }     // ★v17.07 自動ボタン
 let rankTok = 0;
 Records.setGuard(() => (typeof TestMode !== 'undefined' && TestMode.active) || infiniteRushMode);   // テスト／無限STは記録しない
@@ -2399,7 +2400,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v18.03', date: '2026/12', items: ['差玉グラフ・収支・総投資・総回転を「今日の合計」にしました。席を離れて座り直しても0に戻りません（日付が変わると0から）'] },
+  { v: 'v18.03', date: '2026/12', items: ['差玉グラフ・収支・総投資・総回転を「今日の合計」にしました。席を離れて座り直しても0に戻りません（日付が変わると0から）', '鬼がかりRUSHの歩くレムの、体の揺れを戻しました', '称号を取った時の音を、先バレの音から小さい「チャリン」に', '自動ボタンは初めはオフに（ONにしていた人も一度オフに戻ります）'] },
   { v: 'v18.02', date: '2026/12', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）。遊び方のページを追加しました', '裏ボタンをやめて、普通のPUSHボタンにしました（裏ボタンの称号もなくしました）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'v18.01', date: '2026/12', items: ['飾りだけの光や動きを減らして、さらに軽くしました（当たりの合図になる演出・確率・出玉は変わりません）'] },
   { v: 'v18.00', date: '2026/12', items: ['大幅に軽くしました。開いた直後の固まりをなくし、通常時・RUSH・当たりの演出の動きをなめらかにしました（確率・出玉は変わりません）'] },
