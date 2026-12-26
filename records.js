@@ -1109,7 +1109,7 @@ const Records = (() => {
     const f = { profit: 'profit', wed: 'wed', pk: 'pk', tr: 'tr', tt: 'tt', cw: 'cw', spins: 'spins', rushes: 'rushes', mc: 'mc', n6000: 'n6000', lk: 'lk', hp: 'spins' }[metric] || 'profit';
     return Object.assign({}, base, { field: f, dir: (metric === 'tr' || (metric === 'profit' && worst)) ? 'asc' : 'desc' }, metric === 'hp' ? { hp: true } : {});
   }
-  function curMetric() { const mt = ui.rm || 'profit'; return mt === 'more' ? (ui.more || 'wed') : mt; }
+  function curMetric() { const mt = ui.rm || 'rush'; return mt === 'more' ? (ui.more || 'wed') : mt; }
   function curPer(metric) { if (metric === 'tt' || metric === 'cw') return 'a'; const p = ui.rp || 'd'; return ((metric === 'hp' || metric === 'lk') && p === 'a') ? 'd' : p; }
   function curSpec() { const m = curMetric(); return specOf(m, curPer(m), !!ui.worst); }
   const perKind = (per) => per === 'y' ? 'byday' : per === 'd' ? 'bday' : per === 'm' ? 'bmonth' : per === 'pm' ? 'bpmonth' : 'ball';
@@ -1165,9 +1165,9 @@ const Records = (() => {
   }
   function rankSection() {
     if (!onlineEnabled()) return '';
-    const metric = curMetric(), per = curPer(metric), mt = ui.rm || 'profit', sp = curSpec(), b = boards[bk(sp)];
+    const metric = curMetric(), per = curPer(metric), mt = ui.rm || 'rush', sp = curSpec(), b = boards[bk(sp)];
     const chip = (attr, id, on, l) => `<button class="rec-pt${on ? ' on' : ''}" ${attr}="${id}" style="padding:6px 0">${l}</button>`;
-    const mchips = [['profit', '収支'], ['rush', '出玉'], ['hist', '履歴'], ['more', 'その他']].map(([id, l]) => chip('data-rk-m', id, mt === id, l)).join('');
+    const mchips = [['rush', 'RUSH出玉'], ['profit', '収支'], ['hist', '履歴'], ['more', 'その他']].map(([id, l]) => chip('data-rk-m', id, mt === id, l)).join('');
     const hasPer = ['profit', 'rush', 'wed', 'pk', 'tr', 'spins', 'rushes', 'mc', 'n6000', 'hp', 'lk'].includes(metric);
     const pchips = hasPer ? `<div style="display:flex;gap:5px;margin-bottom:6px">${(metric === 'hp' || metric === 'lk' ? ['y', 'd', 'm', 'pm'] : ['y', 'd', 'm', 'pm', 'a']).map(id => chip('data-rk-p', id, per === id, id === 'a' && metric === 'rush' ? '歴代' : PER_LAB[id])).join('')}</div>` : '';
     const sub = mt === 'profit' ? `<div style="display:flex;gap:5px;margin-bottom:6px">${chip('data-rk-w', '0', !ui.worst, 'ベスト')}${chip('data-rk-w', '1', !!ui.worst, 'ワースト')}</div>`
@@ -1714,7 +1714,7 @@ const Records = (() => {
       } else { b.dataset.armed = '1'; b.textContent = '⚠️ もう一度押すと全削除'; dangerTimer = setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ 全記録を削除'; }, 4000); }
     }
   }
-  function mount(root) { ui.root = root; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
+  function mount(root) { ui.root = root; ui.rm = ''; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
   return { setGuard: (fn) => { guard = fn; }, titleSnapshot, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender, mountTitles, titlesRender, hasNewTitle, syncServerTime,
