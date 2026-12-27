@@ -426,6 +426,7 @@ const Assets = (() => {
     // 段2：通常時・当たりの演出の絵
     get(2, 'cut_d0.webp', u => { digits[0] = u; });
     get(2, 'cut_niziiro.webp', u => { vstock.niziiroFx = u; });      // 動く虹背景用（明るさ・あざやかさを先に付けた絵）
+    get(2, 'cut_rim.webp', () => {});                                // 画面のふちだけの虹（真ん中を透明にした絵）
     get(2, 'niziiro.jpg', u => { vstock.niziiro = u; });
     get(2, 'cut_botan.webp', u => setImg(['brainBotanImg', 'reachBotanImg', 'uniBotanImg'], u));
     ['red', 'gold', 'rainbow'].forEach(c => get(2, `cut_logo_${c}.webp`, u => { yakumono[c] = u; }));
@@ -1542,8 +1543,9 @@ function ensureBonusBgLayer() {
     layer = document.createElement('div');
     layer.id = 'bonusCustomBgLayer';
     layer.className = 'pointer-events-none absolute inset-0 z-0 overflow-hidden hidden';
+    layer.style.zIndex = '15';                               // ★v18.04 液晶いっぱいに敷く（文字の枠は z-16 でこの上）
     pane.style.position = 'relative';
-    pane.insertBefore(layer, pane.firstChild);
+    lcdFrame.appendChild(layer);
     Array.from(pane.children).forEach(ch => {
       if (ch !== layer && !ch.classList.contains('absolute')) {
         ch.style.position = 'relative';
@@ -1554,18 +1556,23 @@ function ensureBonusBgLayer() {
   return layer;
 }
 
+// ★v18.04 当たり画面の共通部品：背景の絵は濃いまま、虹は画面のふちだけに光らせる（全面に重ねると絵が白っぽくなる）
+function artBg(src, { rim = false } = {}) {
+  return `<img src="${src}" class="art-bg" alt=""><div class="art-vig"></div>` + (rim ? '<img src="cut_rim.webp" class="art-rim" alt="">' : '');
+}
+
 function setBonusSceneBackdrop(kind = null) {
   const layer = ensureBonusBgLayer();
   if (!layer) return;
   if (!kind) { layer.classList.add('hidden'); layer.innerHTML = ''; return; }
   if (kind === '300' && Assets.getVStock('bg300')) {
-    layer.innerHTML = `<img src="${Assets.getVStock('bg300')}" class="w-full h-full object-cover opacity-88" alt=""><div class="absolute inset-0 bg-black/32"></div>`;
+    layer.innerHTML = artBg(Assets.getVStock('bg300'));
     layer.classList.remove('hidden');
   } else if (kind === '1500' && Assets.getVStock('bg1500')) {
-    layer.innerHTML = `<img src="${Assets.getVStock('bg1500')}" class="w-full h-full object-cover opacity-88" alt=""><div class="absolute inset-0 bg-black/30"></div>`;
+    layer.innerHTML = artBg(Assets.getVStock('bg1500'));
     layer.classList.remove('hidden');
   } else if (kind === 'niziiro' && Assets.getVStock('niziiro')) {
-    layer.innerHTML = `<img src="${Assets.getVStock('niziiroFx')}" class="w-full h-full object-cover fx-niziiro-bg opacity-92" alt=""><div class="absolute inset-0 bg-black/26"></div>`;
+    layer.innerHTML = artBg(Assets.getVStock('bg1500') || Assets.getVStock('niziiroFx'), { rim: true });
     layer.classList.remove('hidden');
   } else if (kind === 'restart' && Assets.getVStock('restart')) {
     const src = Assets.getVStock('restart');
@@ -1603,6 +1610,8 @@ function setBonusSceneBackdrop(kind = null) {
 
 function setBonusLogo(logoKey) {
   let url = null, isV = false;
+  // ★v18.04 Vの画面は、Vを大きく出して文字は1行だけ（本物の1500／300でも、6000へ昇格する前でも同じ見た目）
+  const vPane = scenePanes.bonus; if (vPane) { vPane.classList.toggle('v-art', logoKey === 'v300' || logoKey === 'v1500'); vPane.dataset.pay = logoKey === 'v300' ? '300個 獲得' : '1,500個 獲得'; }
   if (logoKey === 'v300') { url = Assets.getVStock('v300'); isV = true; }
   else if (logoKey === 'v1500') { url = Assets.getVStock('v1500'); isV = true; }
   else if (logoKey) { url = Assets.getLogo(logoKey); }
@@ -1692,7 +1701,11 @@ function setReachActor(type = null) {
   let src = null;
   if (type === 'rem') src = Assets.getRemLamp();
   else if (type === 'pete') src = Assets.getPeteFrame(1) || Assets.getPeteFrame(0);
-  if (src) { reachActorImg.src = src; reachActorBg.classList.add('actor-show'); }
+  // ★v18.04 レムは背景の絵を明るく出すので重ねない。ペテルギウスは専用の絵を液晶いっぱいに
+  const full = type === 'pete' && window.NewFx && NewFx.isOn();
+  reachActorBg.classList.toggle('actor-full', !!full);
+  if (full) src = 'nf_hold.webp';
+  if (src && (full || !(window.NewFx && NewFx.isOn()))) { reachActorImg.src = src; reachActorBg.classList.add('actor-show'); }
   else reachActorBg.classList.remove('actor-show');
 }
 
@@ -1841,6 +1854,7 @@ function hideIwakanAnswer() { subtleWhisperSlot.classList.add('hidden'); subtleW
 
 function setActiveScene(sceneName) {
   if (typeof state !== 'undefined') state.activeScene = sceneName;
+  lcdFrame.classList.toggle('scn-reach', sceneName === 'reach');     // ★v18.04 リーチ中は背景の絵を明るく出す
   if (sceneName !== 'normal') LoadQ.boost();                // 当たり・RUSHが近い：残りの絵を急いで読む
   Object.entries(scenePanes).forEach(([key, el]) => el.classList.toggle('hidden', key !== sceneName));
   if (sceneName !== 'bonus') {
@@ -1875,7 +1889,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
   const niziSrc = Assets.getVStock('niziiroFx');
   if (niziLayer) {
     if ((mode === 'rainbow' || mode === '6000') && niziSrc) {
-      niziLayer.innerHTML = `<img src="${niziSrc}" class="w-full h-full object-cover fx-niziiro-bg" alt=""><div class="absolute inset-0 bg-radial from-transparent via-black/15 to-black/55"></div>`;
+      niziLayer.innerHTML = artFor(logoKey, sub);
       niziLayer.classList.remove('hidden');
     } else {
       niziLayer.classList.add('hidden'); niziLayer.innerHTML = '';
@@ -1916,11 +1930,28 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
 
   fsSub.textContent = sub;
   fsMain.textContent = logoUrl && (main.includes('BONUS') || main.includes('6,000') || main.includes('12,000') || main.includes('RUSH')) ? '' : main;
-  fsExtra.textContent = extra;
+  // ★v18.04 6000の画面：背景は入り方で変え、文字は大きく1行に
+  const is6 = logoKey === 'oni6000' || logoKey === 'brain6000';
+  fullscreenOverlay.classList.toggle('fs-art', mode === 'rainbow' || mode === '6000');
+  fullscreenOverlay.classList.toggle('fs-hero', is6 && artHero(sub));
+  lcdFrame.classList.toggle('art-on', mode === 'rainbow' || mode === '6000');
+  if (is6) { fsExtra.textContent = '6,000個 獲得'; fsExtra.className = 'relative z-10 art-pay'; }
+  else fsExtra.textContent = extra;
+}
+
+// 6000の背景：鬼がかり＝炎／脳が震える＝紫の手／レム告知＝紫の結晶／超プレミア＝金のレム。ほか（RUSH突入など）は赤い集中線
+const ART_HERO = ['虹色のレム', 'もう引っ込められませんよ？', 'PUSH', '超プレミア', '諦め注意'];
+function artHero(sub) { return ART_HERO.includes(sub) && window.NewFx && NewFx.isOn(); }
+function artFor(logoKey, sub) {
+  const rm = typeof state !== 'undefined' ? state.rushMode : '';
+  if (logoKey === 'oni6000' && artHero(sub)) return artBg('gold_bg.jpg', { rim: true }) + '<img src="nf_goldrem.webp" class="art-hero" alt="">';
+  if (logoKey === 'brain6000') return artBg(artHero(sub) ? 'gold_bg.jpg' : 'nf_brain.webp', { rim: true }) + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');
+  if (logoKey === 'oni6000') return artBg(rm === 'rem' ? 'nf_rem.webp' : (Assets.getVStock('oniHaikei') || Assets.getVStock('bg1500')), { rim: true });
+  return artBg(Assets.getVStock('bg1500') || Assets.getVStock('niziiroFx'), { rim: true });
 }
 
 function hideFullscreenOverlay() {
-  fullscreenOverlay.classList.add('hidden');
+  fullscreenOverlay.classList.add('hidden'); fullscreenOverlay.classList.remove('fs-art', 'fs-hero'); lcdFrame.classList.remove('art-on');
   { const d = document.getElementById('fsDia'); if (d) d.remove(); }
   hideFsIwakanAnswer(); if (window.NewFx) NewFx.clearFsBg();
   crtScanLayer.classList.add('hidden');
@@ -4706,9 +4737,24 @@ const RushSelect = (() => {
 // ---------------------------------------------------------------- 6000群予告（「6000」の群れが画面を横切る：6000濃厚）
 // ★v18.03 背景は変えず、暗くもしない。いまの画面のまま、前触れなしに群れが突っ込んでくる
 //   onCover：群れがいちばん濃い時に1回呼ぶ（後ろの図柄を揃える。背景が見えているので、先に揃えるとばれる）
+//   ★v18.04 光は先に絵へ描き込んでおく（26個それぞれに光の計算をさせると、スマホで動きが落ちる）
+const SwarmLogo = {};
+async function swarmLogo(src) {
+  if (!src || SwarmLogo[src]) return SwarmLogo[src] || src;
+  try {
+    const im = new Image(); im.src = src; await im.decode();
+    const w = 360, h = Math.round(w * im.naturalHeight / im.naturalWidth), p = 14;
+    const c = document.createElement('canvas'); c.width = w + p * 2; c.height = h + p * 2;
+    const g = c.getContext('2d'); g.shadowColor = 'rgba(253,224,71,.9)'; g.shadowBlur = 12; g.drawImage(im, p, p, w, h);
+    const b = await new Promise(r => c.toBlob(r, 'image/png'));
+    const u = URL.createObjectURL(b), t = new Image(); t.src = u; await t.decode();
+    SwarmLogo[src] = u; return u;
+  } catch (e) { return src; }
+}
 async function play6000Swarm(token, onCover = null) {
   if (!lcdFrame) return '';
-  const logo = Assets.getLogo('oni6000') || Assets.getLogo('brain6000');
+  const logo = await Promise.race([swarmLogo(Assets.getLogo('oni6000') || Assets.getLogo('brain6000')), new Promise(r => setTimeout(() => r(Assets.getLogo('oni6000') || Assets.getLogo('brain6000')), 400))]);
+  if (token !== seqToken) return '';
   const wrap = v9Layer(49, 'transparent');
   try {
     const W = lcdFrame.clientWidth || 360, H = lcdFrame.clientHeight || 300;
@@ -4719,7 +4765,7 @@ async function play6000Swarm(token, onCover = null) {
       const y = Math.round(H * (lead ? [0.5, 0.24, 0.78][i] : 0.06 + Math.random() * 0.86));
       const rot = -10 + Math.random() * 20, z = 2 + Math.round(sz / W * 20);
       let el;
-      if (logo) el = v9Img(wrap, logo, 'v9-abs', `left:0;top:${y}px;width:${sz}px;height:auto;z-index:${z};will-change:transform;filter:drop-shadow(0 0 8px rgba(253,224,71,.9));`);
+      if (logo) el = v9Img(wrap, logo, 'v9-abs', `left:0;top:${y}px;width:${sz}px;height:auto;z-index:${z};will-change:transform;`);
       else { el = spDiv(wrap, `position:absolute;left:0;top:${y}px;z-index:${z};will-change:transform;font-weight:900;font-size:${Math.round(sz * 0.3)}px;color:#fde68a;-webkit-text-stroke:2px #7c2d12;`); el.textContent = '6000'; }
       const dur = lead ? 620 + i * 60 : 720 + Math.random() * 480, delay = lead ? i * 50 : 120 + (i - 3) * 48;
       el.animate([{ transform: `translate(${W + 20}px,-50%) rotate(${rot}deg)` }, { transform: `translate(${-sz - 30}px,-50%) rotate(${-rot}deg)` }], { duration: dur, delay, easing: 'linear', fill: 'both' });
