@@ -19,3 +19,6 @@
 | `cut_rezeroChain` / `cut_rezeroPurple` / `cut_furueru` / `cut_wedding` | `rezero bonus.jpg` / `pete rezero bonus.jpg` / `hurueru.jpg` / `wd_logo.webp` | 同上 |
 | `cut_v1500` / `cut_v300` | `v1500.jpg` / `v300.jpg` | 同上 |
 | `cut_niziiro` | `niziiro.jpg` | `brightness(1.14) saturate(1.185)` を描き込む |
+| `cut_rim` | `cut_niziiro` | 600×672 に切り抜き、真ん中を楕円で透明にする（v18.04 画面のふちの虹） |
+
+v18.04：`cut_v1500` / `cut_v300` は、上の処理のあとに、鎖やリボンのすき間に残った白と、まわりの青白い粒も透明にした絵です。
