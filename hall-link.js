@@ -63,7 +63,7 @@ const Hall = (() => {
     // 名前：ホールと同じにする
     const sn = Records.setName;
     Records.setName = function (name) { const r = sn.apply(Records, arguments); try { KA.setName(Records._data().lastName || name); } catch (e) {} return r; };
-    try { const d = Records._data(); if (!d.lastName && KA.player.name) Records.setName(KA.player.name); else if (d.lastName && d.lastName !== KA.player.name) KA.setName(d.lastName); } catch (e) {}
+    try { const d = Records._data(); if (KA.player.name) { if (d.lastName !== KA.player.name) Records.setName(KA.player.name); } else if (d.lastName) KA.setName(d.lastName);      /* ホールやほかの台で変えた名前を、リゼロの古い名前で戻さない */ } catch (e) {}
     summary(); updateStatsUI();
   }
   return { init, sync, summary, get on() { return on; } };
