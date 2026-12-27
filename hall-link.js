@@ -18,7 +18,7 @@ const Hall = (() => {
       KA.wallet.sync(state.balls, state.totalInvestYen);
       const ds = state.totalNormalSpins - lastSp, dh = state.firstHits - lastHits;
       if (ds > 0) KA.track('spin', ds);
-      if (dh > 0) KA.track('hit', dh);
+      if (dh > 0) KA.track('hit', dh, { feed: false });      // v18.06：みんなの履歴へは下の noteBonus（単発）と commitRush（RUSH）から
       if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); saveGraph(); }
     }
     lastSp = state.totalNormalSpins; lastHits = state.firstHits;
@@ -60,6 +60,9 @@ const Hall = (() => {
       if (r && !test() && info) KA.track('rush', info.disp, { chains: info.chains, ud: info.n6000 });   // v17.10：みんなの履歴にも（KA側で送る）
       return r;
     };
+    // v18.06：RUSHにならなかった1500は、決まった時にすぐみんなの履歴へ（すぐ次が当たっても抜けない）
+    const nb = Records.noteBonus;
+    Records.noteBonus = function () { const r = nb.apply(Records, arguments); if (!test() && KA.feedSingle) KA.feedSingle(); return r; };
     // 名前：ホールと同じにする
     const sn = Records.setName;
     Records.setName = function (name) { const r = sn.apply(Records, arguments); try { KA.setName(Records._data().lastName || name); } catch (e) {} return r; };
