@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v18.03">
+  <meta name="app-version" content="v18.04">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -198,6 +198,44 @@
     #oniRushStage .oni-digit-img { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.95)) drop-shadow(0 8px 14px rgba(0,0,0,.92)) drop-shadow(0 0 14px rgba(250,204,21,.5)); }
 
     /* ===== 当たり時のV：大きく・叩きつけ・揺れ ===== */
+    /* ★v18.04 当たり画面：絵は濃いまま、虹はふちだけ */
+    .art-bg, .art-rim { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; }
+    .art-bg { animation: artIn .5s ease-out both; }
+    @keyframes artIn { from { transform: scale(1.16); } to { transform: scale(1); } }
+    .art-vig { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 52%, rgba(0,0,0,.18) 20%, rgba(0,0,0,.62) 100%); }
+    .art-rim { object-fit:fill; animation: artRim .9s ease-in-out infinite alternate; will-change: opacity; }
+    @keyframes artRim { from { opacity:.6; } to { opacity:1; } }
+    .art-hero { position:absolute; left:50%; top:11%; width:64%; max-width:none; transform:translateX(-50%); animation: artHero .55s cubic-bezier(.2,.9,.3,1.15) both; }
+    @keyframes artHero { from { transform: translateX(-50%) scale(1.5); opacity:0; } to { transform: translateX(-50%) scale(1); opacity:1; } }
+    .art-pay, .v-art::after { font-weight:900; font-size:clamp(20px,6.4vw,34px); line-height:1.15; color:#fff; text-shadow:0 0 4px #000, 0 2px 6px #000, 0 0 14px #000; white-space:nowrap; }
+    #lcdFrame.art-on #premiaFrameOverlay, #lcdFrame.art-on #lcdNiziiroBackLayer, #lcdFrame.art-on #stageBgCanvas { display:none; }     /* 見えない裏の虹は描かない */
+    #fullscreenOverlay.fs-art .logo-alive-halo { display:none; }
+    #fullscreenOverlay.fs-art .fs-logo-img { max-width:min(88vw,480px); width:100%; max-height:min(38dvh,330px); filter:drop-shadow(0 4px 10px #000); }
+    #fullscreenOverlay.fs-art { padding:62px 8px 6px; }
+    #fullscreenOverlay.fs-hero { justify-content:flex-end; }
+    #fullscreenOverlay.fs-hero #fsSub, #fullscreenOverlay.fs-art:has(#fsIwakanAns) #fsSub { display:none; }
+    #fullscreenOverlay.fs-art #fsIwakanAns { top:13% !important; }
+    #fullscreenOverlay.fs-hero .fs-logo-img { max-height:min(17dvh,150px); }
+    .v-art > #bonusSubLabel, .v-art > #bonusMainTitle, .v-art > #bonusDesc { display:none; }
+    .v-art > #bonusLogoWrap .logo-alive-halo { display:none; }
+    .v-art > #bonusLogoWrap .bonus-v-big { max-height:min(38dvh,340px); max-width:none; width:auto; }
+    .v-art::after { content:attr(data-pay); position:relative; z-index:6; }
+    .v-art:has(> #bonusCountNum:not(.hidden))::after { display:none; }
+    .v-art:has(> #bonusCountNum:not(.hidden)) > #bonusLogoWrap .bonus-v-big { max-height:min(28dvh,250px); }
+    .v-art:has(> #bonusCountNum:not(.hidden)) > #bonusDesc { display:block; }
+    /* ★v18.04 リーチ：背景の絵を明るく、タイトルを大きく */
+    #lcdFrame.scn-reach #nfNorm img { filter:none; }
+    #lcdFrame.scn-reach #nfNorm::after { background:linear-gradient(180deg, rgba(0,0,0,.3), transparent 28%, transparent 50%, rgba(0,0,0,.8) 94%); }
+    #lcdFrame.scn-reach #reachTitleBox:has(#reachTitle:not(:empty)) { background:none; box-shadow:none; }
+    #lcdFrame.scn-reach #reachTitle { font-size:clamp(26px,7.9vw,44px); }
+    #lcdFrame.scn-reach #reachTitleBox::before { content:''; position:absolute; z-index:-1; left:50%; top:50%; width:150%; height:210%; transform:translate(-50%,-50%); background:radial-gradient(closest-side, rgba(0,0,0,.72) 0%, rgba(0,0,0,.5) 55%, transparent 100%); }
+    #lcdFrame.scn-reach #reachTitle.reach-long { font-size:clamp(20px,6.1vw,34px); }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer img { display:none; }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer { z-index:3; background:url(cut_rim.webp) center/100% 100% no-repeat; }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer > div { display:none; }
+    #lcdFrame.scn-reach:has(#lcdNiziiroBackLayer:not(.hidden):not(.niziiro-armed)) #premiaFrameOverlay { display:none; }
+    #reachActorBg.actor-full { inset:-60px -20px -20px; } #reachActorBg.actor-full.actor-show { opacity:.92; }
+    #reachActorBg.actor-full #reachActorImg { width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; object-position:50% 25%; filter:none; }
     .bonus-v-big { max-height: clamp(150px, 27dvh, 270px); max-width: 94%; object-fit: contain; position: relative; z-index: 2;
       animation: vSlamBig .62s cubic-bezier(.16,1,.3,1) forwards, vBigPulse 1.8s ease-in-out .62s infinite; will-change: transform; }
     @keyframes vSlamBig { 0% { transform: scale(2.7); opacity: 0; } 35% { transform: scale(.9); opacity: 1; } 58% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
@@ -1404,10 +1442,10 @@
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=140"></script>
-  <script src="newfx.js?v=11"></script>
+  <script src="effects.js?v=141"></script>
+  <script src="newfx.js?v=12"></script>
   <script src="records.js?v=125"></script>
-  <script src="game.js?v=155"></script>
+  <script src="game.js?v=156"></script>
   <script src="hall-link.js?v=3"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>

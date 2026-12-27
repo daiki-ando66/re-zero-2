@@ -637,7 +637,7 @@ async function startNormalReach(res) {
     if (sc.doGiji && !sc.isWhale) {
       reachSpCategory.textContent = '疑似連'; reachTitle.textContent = '継続 ×2'; reachTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in';
       FxCanvas.spawnRing('#facc15', 220, 6); await wait(380, tok);
-      reachTitle.textContent = '鬼がかり継続 ×3!!'; reachTitle.className = 'text-xl sm:text-3xl font-black crimson-grad-text cutin-slam';
+      reachTitle.textContent = '鬼がかり継続 ×3!!'; reachTitle.className = 'reach-long text-xl sm:text-3xl font-black crimson-grad-text cutin-slam';
       FxCanvas.burstFlames(36); await wait(440, tok);
     }
 
@@ -687,6 +687,8 @@ async function startNormalReach(res) {
     } else {
       reachStepBadge.textContent = '緑カットイン'; reachStepBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/90 border border-emerald-400 text-emerald-200';
     }
+    // ★v18.04 カットインの絵：緑・赤・金の帯が走る（色は今までどおり。見せ方だけ）
+    if (window.NewFx && NewFx.isOn()) { try { await NewFx.reachCut(sc.cutinColor, tok); } catch (e) { if (e === 'CANCELLED') throw e; console.error('reachCut failed', e); } }
 
     pushButtonArea.classList.remove('hidden');
     btnOniPush.classList.remove('botan-rise-in'); void btnOniPush.offsetWidth; btnOniPush.classList.add('botan-rise-in');
@@ -756,7 +758,7 @@ async function resolveNormalReach() {
     updateStatsUI(); return;
   }
 
-  setReachActor(null); BgmEngine.cut();
+  BgmEngine.cut();     // ★v18.04 背景の絵は場面が変わるまで残す（ハズレの時と同じ見え方）
   if (sc.bareType) state.sakibareWins++;
   state.firstHits++; state.phase = 'ANIMATING'; updateStatsUI();
 
@@ -1034,7 +1036,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.03';
+const APP_VERSION = 'v18.04';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2400,6 +2402,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v18.04', date: '2026/12', items: ['当たり画面を新しくしました。300・1500はVを大きく、6000は入り方で背景が変わります', 'リーチの絵を明るく大きくして、緑・赤・金のカットインを追加しました', '6000の演出を軽くしました（確率・出玉は変わりません）'] },
   { v: 'v18.02', date: '2026/12', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）。遊び方のページを追加しました', '裏ボタンをやめて、普通のPUSHボタンにしました（裏ボタンの称号もなくしました）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'v18.01', date: '2026/12', items: ['飾りだけの光や動きを減らして、さらに軽くしました（当たりの合図になる演出・確率・出玉は変わりません）'] },
   { v: 'v18.00', date: '2026/12', items: ['大幅に軽くしました。開いた直後の固まりをなくし、通常時・RUSH・当たりの演出の動きをなめらかにしました（確率・出玉は変わりません）'] },

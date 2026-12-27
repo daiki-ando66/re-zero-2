@@ -140,6 +140,12 @@ const NewFx = (() => {
   .nf-big.blue { color:#eefaff; text-shadow:-2px -2px 0 #000,0px -2px 0 #000,2px -2px 0 #000,-2px 0px 0 #000,2px 0px 0 #000,-2px 2px 0 #000,0px 2px 0 #000,2px 2px 0 #000,0px 3px 0 #000,-4px -4px 0 #1e40af,0px -5px 0 #1e40af,4px -4px 0 #1e40af,-5px 0px 0 #1e40af,5px 0px 0 #1e40af,-4px 4px 0 #1e40af,0px 5px 0 #1e40af,4px 4px 0 #1e40af,0px 7px 0 #1e40af,0 0 24px rgba(125,211,252,.75); }
   .nf-mid { font-family:'Noto Sans JP',sans-serif; font-weight:900; color:#fff; text-shadow:-2px -2px 0 #000,0px -2px 0 #000,2px -2px 0 #000,-2px 0px 0 #000,2px 0px 0 #000,-2px 2px 0 #000,0px 2px 0 #000,2px 2px 0 #000,0px 3px 0 #000,0 0 12px rgba(0,0,0,.8); }
   /* カットイン：液晶の真ん中に横長の帯で差し込む */
+  .nf-rcut { position:absolute; inset:0; z-index:44; pointer-events:none; overflow:hidden; }
+  .nf-rcut .dim { position:absolute; inset:0; background:rgba(0,0,0,.6); }
+  .nf-rcut .band { position:absolute; left:-12%; right:-12%; top:27%; height:47%; overflow:hidden; border-top:5px solid var(--c); border-bottom:5px solid var(--c); background:var(--g); box-shadow:0 0 30px var(--g); will-change:transform; }
+  .nf-rcut img { position:absolute; inset:-12% 0; width:100%; height:124%; max-width:none; object-fit:cover; }
+  .nf-rcut .ln { position:absolute; inset:0 -90px 0 0; opacity:.24; background:repeating-linear-gradient(90deg,transparent 0 46px,var(--c) 46px 49px,transparent 49px 83px); will-change:transform; }
+  .nf-rcut .ed { position:absolute; inset:0; box-shadow:inset 0 0 50px var(--g); }
   .nf-cut { position:absolute; inset:0; z-index:60; pointer-events:none; overflow:hidden; }
   .nf-cut .nf-cdim { position:absolute; inset:0; overflow:hidden; }
   .nf-cut .nf-cdim.rb { background:linear-gradient(120deg,#ff3b3b,#ffb000,#fff200,#2ee66b,#19c3ff,#7a5cff,#ff3bd4,#ff3b3b); background-size:300% 300%; animation:nfRbBg 2.4s linear infinite; }
@@ -288,6 +294,35 @@ const NewFx = (() => {
       await wt(ms, tok);
       await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished;
     } finally { fx.stop(); d.remove(); document.body.classList.remove('nf-cutting'); }
+  }
+
+  // ★v18.04 通常時リーチのカットイン：色ごとに絵・速さ・光・音を変える
+  const RCUT = {
+    green: { src: 'nf_ci77.webp', pos: '65% 30%', c: '#6ee7a0', g: '#0c7a3c', ms: 620, inn: 300, sh: 4 },
+    red: { src: 'nf_ci6000.webp', pos: '65% 30%', c: '#ff8a7a', g: '#c01010', ms: 760, inn: 210, sh: 9 },
+    gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 1000, inn: 150, sh: 14 }
+  };
+  async function reachCut(color, tok) {
+    const k = RCUT[color] ? color : 'green', o = RCUT[k], lcd = $('lcdFrame'); if (!lcd) return;
+    await ready([o.src], 700);
+    if (typeof seqToken !== 'undefined' && tok !== seqToken) throw 'CANCELLED';
+    const d = document.createElement('div'); d.className = 'nf-rcut'; d.style.setProperty('--c', o.c); d.style.setProperty('--g', o.g);
+    d.innerHTML = `<div class="dim"></div><div class="band"><img src="${o.src}" alt="" style="object-position:${o.pos}"><div class="ln"></div><div class="ed"></div></div>`;
+    lcd.appendChild(d);
+    try {
+      try { if (k === 'gold') { StudioAudio.playDon(); StudioAudio.playShara(); } else if (k === 'red') StudioAudio.playDon(); else StudioAudio.playWhoosh(.5); } catch (e) {}
+      if (k !== 'green') { flash(d, k === 'gold' ? '#fff6cf' : '#ffd0c8', k === 'gold' ? 420 : 260, 20); }
+      shake(lcd, o.sh, 320);
+      d.querySelector('.dim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, fill: 'both' });
+      const R = 'rotate(-7deg) ';
+      d.querySelector('.band').animate([{ transform: R + 'translateX(112%)' }, { transform: R + 'translateX(-2%)', offset: .82 }, { transform: R + 'translateX(0)' }], { duration: o.inn, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+      d.querySelector('img').animate([{ transform: 'rotate(7deg) scale(1.28)' }, { transform: 'rotate(7deg) scale(1.14)' }], { duration: o.ms + 200, easing: 'ease-out', fill: 'both' });
+      d.querySelector('.ln').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-83px)' }], { duration: k === 'gold' ? 130 : 220, iterations: Infinity });
+      await wt(o.ms, tok);
+      d.querySelector('.band').animate([{ transform: R + 'translateX(0)' }, { transform: R + 'translateX(-115%)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+      d.querySelector('.dim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' });
+      await wt(170, tok);
+    } finally { d.remove(); }
   }
 
   // ---------------- 光のエフェクト（キャンバス）：稲妻・光の粒・桜・衝撃波
@@ -667,7 +702,7 @@ const NewFx = (() => {
     return true;
   }
 
-  return { pz, setOn, isOn, img, fsBg, clearFsBg, cutin, queue, takeQueued, play, playPass, oniReach, sync, revival, fullOpen, fullClose, makeFx, flash, shake, rays, sweep, ready, preload };
+  return { pz, setOn, isOn, img, fsBg, clearFsBg, cutin, reachCut, queue, takeQueued, play, playPass, oniReach, sync, revival, fullOpen, fullClose, makeFx, flash, shake, rays, sweep, ready, preload };
 })();
 window.NewFx = NewFx;
 // ★v17 本番ON：読み込みが終わったら背景を組み立て、画像は少しずつ先読み
