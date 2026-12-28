@@ -3596,25 +3596,21 @@ window.addEventListener('resize', () => {
         const A_MOON = A_MOON0 || moonPre;
         topUiHost.innerHTML = '';
         // 場面：同じ画像のぼかしを敷き、その上に縁を溶かした4:3の絵。kb＝ゆっくり寄る／引く
-        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '', gold = false, pos = '50% 50%' } = {}) => {
+        const scene = (src, { kb = ['scale(1.10)', 'scale(1.02)'], ms = 9000, tint = '', extra = '', gold = false, pos = '50% 50%', face = false } = {}) => {     // face：顔の絵は上に寄せて、両目が入る広さで見せる
           if (!src) return `<div class="relative w-full h-full" style="background:#02040c">${extra}</div>`;
-          const bl = SpBlur.get(src);
           return `<div class="relative w-full h-full overflow-hidden" style="background:#02040c">
-            ${bl ? `<div style="position:absolute;inset:-8%;background:#000 url(${bl}) center/cover no-repeat;opacity:.55"></div>` : ''}
-            <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(2,6,23,.75) 85%)"></div>
+            <img src="${src}" alt="" data-kb="1" style="position:absolute;left:0;top:0;width:100%;height:${face ? '70%' : '100%'};max-width:none;object-fit:cover;object-position:${pos};display:block;transform:${kb[0]};transform-origin:${face ? '50% 0' : pos};z-index:1">
+            <div style="position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(2,6,23,.35),transparent 24%,${face ? 'transparent 46%,#02040c 69%' : 'transparent 58%,rgba(2,6,23,.8)'})"></div>
             ${o_gold({ gold })}
-            <div class="sp-feather" style="position:absolute;left:50%;top:44%;width:min(100vw,62dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;z-index:3">
-              <img src="${src}" alt="" data-kb="1" style="width:100%;height:100%;object-fit:cover;object-position:${pos};display:block;transform:${kb[0]};transform-origin:${pos}">
-            </div>
             ${tint ? `<div style="position:absolute;inset:0;z-index:4;pointer-events:none;${tint}"></div>` : ''}
             ${extra}
           </div>`;
         };
-        function o_gold(o) { return o && o.gold ? '<div data-gold="1" style="position:absolute;inset:0;z-index:2;opacity:0;background:#7a5200 url(gold_bg.jpg) center/cover no-repeat;clip-path:circle(0% at 50% 44%);"></div>' : ''; }
+        function o_gold(o) { return o && o.gold ? '<div data-gold="1" style="position:absolute;inset:0;z-index:3;opacity:0;background:radial-gradient(circle at 74% 36%,rgba(255,255,255,.95) 0%,rgba(214,240,255,.62) 26%,rgba(150,205,255,.2) 52%,transparent 74%);mix-blend-mode:screen;"></div>' : ''; }
         const kbRun = (kb, ms) => { const im = slots[curSlot] && slots[curSlot].querySelector('img[data-kb]'); if (im) im.animate([{ transform: kb[0] }, { transform: kb[1] }], { duration: ms, easing: 'cubic-bezier(.25,.1,.25,1)', fill: 'forwards' }); };
         const show = (src, o = {}) => { const kb = o.kb || ['scale(1.10)', 'scale(1.02)']; crossfadeTo(scene(src, o), { flash: !!o.flash, strongFlash: !!o.strong }); kbRun(kb, o.ms || 9000); };
         const typeLine = async (txt, big) => {
-          topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(9vw,46px)' : 'min(8vw,40px)'};letter-spacing:.18em;text-shadow:0 0 14px #38bdf8,0 0 4px #000;position:absolute;left:0;right:0;bottom:12%;"></div>`;
+          topUiHost.innerHTML = `<div class="font-mincho font-black text-center px-4" id="ayaLine" style="color:#e0f2fe;font-size:${big ? 'min(10.4vw,5.3dvh,64px)' : 'min(10.4vw,5.3dvh,60px)'};letter-spacing:.18em;text-shadow:0 0 16px rgba(56,189,248,.9),0 0 4px #000,0 2px 8px #000;position:absolute;left:0;right:0;bottom:14%;"></div>`;
           const ln = document.getElementById('ayaLine'); let cur = '';
           if (ln) {   // 1行に収める：画面幅を超えるなら文字を小さくする
             ln.style.whiteSpace = 'nowrap'; ln.style.display = 'inline-block'; ln.style.left = '50%'; ln.style.right = 'auto'; ln.style.transform = 'translateX(-50%)'; ln.style.padding = '0';
@@ -3635,33 +3631,33 @@ window.addEventListener('resize', () => {
         setTimeout(() => { try { w0.remove(); } catch (e) {} }, 8000);
         await waitFreeze(8900, token);
         // ③ 見上げる綾波：青い光の中、下からゆっくり寄る
-        show(A_LOOK, { kb: ['scale(1.14) translateY(5%)', 'scale(1.04) translateY(0)'], ms: 5200, tint: 'background:radial-gradient(ellipse at 50% 30%,rgba(125,211,252,.22),transparent 70%);mix-blend-mode:screen;' });
+        show(A_LOOK, { face: true, kb: ['scale(1.14)', 'scale(1.02)'], ms: 5200, tint: 'background:radial-gradient(ellipse at 50% 30%,rgba(125,211,252,.22),transparent 70%);mix-blend-mode:screen;' });
         await waitFreeze(3600, token);
         // ④ 影の落ちた顔：心音が1回「……」
-        show(A_SHADE, { kb: ['scale(1.02)', 'scale(1.12)'], ms: 6000 });
+        show(A_SHADE, { face: true, pos: '62% 50%', kb: ['scale(1.02)', 'scale(1.12)'], ms: 6000 });
         await waitFreeze(900, token);
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
         await typeLine('……', false); await waitFreeze(1500, token);
         topUiHost.innerHTML = '';
         // ⑤ 横顔とエヴァ：一瞬白く光ってから。決意の場面
         fireSoftFlash(true);
-        show(A_EVA, { kb: ['scale(1.08) translateX(2%)', 'scale(1.0) translateX(0)'], ms: 6000, strong: true });
+        show(A_EVA, { kb: ['scale(1.08) translateX(2%)', 'scale(1.0) translateX(0)'], ms: 6000, strong: true, face: true, pos: '62% 50%' });
         await waitFreeze(900, token);
         await typeLine('あなたは死なないわ', true); await waitFreeze(1500, token);
         topUiHost.innerHTML = '';
         // ⑥ 月と手すり：月の光の粒、ゆっくり引いていく
-        show(A_MOON, { kb: ['scale(1.18)', 'scale(1.0)'], ms: 8000, gold: true, extra: SPK + '<div class="aya-glow" style="z-index:2"></div>' });
+        show(A_MOON, { kb: ['scale(1.18)', 'scale(1.0)'], ms: 8000, gold: true, pos: '14% 50%', extra: SPK });
         try { SoftSparkle.start(); } catch (e) {}
         await waitFreeze(2600, token);     // ゆっくり引いていく間
-        { const gd = slots[curSlot] && slots[curSlot].querySelector('[data-gold]');     // 「私」が出る瞬間に金の背景がじわっと広がる（試し）
-          if (gd) gd.animate([{ opacity: 0, clipPath: 'circle(0% at 50% 44%)' }, { opacity: .95, clipPath: 'circle(40% at 50% 44%)', offset: .45 }, { opacity: 1, clipPath: 'circle(85% at 50% 44%)' }], { duration: 2600, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }); }
+        { const gd = slots[curSlot] && slots[curSlot].querySelector('[data-gold]');     // 「私」が出る瞬間に月の光がじわっと満ちる
+          if (gd) gd.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: .85, transform: 'scale(1.1)' }], { duration: 3600, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }); }
         await typeLine('私が守るもの', false); await waitFreeze(1800, token);
         topUiHost.innerHTML = '';
         // ⑦ 笑顔：白い光が満ちて、やさしく。ここだけ暖かい色に（セリフなし）
         const w1 = veil('#fff', 0, 1, 1100);
         await waitFreeze(1150, token);
         const WARM = 'background:linear-gradient(180deg,rgba(255,214,170,.20),rgba(255,180,150,.12));mix-blend-mode:soft-light;';
-        crossfadeTo(scene(A_SMILE1, { tint: WARM, extra: SPK }), { flash: false }); kbRun(['scale(1.04)', 'scale(1.0)'], 4000);
+        crossfadeTo(scene(A_SMILE1, { face: true, tint: WARM, extra: SPK }), { flash: false }); kbRun(['scale(1.04)', 'scale(1.0)'], 4000);
         w1.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1600, easing: 'ease-out', fill: 'forwards' });
         setTimeout(() => { try { w1.remove(); } catch (e) {} }, 1700);
         await waitFreeze(1000, token);
@@ -3804,28 +3800,33 @@ window.addEventListener('resize', () => {
         crossfadeTo(`<div class="relative w-full h-full overflow-hidden" style="background:#06122a">
             ${bl ? `<div style="position:absolute;inset:-8%;background:#000 url(${bl}) center/cover no-repeat;opacity:.5"></div>` : ''}
             <div id="ayaBnScene" style="position:absolute;inset:0;"></div>
-            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(240,249,255,.18),rgba(14,40,80,.15) 40%,rgba(2,6,23,.75));pointer-events:none"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.3),transparent 25%,transparent 52%,rgba(2,6,23,.88) 88%);pointer-events:none"></div>
             <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden">${dust}</div>
             <div style="position:absolute;left:0;right:0;bottom:9%;z-index:8;text-align:center">
-              <div style="font-size:min(3.2vw,14px);font-weight:900;letter-spacing:.34em;color:#e0f2fe;text-shadow:0 0 8px #0369a1,0 0 3px #000">WEDDING BONUS</div>
-              <div id="ayaBnNum" class="num-fixed" style="font-size:min(17vw,96px);font-weight:900;line-height:1.05;color:#f0f9ff;text-shadow:0 0 18px rgba(125,211,252,.95),0 0 4px #0c4a6e,0 3px 10px #000">0</div>
-              <div id="ayaBnDesc" style="margin-top:4px;font-size:min(3.4vw,14px);font-weight:900;color:#e0f2fe;text-shadow:0 0 6px #000"></div>
+              <div style="font-size:min(4.2vw,20px);font-weight:900;letter-spacing:.34em;margin-right:-.34em;margin-bottom:6px;color:#e0f2fe;text-shadow:0 0 8px #0369a1,0 0 3px #000">WEDDING BONUS</div>
+              <div id="ayaBnNum" class="num-fixed" style="font-size:min(17vw,96px);font-weight:900;line-height:1.05;color:#f0f9ff;display:flex;justify-content:center;text-shadow:0 0 18px rgba(125,211,252,.95),0 0 4px #0c4a6e,0 3px 10px #000"></div>
+              <div id="ayaBnDesc" style="margin-top:4px;min-height:1.5em;font-size:min(4.4vw,22px);font-weight:900;color:#e0f2fe;text-shadow:0 0 6px #000"></div>
             </div>
           </div>`, { flash: true, strongFlash: true });
         const scH = document.getElementById('ayaBnScene'), numEl = document.getElementById('ayaBnNum'), descEl = document.getElementById('ayaBnDesc');
         let curImg = null;
         const setScene = (src) => {
           if (!scH || !src) return;
-          const pos = src === A_BACK ? '88% 50%' : '50% 50%';
-          const d = document.createElement('div'); d.className = 'sp-feather';
-          d.style.cssText = 'position:absolute;left:50%;top:40%;width:min(100vw,56dvh);aspect-ratio:1/1;transform:translate(-50%,-50%);overflow:hidden;opacity:0;';
-          d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${pos};display:block">`;
+          const pos = src === A_BACK ? '88% 50%' : src === A_EVA ? '62% 50%' : src === A_MOON ? '14% 50%' : '50% 50%';
+          const d = document.createElement('div');
+          d.style.cssText = 'position:absolute;inset:0;overflow:hidden;opacity:0;';
+          const face = src === A_EVA || src === A_SMILE2;
+          d.innerHTML = `<img src="${src}" alt="" style="width:100%;height:${face ? 72 : 100}%;max-width:none;object-fit:cover;object-position:${pos};display:block;transform-origin:50% 0">${face ? '<div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 46%,#02040c 71%)"></div>' : ''}`;
+          if (face) d.style.background = '#02040c';
           scH.appendChild(d);
           d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
           d.firstChild.animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1.0)' }], { duration: 4000, easing: 'ease-out', fill: 'forwards' });
           const old = curImg; curImg = d; if (old) { old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); setTimeout(() => old.remove(), 950); }
         };
-        const countTo = (from, to, ms) => new Promise(res => { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / ms); if (numEl) numEl.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 2))).toLocaleString(); if (k < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+        // 数字はカヲル君と同じダイヤの数字（絵が読めない時は文字）。書き換えは1秒に約20回まで
+        let numT = 0;
+        const putNum = (n, force, t = 0) => { if (!numEl || (!force && t - numT < 48)) return; numT = t; const h = DiaNum.html(n, 'min(27vw,13.8dvh,170px)', '', true); if (h) { numEl.innerHTML = h; const q = numEl.firstChild; if (q && !force) q.classList.remove('dia-shine'); } else numEl.textContent = n.toLocaleString(); };
+        const countTo = (from, to, ms) => new Promise(res => { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / ms); putNum(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 2))), k >= 1, t); if (k < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
         const STAGES = [[3000, A_BACK], [6000, A_EVA], [9000, A_MOON], [12000, A_SMILE2]];     // 届いたら、その場面に変わる
         let prev = 0;
         for (const [v, img] of STAGES) {
@@ -3843,7 +3844,7 @@ window.addEventListener('resize', () => {
         setTimeout(() => WeddingAudio.playBell(1.25), 420); setTimeout(() => WeddingAudio.playBell(1.50), 860);
         if (numEl) numEl.animate([{ color: '#fff', textShadow: '0 0 30px #ff1f3d,0 0 12px #ff1f3d,0 3px 10px #000', transform: 'scale(1.3)' }, { color: '#fecaca', textShadow: '0 0 24px #ff1f3d,0 3px 10px #000', transform: 'scale(1.05)', offset: .4 }, { color: '#f0f9ff', textShadow: '0 0 18px rgba(125,211,252,.95),0 0 4px #0c4a6e,0 3px 10px #000', transform: 'scale(1)' }], { duration: 1400, easing: 'ease-out' });
         fireSoftFlash(true);
-        if (descEl) descEl.textContent = '鬼がかり6,000＋6,000 ＝ 計12,000個（実質純増 +11,200発）!!';
+        if (descEl) descEl.textContent = '鬼がかり 6,000 ＋ 6,000';
         await waitFreeze(4200, token);
       } else {
       const wedOni = Assets.getWedding('onigakari');
