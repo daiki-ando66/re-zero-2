@@ -492,7 +492,6 @@ const Records = (() => {
     while (t.length > 560 && a.length > 2) { a = thin(a, a.length - 1); t = a.join(','); }
     return t;
   }
-  const BORDER = 16.04;
   // ---- 称号（収支の最高／最低到達など。一度到達したら落ちない）。サブ要素なので控えめに ----
   const EV_SIG = 1989;                                     // 1√回転あたりの収支のばらつき(円)の目安（引き=σ換算用）
   const fmtMan = (v) => v >= 10000 ? (v / 10000).toLocaleString() + '万' : v.toLocaleString();
@@ -1189,7 +1188,7 @@ const Records = (() => {
     const note = `<div class="rec-note" style="margin:0 0 4px;color:#fde68a">${sp.title ? sp.title + ' ・ ' : ''}${TT[metric]}${metric === 'hall' || metric === 'hama' || metric === 'hist' ? '' : ' ・ 上位' + ONLINE_N}${mine ? ' ・ ' + mine : ''}</div>`;
     return `<div class="rec-sec"><div class="rec-h"><span>🏆 ランキング</span><button class="rec-pt" style="flex:none;padding:3px 10px" data-rec-act="reload">更新</button></div>
       <div style="display:flex;gap:5px;margin-bottom:6px">${mchips}</div>${pchips}${sub}${note}${body}
-      <div class="rec-note" style="margin-top:6px">名前をタップすると、その人の詳細（回転率・引き・称号など）が見られます。昨日は0時で確定した結果です。収支は等価換算、日本時間0時で今日・今月が切り替わります。出玉の歴代は${ALL_MIN_DISP.toLocaleString()}個以上、ハマりは${HAMA_MIN.toLocaleString()}回転以上が対象。テスト・無限STは送信されません。送信待ち ${data.outbox.length}件<br>
+      <div class="rec-note" style="margin-top:6px">名前をタップすると、その人の詳細（引き・称号など）が見られます。昨日は0時で確定した結果です。収支は等価換算、日本時間0時で今日・今月が切り替わります。出玉の歴代は${ALL_MIN_DISP.toLocaleString()}個以上、ハマりは${HAMA_MIN.toLocaleString()}回転以上が対象。テスト・無限STは送信されません。送信待ち ${data.outbox.length}件<br>
       <label style="display:flex;align-items:center;gap:6px;margin-top:4px"><input type="checkbox" id="recOnlineOn" ${data.onlineOn ? 'checked' : ''}> オンラインに送信する</label></div></div>`;
   }
   // ---- 📰 今日のハイライト（自動）／分析用コピー ----
@@ -1207,7 +1206,6 @@ const Records = (() => {
     const hd = best(e => num(e.maxDisp), e => num(e.maxDisp) > 0); if (hd) add('💎', `今日の最高出玉は ${q(hd)}（${num(hd.maxDisp).toLocaleString()}個）`, `最高出玉 ${nm(hd)} ${num(hd.maxDisp)}個`);
     const wd = rows.filter(e => num(e.wed) > 0); if (wd.length) add('💍', `ウェディング獲得：${wd.map(e => `${q(e)}×${num(e.wed)}${wedvStr(e.wedv) ? '（' + wedvStr(e.wedv) + '）' : ''}`).join('、')}`, `ウェディング ${wd.map(e => nm(e) + '×' + num(e.wed) + (wedvStr(e.wedv) ? '(' + wedvStr(e.wedv) + ')' : '')).join(', ')}`);
     const hm = best(e => num(e.maxHama), e => num(e.maxHama) >= 1000); if (hm) add('🕳️', `最大ハマりは ${q(hm)}（${num(hm.maxHama).toLocaleString()}回転）`, `最大ハマり ${nm(hm)} ${num(hm.maxHama)}回転`);
-    const rr = rows.filter(e => Number(e.rot) > 0); if (rr.length > 1) { const hi = rr.reduce((x, c) => Number(c.rot) > Number(x.rot) ? c : x), lo = rr.reduce((x, c) => Number(c.rot) < Number(x.rot) ? c : x); add('⚡', `回転率は ${q(hi)} が最高 ${Number(hi.rot).toFixed(1)}、${q(lo)} が最低 ${Number(lo.rot).toFixed(1)}`, `回転率 最高 ${nm(hi)} ${Number(hi.rot).toFixed(1)} / 最低 ${nm(lo)} ${Number(lo.rot).toFixed(1)}`); }
     const lk = rows.filter(e => luckOf(e)); if (lk.length > 1) { const g = lk.reduce((x, c) => luckOf(c).z > luckOf(x).z ? c : x), w = lk.reduce((x, c) => luckOf(c).z < luckOf(x).z ? c : x); add('🍀', `引きが一番良いのは ${q(g)}（${luckOf(g).z >= 0 ? '+' : '−'}${Math.abs(luckOf(g).z).toFixed(1)}σ）、一番悪いのは ${q(w)}（${luckOf(w).z >= 0 ? '+' : '−'}${Math.abs(luckOf(w).z).toFixed(1)}σ）`, `引き 最良 ${nm(g)} ${luckOf(g).z.toFixed(1)}σ / 最悪 ${nm(w)} ${luckOf(w).z.toFixed(1)}σ`); }
     const lt = best(e => num(e.hits) / Math.max(1, num(e.spins)), e => num(e.spins) >= 500 && num(e.hits) >= 2); if (lt) add('🎯', `初当たりが一番軽いのは ${q(lt)}（1/${(num(lt.spins) / num(lt.hits)).toFixed(0)}）`, `初当たり最軽 ${nm(lt)} 1/${(num(lt.spins) / num(lt.hits)).toFixed(0)}`);
     const pkm = best(e => num(e.pk) - num(e.profit), e => num(e.pk) > 0); if (pkm && num(pkm.pk) - num(pkm.profit) >= 30000) add('📉', `一番吐き出したのは ${q(pkm)}（最高 ${yen(num(pkm.pk))} → 今 ${yen(num(pkm.profit))}）`, `最高から最も下げた ${nm(pkm)} 最高${yen(num(pkm.pk))}→今${yen(num(pkm.profit))}`);
@@ -1225,8 +1223,8 @@ const Records = (() => {
   const PS_COLS = ['初当たり数', 'ハマり合計回転', '3000R', '1500R', '1500通常', 'RUSH中6000', 'RUSH中1500', 'RUSH中300', 'RUSH中再始動', 'ST終了数', 'RUSH数', '連チャン合計', '6000直後の判定', 'ウェディング', '500超ハマり', '1000超', '1500超', '2000超', '最大ハマり'];
   function buildReport() {
     const h = hlData(), k = jstKeys(); if (!h) return '';
-    const lines = [`# 鬼がかり2 ${k.label} 全員の今日のデータ（${h.n}人）`, `列: 名前 / 回転 / 初当たり / 収支 / 瞬間最高 / 瞬間最低 / 回転率 / 引き(σ) / RUSH回数 / 最高出玉 / 最大ハマり / 💍(内訳)`];
-    h.rows.slice().sort((a, b) => num(b.profit) - num(a.profit)).forEach(e => { const l = luckOf(e); lines.push([str(e.name, NAME_LEN * 2) || '名無し', num(e.spins), num(e.hits), num(e.profit), num(e.pk), num(e.tr), Number(e.rot) > 0 ? Number(e.rot).toFixed(1) : '-', l ? l.z.toFixed(1) : '-', num(e.rushes), num(e.maxDisp), num(e.maxHama), num(e.wed) + (wedvStr(e.wedv) ? `(${wedvStr(e.wedv)})` : '')].join(' / ')); });
+    const lines = [`# 鬼がかり2 ${k.label} 全員の今日のデータ（${h.n}人）`, `列: 名前 / 回転 / 初当たり / 収支 / 瞬間最高 / 瞬間最低 / 引き(σ) / RUSH回数 / 最高出玉 / 最大ハマり / 💍(内訳)`];
+    h.rows.slice().sort((a, b) => num(b.profit) - num(a.profit)).forEach(e => { const l = luckOf(e); lines.push([str(e.name, NAME_LEN * 2) || '名無し', num(e.spins), num(e.hits), num(e.profit), num(e.pk), num(e.tr), l ? l.z.toFixed(1) : '-', num(e.rushes), num(e.maxDisp), num(e.maxHama), num(e.wed) + (wedvStr(e.wedv) ? `(${wedvStr(e.wedv)})` : '')].join(' / ')); });
     const PS = h.rows.filter(e => typeof e.ps === 'string' && e.ps);
     if (PS.length) {   // ★確率の検証用の詳しい集計（新しいバージョンの人だけ）
       lines.push('', '## 詳しい集計（確率の検証用・ps列）', '列順: ' + PS_COLS.join(' / '));
@@ -1295,23 +1293,7 @@ const Records = (() => {
     const mine = new Set(data.got || []);     // ★v11 自分がまだ取っていないウェディングの種類は「？？？」（ネタバレ防止）
     return a.map((n, i) => n > 0 ? `${(i === 4 && !mine.has('ev4')) ? '？？？' : WV_LAB[i]}${n}` : '').filter(Boolean).join('・');
   }
-  // 自分の画面だけ回転率を幅つきで表示（回すほど狭まり、約5,000回転で確定値）。他人の回転率は常に実数
-  function dayU() { const t = (data.pid || 'x') + jstKeys().d; let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return 0.2 + ((h >>> 0) % 1000) / 1000 * 0.6; }
-  function rotBand(R, n) {
-    n = num(n);
-    if (!(R > 0) || n < 50) return { text: '12〜24', exact: false };
-    const W = 12 * Math.exp(-n / 1700);
-    if (W < 0.4) return { text: R.toFixed(1), exact: true };
-    const u = dayU();
-    return { text: `${Math.max(12, R - W * u).toFixed(1)}〜${Math.min(24, R + W * (1 - u)).toFixed(1)}`, exact: false };
-  }
   const daySpins = () => (data.life.days[jstKeys().d] || {}).spins || 0;
-  function rotTile(r, blurN) {
-    if (!(r > 0)) return tile('実測回転率', '-') + '<div></div>';
-    if (blurN !== undefined) { const bd = rotBand(r, blurN); if (!bd.exact) return tile('今日の回転率（推定）', `${bd.text}回/1k`, 'color:#67e8f9') + tile('ボーダー差', '回すほど絞れます', 'color:#94a3b8'); }
-    const d = r - BORDER;
-    return tile('実測回転率', `${r.toFixed(1)}回/1k`, d >= 0 ? 'color:#34d399' : 'color:#fb7185') + tile('ボーダー差', `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`, d >= 0 ? 'color:#34d399' : 'color:#fb7185');
-  }
   // ★他の人の称号一覧（名前だけ。条件は出さない）。歴代の行に載っている一覧を使い、無ければ1回だけ取りに行く
   const otl = {};
   function othersTitles(e) {
@@ -1336,7 +1318,6 @@ const Records = (() => {
       ${wedvStr(e.wedv) ? `<div style="grid-column:1/3;font-size:11px;color:#f9a8d4;padding:2px 4px">💍の内訳：${wedvStr(e.wedv)}</div>` : ''}
       ${tile('最大連チャン', num(e.mc) > 0 ? num(e.mc) + '連' : D, 'color:#f0abfc')}${tile('平均連チャン', avgChain ? avgChain + '連' : D)}
       ${tile('最大ハマり', num(e.maxHama) > 0 ? num(e.maxHama).toLocaleString() + '回転' : '-')}${tile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : '-')}
-      ${rotTile(Number(e.rot) || 0, (e._k === data.pid && per === 'd') ? num(e.spins) : undefined)}
       ${e.pk !== undefined ? tile('瞬間最高', yen(num(e.pk)), 'color:#34d399') + tile('瞬間最低', yen(num(e.tr)), 'color:#fb7185') : ''}
       <div style="grid-column:1/3">${tile('引き（運）', luckStr(e), l ? (l.z >= 0 ? 'color:#34d399' : 'color:#fb7185') : '')}</div>`;
   }
@@ -1716,7 +1697,7 @@ const Records = (() => {
   }
   function mount(root) { ui.root = root; ui.rm = ''; render(); if (onlineEnabled()) { flush(); lifePush(true); claimWins(); loadBoard(curSpec()).then(render); loadBoard(specOf('profit', 'd', false)).then(render); } }
 
-  return { setGuard: (fn) => { guard = fn; }, titleSnapshot, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, rotBand, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
+  return { setGuard: (fn) => { guard = fn; }, titleSnapshot, claimWins, checkNewTitles, notePremium, noteFirstHit, noteRushHit, openTitlePicker, askTitleOnce, daySpins, flushNow: () => lifeFlushNow(), commitRush, noteBonus, fetchRanks, noteHamari, noteWedding, setName, askNameOnce, mount, render,
     lifeTick, lifeRebase, mountLife, lifeRender, mountTitles, titlesRender, hasNewTitle, syncServerTime,
     _data: () => data, _import: importText, _export: exportText };
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v18.07">
+  <meta name="app-version" content="v18.09">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -867,7 +867,7 @@
       </div>
 
       <div id="ratePanelNote" class="rounded-xl bg-black/50 border border-amber-800/50 p-2.5 text-[10px] leading-relaxed text-amber-100/80">
-        🎰 回転率は日ごとに変わり、遊技中も少しずつ前後します（手動では変更できません）。換金は等価（1発4円）固定です。台データの「実測回転率」で確認できます。
+        🎰 回転率は日ごとに変わり、遊技中も少しずつ前後します（手動では変更できません）。換金は等価（1発4円）固定です。どの台が回るかは、打って探してください。
       </div>
       <div id="ratePanelTest" class="hidden rounded-xl bg-black/50 border border-emerald-700/60 p-2.5 space-y-2">
         <div class="text-[10px] font-black text-emerald-300">🧪 テストモード専用：回転率・換金率の手動設定</div>
@@ -1057,10 +1057,10 @@
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">先バレ勝率</div><div id="dtSakibare" class="text-sm font-black text-amber-300 mt-0.5 num-fixed">0/0 (-)</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最大連チャン</div><div id="dtMaxChain" class="text-sm font-black text-fuchsia-300 mt-0.5 num-fixed">0連</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">最大一撃（払出）</div><div id="dtMaxShot" class="text-sm font-black text-amber-300 mt-0.5 num-fixed">0個</div></div>
-          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">実測回転率</div><div id="dtRot" class="text-sm font-black text-cyan-300 mt-0.5 num-fixed">-</div></div>
+          <div id="dtRotBox" class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5" style="display:none"><div class="text-[10px] text-slate-400">実測回転率</div><div id="dtRot" class="text-sm font-black text-cyan-300 mt-0.5 num-fixed">-</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">総投資</div><div id="dtInvest" class="text-sm font-black text-rose-400 mt-0.5 num-fixed">0円</div></div>
           <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">差玉</div><div id="dtDiff" class="text-sm font-black text-white mt-0.5 num-fixed">+0発</div></div>
-          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5"><div class="text-[10px] text-slate-400">収支（換金）</div><div id="dtBalance" class="text-sm font-black text-white mt-0.5 num-fixed">+0円</div></div>
+          <div class="rounded-xl bg-black/60 border border-amber-900/60 p-2.5" style="grid-column:span 2"><div class="text-[10px] text-slate-400">収支（換金）</div><div id="dtBalance" class="text-sm font-black text-white mt-0.5 num-fixed">+0円</div></div>
         </div>
         <p class="text-[10px] text-slate-500 leading-relaxed">※差玉グラフは遊技画面の一番下にあります。台を移ったり、日付が変わって精算されると、実戦データは0から始まります。</p>
         <details id="histDetails" class="rounded-xl bg-black/40 border border-amber-900/60 p-2">
@@ -1438,14 +1438,14 @@
     };
   })();
   </script>
-  <script src="/common/kingando.js?v=18"></script>
+  <script src="/common/kingando.js?v=20"></script>
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
   <script src="effects.js?v=141"></script>
   <script src="newfx.js?v=12"></script>
-  <script src="records.js?v=125"></script>
-  <script src="game.js?v=159"></script>
-  <script src="hall-link.js?v=5"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
+  <script src="records.js?v=126"></script>
+  <script src="game.js?v=161"></script>
+  <script src="hall-link.js?v=6"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>

@@ -357,11 +357,12 @@ const RateEngine = (() => {
       const r = rng(hash(`${pid}:${key}`)), wide = r() < 0.06;
       base = clamp(CENTER + gauss(r) * (wide ? 3.6 : 1.5) + special);
     }
-    cur = base; acc = 0;
+    cur = base; acc = 0; const w = hallWobble(); if (w != null) cur = w;     // ★v18.08 最初の1,000円から揺らす（元の値がそのまま見えないように）
   }
+  function hallWobble() { try { return window.KA && KA.unit && KA.rateWobble ? KA.rateWobble(base) : null; } catch (e) { return null; } }     // ★v18.08 2027/1/1から、揺れは共通部品で決める
   function onSpent(balls) {
     newDay(); acc += balls;
-    while (acc >= 250) { acc -= 250; cur = clamp(base + (cur - base) * 0.55 + gauss(Math.random) * 1.1); }
+    while (acc >= 250) { acc -= 250; const w = hallWobble(); cur = w != null ? w : clamp(base + (cur - base) * 0.55 + gauss(Math.random) * 1.1); }
     return cur;
   }
   return { onSpent, newDay, get current() { newDay(); return cur; } };
@@ -370,6 +371,7 @@ const RateEngine = (() => {
 function consumeNormalBall() {
   if (!TestMode.active) rotRate = RateEngine.current;   // 通常プレイ：日替わり＋変動（手動不可）
   const ballsPerSpin = 250 / rotRate;
+  if (window.KA && KA.daySpend) KA.daySpend(ballsPerSpin, state.balls, state.totalInvestYen);      // 5万発勝負（玉を減らす前に）
   if (!TestMode.active) rotRate = RateEngine.onSpent(ballsPerSpin);
   state.unspentFrac += ballsPerSpin;
   const whole = Math.floor(state.unspentFrac);
@@ -594,7 +596,7 @@ async function startNormalReach(res) {
   const sc = buildNormalScenario(shiro ? Object.assign({}, res, { hesoType: '1500_RUSH', bareType: null }) : nfPass ? Object.assign({}, res, { bareType: null }) : res);
   if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; }
   if (nfPass) { sc.nfPass = true; sc.isWhale = false; sc.ochiburu = false; }
-  if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, rot: Math.round(rotRate * 10) / 10, bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
+  if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, ...(TestMode.active ? { rot: Math.round(rotRate * 10) / 10 } : {}), bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   state.pendingReach = sc;
 
   if (sc.nfPass) {
@@ -1036,7 +1038,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.07';
+const APP_VERSION = 'v18.09';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1169,7 +1171,7 @@ const PlayLog = (() => {
     };
   }
 
-  const guide = '【読み方】events は時系列。k=N:初当たり(gap=ハマり回転,h=種別,rot=回転率,bare=先バレ,ochi/whale/sp/short=演出フラグ) / RS:6000直後または残保留内の当選判定(prev=直前の当選,idx=何個目で当たったか0=なし,bt=当選種) / '
+  const guide = '【読み方】events は時系列。k=N:初当たり(gap=ハマり回転,h=種別,rot=回転率(テスト中だけ),bare=先バレ,ochi/whale/sp/short=演出フラグ) / RS:6000直後または残保留内の当選判定(prev=直前の当選,idx=何個目で当たったか0=なし,bt=当選種) / '
     + 'R:ST中の当選(bt,st=STの何回転目,ch=連チャン目,sak=レム先バレ) / I:残保留で即連荘 / W:ウェディング成立 / E:STが尽きた(rev=復活の当選) / F:RUSH終了(ch,n6000,wed,disp,net) / P:プレミア演出を見た(id) / T:信頼度表示。'
     + ' analysis に「理論値との比較」の集計あり。ST内当選確率=1/99.9、6000=25%・1500=55%・300=6%・RESTART=14%。';
   // 書き出す範囲：range = 1(今日) / 7 / 30 / 0(全部)
@@ -2402,6 +2404,8 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v18.09', date: '2026/12', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
+  { v: 'v18.08', date: '2026/12', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'v18.04', date: '2026/12', items: ['当たり画面を新しくしました。300・1500はVを大きく、6000は入り方で背景が変わります', 'リーチの絵を明るく大きくして、緑・赤・金のカットインを追加しました', '6000の演出を軽くしました（確率・出玉は変わりません）'] },
   { v: 'v18.02', date: '2026/12', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）。遊び方のページを追加しました', '裏ボタンをやめて、普通のPUSHボタンにしました（裏ボタンの称号もなくしました）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'v18.01', date: '2026/12', items: ['飾りだけの光や動きを減らして、さらに軽くしました（当たりの合図になる演出・確率・出玉は変わりません）'] },
@@ -2885,6 +2889,7 @@ function setRushModeUI(mode) {
 let lastSimPoints = [];
 function runSim100() {
   const HITS = 100;
+  const simRot = parseFloat(document.getElementById('simRotSlider').value) || 16.5;     // ★v18.08 つまみの値で計算（今の台の回転率は使わない）
   let totalSpins = 0, maxHamari = 0, whaleCount = 0, rushCount = 0;
   let totalRushWins = 0, count6000 = 0, horyurenCount = 0, weddingReal = 0, weddingSim = 0;
   let maxPayoutDisp = 0, maxPayoutNet = 0, cumDiff = 0;
@@ -2894,7 +2899,7 @@ function runSim100() {
   for (let i = 0; i < HITS; i++) {
     const spins = Math.floor(Math.log(1 - Math.random()) / Math.log(1 - SPEC.NORMAL_PROB)) + 1;
     totalSpins += spins; if (spins > maxHamari) maxHamari = spins;
-    const investBalls = spins * (250 / rotRate);
+    const investBalls = spins * (250 / simRot);
     let payoutDisp = 0, payoutNet = 0, inRush = false, prevType = null;
 
     const rH = Math.random();
@@ -3095,10 +3100,10 @@ const DataPanel = (() => {
     set('dtMaxChain', `${s.sessionMaxChains}連`);
     set('dtMaxShot', `${num(s.sessionMaxOneShot)}個`);
     set('dtInvest', `${num(s.totalInvestYen)}円`);
-    { // 回転率は幅つき表示（今日の回転数が増えるほど絞れ、約5,000回転で確定値）。テスト中は実数
-      const R = s.spentBalls > 0 ? s.totalNormalSpins / (s.spentBalls / 250) : 0;
-      if (TestMode.active || infiniteRushMode) set('dtRot', R > 0 ? `${R.toFixed(1)} 回/1k` : '-');
-      else { let bd = null; try { bd = Records.rotBand(R, Records.daySpins()); } catch (e) {} set('dtRot', bd ? `${bd.text} 回/1k${bd.exact ? '' : '（推定）'}` : (R > 0 ? `${R.toFixed(1)} 回/1k` : '-')); }
+    { // ★v18.08 回転率は、テスト中だけ出す（ふだんは枠ごと隠す）
+      const R = s.spentBalls > 0 ? s.totalNormalSpins / (s.spentBalls / 250) : 0, show = TestMode.active || infiniteRushMode, box = document.getElementById('dtRotBox');
+      if (box) box.style.display = show ? '' : 'none';
+      set('dtRot', show && R > 0 ? `${R.toFixed(1)} 回/1k` : '-');
     }
     set('dtDiff', `${signed(diff)}発`, `text-sm font-black num-fixed ${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-white'}`);
     set('dtBalance', `${signed(bal)}円`, `text-sm font-black num-fixed ${bal > 0 ? 'text-emerald-400' : bal < 0 ? 'text-rose-400' : 'text-white'}`);
