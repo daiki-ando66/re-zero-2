@@ -44,7 +44,7 @@ const Hall = (() => {
   function saveGraph() { if (!on || !ready || hold || test()) return; try { localStorage.setItem(GKEY, JSON.stringify({ day: KA.jst().d, p: state.sessionGraphPoints })); } catch (e) {} }
   function init() {
     if (!on) return;
-    KA.init({ machine: 'rezero', isTest: test, isIdle, onDayEnd,
+    KA.init({ machine: 'rezero', isTest: test, isIdle, onDayEnd, onCap: () => stopAuto(),
       onSave: () => { try { lifeSync(); summary(); saveGraph(); } catch (e) {} },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
     state.balls = KA.wallet.balls; state.sitBalls = state.balls; state.totalInvestYen = 0;

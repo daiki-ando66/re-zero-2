@@ -371,6 +371,7 @@ const RateEngine = (() => {
 function consumeNormalBall() {
   if (!TestMode.active) rotRate = RateEngine.current;   // 通常プレイ：日替わり＋変動（手動不可）
   const ballsPerSpin = 250 / rotRate;
+  if (window.KA && KA.daySpend) KA.daySpend(ballsPerSpin, state.balls, state.totalInvestYen);      // 5万発勝負（玉を減らす前に）
   if (!TestMode.active) rotRate = RateEngine.onSpent(ballsPerSpin);
   state.unspentFrac += ballsPerSpin;
   const whole = Math.floor(state.unspentFrac);
@@ -1037,7 +1038,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.08';
+const APP_VERSION = 'v18.09';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2403,6 +2404,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
+  { v: 'v18.09', date: '2026/12', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
   { v: 'v18.08', date: '2026/12', items: ['回転率の表示をなくしました。どの台が回るかは、打って探してください'] },
   { v: 'v18.04', date: '2026/12', items: ['当たり画面を新しくしました。300・1500はVを大きく、6000は入り方で背景が変わります', 'リーチの絵を明るく大きくして、緑・赤・金のカットインを追加しました', '6000の演出を軽くしました（確率・出玉は変わりません）'] },
   { v: 'v18.02', date: '2026/12', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）。遊び方のページを追加しました', '裏ボタンをやめて、普通のPUSHボタンにしました（裏ボタンの称号もなくしました）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
