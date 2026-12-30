@@ -266,6 +266,13 @@
     html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after { animation-play-state: paused !important; }
 
     /* 数値パネル（固定枠）＆RUSHスロット */
+    /* 窓の見出しと「閉じる」は、スクロールしてもいつも見えるように上に貼り付ける */
+    #settingsModal > div > div:first-child, #howModal > div > div:first-child, #dataModal > div > div:first-child, #promoTestMenu > div > div:first-child { position: sticky; top: -1px; z-index: 30; background: #2a1008; border-radius: 22px 22px 0 0; }
+    #settingsModal > div > div:first-child { top: -13px; margin: -16px -16px 0; padding: 8px 12px 8px 16px; }
+    #howModal > div > div:first-child, #dataModal > div > div:first-child { top: -9px; margin: -12px -12px 0; padding: 8px 12px; }
+    #promoTestMenu > div > div:first-child { background: #06150f; border-radius: 0; margin: -10px -12px 0; padding: 6px 12px; }
+    #btnCloseSettings, #btnCloseHow, #btnCloseData, #btnClosePromoMenu { min-height: 40px; padding: 0 16px; font-size: 13px; }
+    .rec-tp [data-close], #updInfoOk { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 16px 0 #120604; }
     #statSlot { position: relative; height: 112px; }
     #statDash { height: 100%; }
     .stat-cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; border-radius: 12px; background: rgba(26, 10, 7, 0.92); border: 1px solid rgba(180, 83, 9, 0.5); overflow: hidden; contain: layout paint; }
@@ -1438,7 +1445,7 @@
     };
   })();
   </script>
-  <script src="/common/kingando.js?v=21"></script>
+  <script src="/common/kingando.js?v=23"></script>
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
