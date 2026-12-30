@@ -57,7 +57,10 @@ const Hall = (() => {
     Records.commitRush = function (info) {
       if (info && typeof info === 'object') info.no = KA.unit;
       const r = cr.apply(Records, arguments);
-      if (r && !test() && info) KA.track('rush', info.disp, { chains: info.chains, ud: info.n6000 });   // v17.10：みんなの履歴にも（KA側で送る）
+      if (r && !test() && info) {      // d：5万発勝負の一撃王の内訳（6000・1500・300・Re:Start・ウェディング・3000で始まったか。kingando.js の rushDet と順番をそろえる）
+        const n6 = info.n6000 || 0, n3 = info.n3 || 0, rest = (info.chains || 0) - n6 - n3, s3 = Math.round(((info.disp || 0) - n6 * 6000 - n3 * 300) / 1500) - rest === 1 ? 1 : 0;
+        KA.track('rush', info.disp, { chains: info.chains, ud: n6, d: [n6, Math.max(0, rest - s3), n3, info.rr || 0, info.wed || 0, s3] });
+      }   // v17.10：みんなの履歴にも（KA側で送る）
       return r;
     };
     // v18.06：RUSHにならなかった1500は、決まった時にすぐみんなの履歴へ（すぐ次が当たっても抜けない）
