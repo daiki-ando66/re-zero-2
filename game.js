@@ -2402,7 +2402,7 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
   handleLocked = false; handleActive = false;
 }
 
-// ★更新情報：更新後に初めて開いた時だけ出す（設定からいつでも見られる）
+// ★更新情報：設定からいつでも見られる。大きな更新の時だけ、その行に big: 1 を付けると、初めて開いた時に自動で出る（小さい直しは書かなくてよい）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
   { v: 'v18.09', date: '2026/12', items: ['1月1日から「1日10万円勝負」が始まります。全員同じ10万円分で、その日の収支を競います。残りは画面に出ます'] },
   { v: 'v18.08', date: '2026/12', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
@@ -2436,7 +2436,7 @@ function showUpdateInfo(onClose) {
   document.getElementById('updInfoOk').addEventListener('click', close);
 }
 (() => {
-  try { const k = 'rezero-oni2:seenVer', LV = CHANGELOG[0].v; if (localStorage.getItem(k) !== LV) { localStorage.setItem(k, LV); setTimeout(() => showUpdateInfo(() => { try { Records.askTitleOnce(); } catch (e) {} }), 1400); } } catch (e) {}   // ★v10 更新情報のあとに一度だけ「称号を設定できます」（称号が無い人には出さない）
+  try { const k = 'rezero-oni2:seenVer', LV = CHANGELOG[0].v; if (CHANGELOG[0].big && localStorage.getItem(k) !== LV) { localStorage.setItem(k, LV); setTimeout(() => showUpdateInfo(() => { try { Records.askTitleOnce(); } catch (e) {} }), 1400); } } catch (e) {}   // ★v10 更新情報のあとに一度だけ「称号を設定できます」（称号が無い人には出さない）
   const b = document.getElementById('btnUpdInfo'); if (b) b.addEventListener('click', () => { settingsModal.classList.add('hidden'); showUpdateInfo(); });
 })();
 
