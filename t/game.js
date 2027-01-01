@@ -750,9 +750,9 @@ function pushReady() {
 btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); if (h && h.up) h.up(); }));
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
-  const rdy = !!pushReady(), c = (rdy ? window.__btnC : window.__brC) || '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
+  const rdy = !!pushReady(), c = rdy ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
   if (btnPush.dataset.c !== c) { btnPush.dataset.c = c; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
-  btnPush.classList.toggle('ready', rdy); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
+  btnPush.classList.toggle('ready', rdy); btnPush.classList.toggle('lcd', canTapUniBotan()); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
   if (rushControls.classList.contains('dim') && !rushControls.classList.contains('hidden')) { const b = document.getElementById('btnRushAuto'), t = state.longSb ? '先バレ中' : state.autoResume ? '停止' : 'RUSHオート'; if (b.textContent !== t) b.textContent = t; }
 }
 setInterval(() => { if (!document.hidden) paintDock(); }, 150);
