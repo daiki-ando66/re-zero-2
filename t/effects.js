@@ -2149,7 +2149,11 @@ const SpImg = (() => {
   ['sel_oni.webp', 'sel_brain.webp', 'sel_rem.webp', 'ochiburu.webp', 'mini_rem.webp', 'ice.webp', 'oni_cm_bronze.webp', 'oni_cm_silver.webp', 'oni_cm_gold.webp', 'oni_cm6000.webp',
    'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_hold.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
    'excellent.jpg', 'sp_tonari.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
-  return { get: (f) => { const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
+  // ★v19 縦長に作り直した絵：液晶いっぱいに出す
+  const TATE = { 'atk_hold.jpg': 'atk_tate.webp', 'sp_push.jpg': 'push_tate.webp', 'sp_hikkome.jpg': 'hikkome_tate.webp', 'sp_tonari.jpg': 'tonari_tate.webp' };
+  Object.values(TATE).concat('oni_tate.webp').forEach(f => LoadQ.add(3, f));
+  const tall = (f) => { const t = window.Fx2 && Fx2.on() && TATE[f]; return t && LoadQ.now(t).ok ? t : null; };      // まだ届いていなければ、今までの横長の絵で出す
+  return { tall, get: (f) => { f = tall(f) || f; const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
 })();
 (function injectSpCss() {
   const css = `
@@ -2249,8 +2253,8 @@ function spSweep(wrap, delay = 0, z = 7) {   // 斜めに走る光
 }
 // ★舞台：画像を背景になじませて置く。戻り値の main を動かすと本体が動く
 function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', glow = 'rgba(255,240,200,.9)', pad = '4%', burst = true } = {}) {
-  const src = SpImg.get(file);
-  const root = spDiv(wrap, 'position:absolute;inset:0;z-index:2;overflow:hidden;');
+  const src = SpImg.get(file), full = !!(src && SpImg.tall(file)); if (full) pad = '0';
+  const root = spDiv(wrap, 'position:absolute;inset:0;z-index:2;overflow:hidden;', full ? 'sp-full' : '');
   const bgEl = spBackground(root, bg, 0);
   let blur = null;
   if (src) { blur = SpBlur.layer(root, src, 'z-index:1;opacity:.6;'); }
@@ -2392,7 +2396,7 @@ async function playHikkomePremium(token) {
     sc.main.animate([{ transform: 'translateX(45%) rotate(6deg) scale(.7)', opacity: 0 }, { transform: 'translateX(-2%) rotate(-1deg) scale(1.03)', opacity: 1, offset: .75 }, { transform: 'translateX(0) rotate(0) scale(1)', opacity: 1 }], { duration: 950, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     try { StudioAudio.playShara(); } catch (e) {}
     await wait(1000, token);
-    sc.main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }], { duration: 3600, easing: 'ease-in-out', fill: 'forwards' });
+    sc.main.animate([{ transform: 'scale(1)' }, { transform: SpImg.tall('sp_hikkome.jpg') ? 'scale(1.04)' : 'scale(1.16)' }], { duration: 3600, easing: 'ease-in-out', fill: 'forwards' });
     await wait(1200, token);
     spImpact(host, wrap, '#7dd3fc', { px: 6 }); spSweep(wrap, 0);
     if (sc.sb) sc.sb.anim.playbackRate = 2.5;
@@ -3712,7 +3716,8 @@ async function playOnigakariImageCutin({
   caption = '鬼がかってますね', dur = 3600, withPokyun = true, fromBlackout = false, token
 }) {
   BgmEngine.cut();
-  const imgSrc = Assets.getOnigakari();
+  const tate = !!(window.Fx2 && Fx2.on()), imgSrc = tate ? 'oni_tate.webp' : Assets.getOnigakari();     // 縦長の絵は液晶いっぱいに出す（文字は絵の中にある）
+  if (tate) { const im = new Image(); im.src = imgSrc; }
   const host = lcdOnigakariOverlay;
   if (!host) return;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -3763,6 +3768,7 @@ async function playOnigakariImageCutin({
     await waitFreeze(oniK(600), token);
 
     // ⑤ 「鬼がかってますね」を左から1文字ずつ、虹色でゆっくり
+    if (tate) { await waitFreeze(oniK(2200), token); return; }
     const chars = Array.from(caption);
     if (cap) {
       chars.forEach((ch, i) => {
@@ -4541,7 +4547,7 @@ async function playOchiburuAttack(token) {
     S.sc.main.animate([{ opacity: 0, transform: 'scale(1.08)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, fill: 'forwards' });
     const tgt = S.grid || S.sc.main;
     const ov = document.createElement('div'); ov.style.cssText = 'grid-area:1/1;position:relative;width:100%;height:100%;z-index:6;'; tgt.appendChild(ov);
-    const BTN = 'left:31%;top:62%;width:38%;height:34%;';
+    const full = !!SpImg.tall('atk_hold.jpg'), BTN = full ? 'left:29%;top:73%;width:47%;height:19%;' : 'left:31%;top:62%;width:38%;height:34%;';
     const glow = spDiv(ov, `position:absolute;${BTN}border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(255,255,255,.9) 22%,rgba(186,230,253,.8) 42%,rgba(244,114,182,.45) 60%,transparent 74%);filter:blur(4px);mix-blend-mode:screen;`);
     let gAnim = glow.animate([{ opacity: .6, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1.18)' }, { opacity: .6, transform: 'scale(.92)' }], { duration: 800, iterations: Infinity, easing: 'ease-in-out' });
     const rings = setInterval(() => {     // 外へ広がる光の輪（ウェディングのボタンと同じ誘い方）
@@ -4549,7 +4555,7 @@ async function playOchiburuAttack(token) {
       r.animate([{ opacity: .95, transform: 'scale(.75)' }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 1000, easing: 'ease-out', fill: 'forwards' });
       setTimeout(() => r.remove(), 1020);
     }, 450);
-    const sensor = spDiv(ov, 'position:absolute;left:24%;top:48%;width:52%;height:52%;z-index:8;border-radius:45%;pointer-events:auto;touch-action:none;cursor:pointer;');
+    const sensor = spDiv(ov, `position:absolute;${full ? 'left:12%;top:58%;width:80%;height:42%' : 'left:24%;top:48%;width:52%;height:52%'};z-index:8;border-radius:45%;pointer-events:auto;touch-action:none;cursor:pointer;`);
     sensor.dataset.sensor = 'atk';
     const gauge = spDiv(ov, 'position:absolute;left:25%;right:25%;bottom:2%;height:10px;border:2px solid #fbcfe8;border-radius:8px;background:rgba(0,0,0,.6);z-index:7;overflow:hidden;box-shadow:0 0 10px rgba(244,114,182,.7);');
     const bar = spDiv(gauge, 'height:100%;width:0%;background:linear-gradient(90deg,#f472b6,#fde68a,#a78bfa);');
@@ -4833,7 +4839,7 @@ async function playTonariScene(wrap, token) {
   try { StudioAudio.playShara(); } catch (e) {}
   setTimeout(() => { try { spSweep(wrap, 0); FxCanvas.burstGold(30); } catch (e) {} }, 1200);
   await wait(1500, token);
-  sc.main.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }], { duration: 2400, easing: 'ease-in-out', fill: 'forwards' });
+  sc.main.animate([{ transform: 'scale(1)' }, { transform: SpImg.tall('sp_tonari.jpg') ? 'scale(1.03)' : 'scale(1.07)' }], { duration: 2400, easing: 'ease-in-out', fill: 'forwards' });
   await wait(2300, token);
   return sc;
 }
