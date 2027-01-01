@@ -597,8 +597,6 @@ async function startNormalReach(res) {
   if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; }
   if (nfPass) { sc.nfPass = true; sc.isWhale = false; sc.ochiburu = false; }
   if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, ...(TestMode.active ? { rot: Math.round(rotRate * 10) / 10 } : {}), bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
-  if (TestMode.active && DevForce.f2reach) { Object.assign(sc, { isWhale: false, isPremier: false, doGiji: false }, DevForce.f2reach); DevForce.f2reach = null; }     // テスト専用
-  if (window.Fx2) Fx2.reach(sc);
   state.pendingReach = sc;
 
   if (sc.nfPass) {
@@ -806,7 +804,7 @@ async function resolveNormalReach() {
 
     setActiveScene('bonus');
     setBonusSceneBackdrop('niziiro');
-    setBonusLogo('rezeroPurple'); if (window.Fx2) Fx2.firstHit();
+    setBonusLogo('rezeroPurple');
     bonusSubLabel.className = 'text-[10px] sm:text-xs font-black tracking-[0.16em] text-amber-200 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] leading-none';
     bonusSubLabel.textContent = '図柄揃い大当り';
     bonusMainTitle.className = 'text-lg sm:text-2xl font-black gold-grad-text drop-shadow-[0_3px_10px_rgba(0,0,0,0.95)] pop-in';
@@ -816,8 +814,7 @@ async function resolveNormalReach() {
     await wait(900, tok);
 
     const isRush = sc.hesoType === '1500_RUSH';
-    const f2c = TestMode.active ? DevForce.f2chal : null; DevForce.f2chal = null;     // テスト専用：チャレンジの見せ方を指定
-    const isRedButton = f2c ? f2c === 'red' : isRush && Math.random() < 0.38;
+    const isRedButton = isRush && Math.random() < 0.38;
     if (isRedButton) {
       StudioAudio.playPokyun(false); setAmbientBg('redbare'); triggerLamp('red', '赤ボタン!!'); 
       lcdFrame.classList.add('fx-redbare', 'shake-burst'); FxCanvas.spawnRing('#ef4444', 320, 10); FxCanvas.burstFlames(48);
@@ -825,18 +822,16 @@ async function resolveNormalReach() {
       setTimeout(() => lcdFrame.classList.remove('shake-burst'), 520);
     }
 
-    if (window.Fx2) await Fx2.challengeIn(isRedButton, tok);     // ★v19 紫と鎖のチャレンジ画面
     await waitUniversalBotanTap({
-      label: window.Fx2 && Fx2.on() ? Fx2.challengeLabel(isRedButton) : isRedButton ? '鬼がかりチャレンジ!!【赤ボタン濃厚!!】' : '鬼がかりチャレンジ!!（55% RUSH）',
+      label: isRedButton ? '鬼がかりチャレンジ!!【赤ボタン濃厚!!】' : '鬼がかりチャレンジ!!（55% RUSH）',
       vibe: isRedButton ? 'mid' : 'weak', color: isRedButton ? 'red' : 'gold', redChassis: isRedButton, token: tok
     });
     hideUniversalBotan();
 
     if (isRush) {
-      const isRevival = f2c ? f2c === 'rev' : !isRedButton && Math.random() < 0.45;
+      const isRevival = !isRedButton && Math.random() < 0.45;
       if (isRevival) {
-        if (window.Fx2) Fx2.challengeLose();
-        await playGlassShatterFail(tok); if (window.Fx2) Fx2.endChallenge();
+        await playGlassShatterFail(tok);
         setLcdNiziiroBack(false);      // 本当の失敗ルートと同じく虹背景を消す（背景が残るかどうかでRUSHと分かってしまうのを防ぐ）
         const useOnigakariRevive = Math.random() < 0.62;
         // 鬼がかってますね復活の約10%：いったん「通常1,500 終了」画面まで進み、少しフリーズ→暗転→鬼がかってますね
@@ -855,7 +850,6 @@ async function resolveNormalReach() {
         });
         enterOnigakariRush(state.currentSpin, false);
       } else {
-        if (window.Fx2) await Fx2.challengeWin(tok);
         StudioAudio.playSlash(); firePhysicalSplitSlash(); StudioAudio.play1500Jackpot(true);
         setAmbientBg('rainbow'); setSunburst(true);
         showFullscreenOverlay({
@@ -866,8 +860,7 @@ async function resolveNormalReach() {
         enterOnigakariRush(state.currentSpin, false);
       }
     } else {
-      if (window.Fx2) Fx2.challengeLose();
-      await playGlassShatterFail(tok); if (window.Fx2) Fx2.endChallenge();
+      await playGlassShatterFail(tok);
       setActiveScene('bonus'); setBonusSceneBackdrop(null); setLcdNiziiroBack(false);
       lcdFrame.classList.add('mode-despair-bg'); setBonusLogo('rezeroPurple');
       bonusSubLabel.textContent = '鬼がかりチャレンジ失敗…'; bonusSubLabel.className = 'text-[10px] font-black text-slate-400 leading-none';
@@ -1045,7 +1038,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v18.11';
+const APP_VERSION = 'v18.09';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1359,14 +1352,7 @@ async function afterBonusReserveCheck(prevType) {
 
     state.reserveQueue = skip > 0 ? slots.slice(skip) : slots; updateRes4Dots(state.reserveQueue.length);
     state.stLookaheadQueue = skip > slots.length ? extSlots.slice(skip - slots.length) : extSlots;      // 判定窓で前倒し抽選した5回転目以降（6000以外の当選を含む）をそのまま消化
-    state.stRemaining = SPEC.ST_TOTAL - skip;
-    // ★v19 Re:ady → GO!：突入・Re:Start・6000のあとだけ。オートの時は再開までの間に重ねて出すので、待ち時間は増えない
-    if (window.Fx2 && Fx2.on()) {
-      const gold = !!(hitSlot && !initRun && hitSlot.bonusType !== 'RESTART' && (state.hasVStock || Math.random() < 0.5));     // 保留の中に当たりがある時だけ、金になることがある
-      if (!state.autoResume) { clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); updateStatsUI(); setControlMode('BUSY'); const ms = Fx2.readyGo(prevType, { gold }); if (ms) await wait(ms, tok); }
-      else setTimeout(() => { if (tok === seqToken && state.phase === 'RUSH') Fx2.readyGo(prevType, { gold }); }, 0);
-    }
-    state.phase = 'RUSH';
+    state.stRemaining = SPEC.ST_TOTAL - skip; state.phase = 'RUSH';
     clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); setControlMode('RUSH'); updateStatsUI();
   } catch (e) {}
 }
@@ -1892,7 +1878,6 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 
 function handleRushEvent(ev, { fromAuto = false } = {}) {
   if (!ev) return;
-  if (window.Fx2) Fx2.tension(ev.type === 'MISS' && !infiniteRushMode ? state.stRemaining : 0);
   if (ev.type === 'MISS') {
     if ((window.__uiHold && window.__uiHold.hudRushRemain !== undefined) || hudRushRemain.classList.contains('iwakan-fade-remain')) { /* 違和感で残り回数を変えている／消している間は触らない */ }
     else if (!infiniteRushMode && state.stRemaining <= 10) {
@@ -2089,7 +2074,6 @@ function finishRush(revivalType = null, kaworu = false) {
       try { Records.fetchRanks(state.rushDisp, rk.id).then(paint).catch(() => {}); } catch (e) {}
     }
   }
-  if (window.Fx2) Fx2.door();
   resultModal.classList.remove('hidden'); updateStatsUI();
   if (state.pendingKaworu && state.pendingKaworu.akirame) { const my = ++akiTimerTok; setTimeout(() => { if (my === akiTimerTok) runAkirameRevival(); }, 1600); }   // 諦め注意：ちょっとの間のあと
 }
@@ -2215,7 +2199,7 @@ const promoTestMenu = document.getElementById('promoTestMenu');
 const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null, fx: null, prem: null, kaworu: false,
   hitFx: null, missFx: null, hold: null, cdMode: null, surprise: null, furu: false, akirame: false };   // v9.30：本家演出のテスト用
 function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; DevForce.fx = null; DevForce.prem = null; DevForce.kaworu = false;
-  DevForce.hitFx = null; DevForce.missFx = null; DevForce.hold = null; DevForce.cdMode = null; DevForce.surprise = null; DevForce.furu = false; DevForce.akirame = false; DevForce.f2chal = null; DevForce.f2reach = null; }
+  DevForce.hitFx = null; DevForce.missFx = null; DevForce.hold = null; DevForce.cdMode = null; DevForce.surprise = null; DevForce.furu = false; DevForce.akirame = false; }
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
@@ -2261,7 +2245,7 @@ const TestMode = (() => {
   let active = false, snapJson = null;
 
   function paint() {
-    document.documentElement.classList.toggle('is-test-mode', active); if (window.Fx2) { Fx2.sync(); Fx2.preload(); }
+    document.documentElement.classList.toggle('is-test-mode', active);
     const pill = document.getElementById('testPill'); if (pill) pill.classList.toggle('hidden', !active);
     const btn = document.getElementById('btnToggleTestMode');
     if (btn) {
@@ -2420,7 +2404,6 @@ async function runRushFlowTest({ prem = null, kaworu = false, reLast = false } =
 
 // ★更新情報：設定からいつでも見られる。大きな更新の時だけ、その行に big: 1 を付けると、初めて開いた時に自動で出る（小さい直しは書かなくてよい）
 const CHANGELOG = [      // ★更新情報：最新の1件だけ（更新日時と短い内容）
-  { v: 'v18.10', date: '2027/01', items: ['初当たり・RUSH突入・3000の背景を、液晶いっぱいの虹に戻しました', 'リーチのペテルギウスの絵を外しました', 'リーチのカットインを短くして、テンポを上げました'] },
   { v: 'v18.09', date: '2026/12', items: ['1月1日から「1日10万円勝負」が始まります。全員同じ10万円分で、その日の収支を競います。残りは画面に出ます'] },
   { v: 'v18.08', date: '2026/12', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'v18.04', date: '2026/12', items: ['当たり画面を新しくしました。300・1500はVを大きく、6000は入り方で背景が変わります', 'リーチの絵を明るく大きくして、緑・赤・金のカットインを追加しました', '6000の演出を軽くしました（確率・出玉は変わりません）'] },
@@ -2565,7 +2548,6 @@ document.querySelectorAll('[data-fx]').forEach(btn => {
     if (k === 'n_ttl') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); try { Records.openTitlePicker({ intro: '称号を設定できます' }); } catch (e) {} return; }
     if (k === 'n_select') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); RushSelect.open(state.rushMode || 'onigakari').then(m => { if (state.phase === 'RUSH' || state.phase === 'ANIMATING') setRushModeUI(m); showToast(`選択：${m}`, 1200); }); return; }
     if (k === 'n_upd') { promoTestMenu.classList.add('hidden'); settingsModal.classList.add('hidden'); showUpdateInfo(); return; }
-    if (k.startsWith('f2_')) { Fx2.test(k); return; }     // ★v19 大幅アップデートのお試し
     if (k.startsWith('nf_')) { promoTestMenu.classList.add('hidden'); nfTest(k); return; }     // ★v16.02 新演出プレビュー
     if (NEW_FX_TESTS[k]) { promoTestMenu.classList.add('hidden'); runRushFxTest(NEW_FX_TESTS[k]); return; }
     if (k === 'lite') {     // 軽量版／従来版の見比べ（この端末だけ）
@@ -2835,10 +2817,8 @@ function startRushAutoLoop() {
   if (state.phase !== 'RUSH') return;
   stopAuto(); state.autoMode = 'RUSH'; state.autoResume = true;
   document.getElementById('btnRushAuto').textContent = state.longSb ? '🔒 先バレ中' : '⏹ 停止';
-  let half = false;
   state.autoTimer = setInterval(() => {
     if (state.phase !== 'RUSH') { stopAuto(); return; }
-    if (window.Fx2 && Fx2.on() && !infiniteRushMode && state.stRemaining <= 10 && (half = !half)) return;     // ★v19 残り10回転は、オートを少しだけゆっくり（全部で約0.5秒）
     handleRushEvent(spinRushOnce(), { fromAuto: true });
   }, 55);
 }

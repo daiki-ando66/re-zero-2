@@ -4,7 +4,7 @@
 //   C：新演出（鬼文字虹の先バレ／レムが消える／レムが迫る／レム通過予告→鬼がかりリーチ）
 //   抽選の確率は game.js 側。ここは見せ方だけ。テストモードのボタンでOFFにして見比べられる
 const NewFx = (() => {
-  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_brain.webp', s300: 'nf_300.webp' };
+  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_hold.webp', s300: 'nf_300.webp' };
   const BGN = ['nf_bgn1.webp', 'nf_bgn2.webp', 'nf_bgn3.webp', 'nf_bgn4.webp'];
   const MISC = ['nf_gflame1.webp', 'nf_gflame2.webp', 'nf_kanji.webp', 'nf_kanji_mask.webp', 'nf_walk1.webp', 'nf_walk2.webp', 'nf_brain.webp', 'nf_rem.webp'];
   const ORF = ['nf_emblem.webp', 'nf_mstar.webp', 'nf_onirem.webp', 'nf_goldrem.webp', 'nf_kline.webp'];     // 鬼がかりリーチ
@@ -298,9 +298,9 @@ const NewFx = (() => {
 
   // ★v18.04 通常時リーチのカットイン：色ごとに絵・速さ・光・音を変える
   const RCUT = {
-    green: { src: 'nf_ci77.webp', pos: '65% 30%', c: '#6ee7a0', g: '#0c7a3c', ms: 330, inn: 210, sh: 4 },
-    red: { src: 'nf_ci6000.webp', pos: '65% 30%', c: '#ff8a7a', g: '#c01010', ms: 470, inn: 180, sh: 9 },
-    gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 680, inn: 150, sh: 14 }
+    green: { src: 'nf_ci77.webp', pos: '65% 30%', c: '#6ee7a0', g: '#0c7a3c', ms: 620, inn: 300, sh: 4 },
+    red: { src: 'nf_ci6000.webp', pos: '65% 30%', c: '#ff8a7a', g: '#c01010', ms: 760, inn: 210, sh: 9 },
+    gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 1000, inn: 150, sh: 14 }
   };
   async function reachCut(color, tok) {
     const k = RCUT[color] ? color : 'green', o = RCUT[k], lcd = $('lcdFrame'); if (!lcd) return;

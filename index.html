@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v18.11">
+  <meta name="app-version" content="v18.09">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -203,7 +203,6 @@
     .art-bg { animation: artIn .5s ease-out both; }
     @keyframes artIn { from { transform: scale(1.16); } to { transform: scale(1); } }
     .art-vig { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 52%, rgba(0,0,0,.18) 20%, rgba(0,0,0,.62) 100%); }
-    .art-vig-rb { background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.34) 0%, rgba(0,0,0,.12) 55%, rgba(0,0,0,.4) 100%); }
     .art-rim { object-fit:fill; animation: artRim .9s ease-in-out infinite alternate; will-change: opacity; }
     @keyframes artRim { from { opacity:.6; } to { opacity:1; } }
     .art-hero { position:absolute; left:50%; top:11%; width:64%; max-width:none; transform:translateX(-50%); animation: artHero .55s cubic-bezier(.2,.9,.3,1.15) both; }
@@ -231,6 +230,12 @@
     #lcdFrame.scn-reach #reachTitle { font-size:clamp(26px,7.9vw,44px); }
     #lcdFrame.scn-reach #reachTitleBox::before { content:''; position:absolute; z-index:-1; left:50%; top:50%; width:150%; height:210%; transform:translate(-50%,-50%); background:radial-gradient(closest-side, rgba(0,0,0,.72) 0%, rgba(0,0,0,.5) 55%, transparent 100%); }
     #lcdFrame.scn-reach #reachTitle.reach-long { font-size:clamp(20px,6.1vw,34px); }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer img { display:none; }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer { z-index:3; background:url(cut_rim.webp) center/100% 100% no-repeat; }
+    #lcdFrame.scn-reach #lcdNiziiroBackLayer > div { display:none; }
+    #lcdFrame.scn-reach:has(#lcdNiziiroBackLayer:not(.hidden):not(.niziiro-armed)) #premiaFrameOverlay { display:none; }
+    #reachActorBg.actor-full { inset:-60px -20px -20px; } #reachActorBg.actor-full.actor-show { opacity:.92; }
+    #reachActorBg.actor-full #reachActorImg { width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; object-position:50% 25%; filter:none; }
     .bonus-v-big { max-height: clamp(150px, 27dvh, 270px); max-width: 94%; object-fit: contain; position: relative; z-index: 2;
       animation: vSlamBig .62s cubic-bezier(.16,1,.3,1) forwards, vBigPulse 1.8s ease-in-out .62s infinite; will-change: transform; }
     @keyframes vSlamBig { 0% { transform: scale(2.7); opacity: 0; } 35% { transform: scale(.9); opacity: 1; } 58% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
@@ -697,24 +702,6 @@
         <span class="text-[11px] font-black text-emerald-300">🧪 テストツール（記録されません）</span>
         <button id="btnClosePromoMenu" class="text-[10px] text-emerald-100/80 px-2 py-0.5 rounded bg-black/50 border border-emerald-800/60">閉じる</button>
       </div>
-      <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2" open>
-        <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🆕 大幅アップデート（お試し）</summary>
-        <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">テストモードの間は、ふつうに打っても新しい見せ方になります。</div>
-        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button id="btnFx2Toggle" data-fx="f2_toggle" class="col-span-2 sm:col-span-3 py-2 px-2 rounded-xl font-black bg-fuchsia-900/80 border border-fuchsia-200 text-white active:scale-95">🆕 大幅アップデート：ON（押すと今の画面と見比べ）</button>
-          <button data-fx="f2_win" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">成功（レムが鎖を砕く）</button>
-          <button data-fx="f2_red" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">赤ボタン</button>
-          <button data-fx="f2_rev" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">失敗 → 復活</button>
-          <button data-fx="f2_lose" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">失敗</button>
-          <button data-fx="f2_reach" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">リーチ（暗め）</button>
-          <button data-fx="f2_sp" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">鬼がかってますねSP</button>
-          <button data-fx="f2_go" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">Re:ady → GO!</button>
-          <button data-fx="f2_gogold" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">金の Re:ady</button>
-          <button data-fx="f2_last10" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">残り10回転</button>
-          <button data-fx="f2_door" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">終了：鉄の扉</button>
-          <button data-fx="f2_6000" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">6000の着地</button>
-        </div>
-      </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2" open>
         <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">🧰 基本（7）</summary>
         <div class="mt-1 text-[10px] text-fuchsia-100/80 leading-snug">「🆕 新演出」のボタンで、旧演出と見比べられます（テスト中だけ）。各演出は下の箱から確認できます。</div>
@@ -1462,11 +1449,10 @@
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=143"></script>
-  <script src="newfx.js?v=13"></script>
-  <script src="records.js?v=127"></script>
-  <script src="game.js?v=165"></script>
-  <script src="fx2.js?v=1"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="effects.js?v=141"></script>
+  <script src="newfx.js?v=12"></script>
+  <script src="records.js?v=126"></script>
+  <script src="game.js?v=163"></script>
   <script src="hall-link.js?v=7"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
