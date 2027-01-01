@@ -798,7 +798,7 @@ async function resolveNormalReach() {
 
     // ★初当たり：ロゴ役物『Re:ゼロ』がガシャーンと落下し、背面に niziiro.jpg が爆発展開!!★
     // 図柄は見せない：予告画面のまま一拍おいて、ロゴ役物が中央まで落下して当りを知らせる
-    await wait(650, tok);
+    await wait(window.Fx2 && Fx2.on() ? 420 : 650, tok);
     // 着地の瞬間に虹色背景が同時に開き、一瞬だけ時間が止まる
     await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
       onImpact: () => {
@@ -818,7 +818,7 @@ async function resolveNormalReach() {
     bonusMainTitle.textContent = '1,500 BONUS';
     bonusDesc.className = 'text-[10px] sm:text-xs font-black text-amber-100 bg-black/55 px-2.5 py-0.5 rounded-full';
     bonusDesc.textContent = '鬼がかりチャレンジで55%を突破せよ!!';
-    await wait(window.Fx2 && Fx2.on() ? 1300 : 900, tok);
+    await wait(window.Fx2 && Fx2.on() ? 850 : 900, tok);
 
     const isRush = sc.hesoType === '1500_RUSH';
     const f2c = TestMode.active ? DevForce.f2chal : null; DevForce.f2chal = null;     // テスト専用：チャレンジの見せ方を指定
