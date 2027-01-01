@@ -563,6 +563,7 @@ const NewFx = (() => {
       // 2 画面いっぱいのモーニングスターが上から落ちてきて、役物の上の部分に刺さり、役物ごと一番下まで落ちる。星はブルブル震え、画面も揺れる
       em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); eye.remove();
       bg.style.background = 'radial-gradient(ellipse at 50% 40%, #ff9a3d 0%, #a3260a 35%, #2a0303 75%, #070001 100%)';
+      if (window.Fx2 && Fx2.on()) { bg.style.background = '#1a0800 url(kusari_bg.webp) center/cover no-repeat'; flame('none', 0); }     // ★v19 金の光と鎖
       fx.set({ bolts: .5, sparks: 'red', rate: .7 });
       const logo = $('yakumonoLogoWrap'), lbox = $('lcdBox'), limg = $('yakumonoLogoImg');
       if (cab && logo && lbox) {
@@ -625,7 +626,7 @@ const NewFx = (() => {
         { transform: 'translateZ(0) rotateY(0) rotateX(0) scale(1.04)', opacity: 1 }
       ], { duration: 720, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' });
       g3.animate([{ transform: 'translateZ(0) scale(1.04)' }, { transform: 'translateZ(0) scale(1.09) rotateZ(.6deg)' }], { duration: 1900, delay: 720, easing: 'ease-in-out', fill: 'forwards' });
-      gr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5) saturate(1.2)' }, { filter: 'brightness(1)' }], { duration: 260, iterations: 10 });
+      gr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5) saturate(1.2)' }, { filter: 'brightness(1)' }], { duration: 440, iterations: 6 });
       kl.animate([{ transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.18)', opacity: .55, offset: .5 }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 10px)) scale(1.24)', opacity: .42 }], { duration: 2600, delay: 220, easing: 'ease-out', fill: 'forwards' });
       for (let i = 0; i < 3; i++) setTimeout(() => { try { flash(d, 'rgba(255,255,220,.7)', 200); } catch (e) {} }, 900 + i * 520);
       await wt(2700, tok);
