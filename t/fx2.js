@@ -55,7 +55,8 @@ const Fx2 = (() => {
   /* 通常時：ほかの台と同じく、景色の上に大きな図柄をそのまま置く（箱・確率の札はなし） */
   html.fx2 #nfNorm { background:#0a0716; }
   html.fx2 #nfNorm img { display:none; }
-  html.fx2 #nfNorm::before { content:''; position:absolute; inset:-1%; background:url(bg_castle.webp) 50% 40%/cover no-repeat; animation:f2Walk 16s ease-in-out infinite alternate; will-change:transform; }
+  html.fx2 #nfNorm::before { content:''; position:absolute; inset:-1%; background:url(bg_town.webp) 50% 40%/cover no-repeat; animation:f2Walk 16s ease-in-out infinite alternate; will-change:transform; }
+  #nfNorm .f2-bgl { display:none; } html.fx2 #nfNorm .f2-bgl { display:block; position:absolute; inset:-1%; background:url(bg_lib.webp) 50% 45%/cover no-repeat; animation:f2Walk 16s ease-in-out infinite alternate; opacity:0; visibility:hidden; transition:opacity .7s, visibility .7s; } html.fx2.f2-lib #nfNorm .f2-bgl { opacity:1; visibility:visible; }     /* 王都（昼）と禁書庫。30回転ごとに入れ替わるだけで、当たりとは関係ない */
   html.fx2 #nfNorm::after { background:linear-gradient(180deg, rgba(5,2,14,.5), transparent 26%, transparent 62%, rgba(5,2,14,.72)); }
   @keyframes f2Walk { from { transform:scale(1); } to { transform:scale(1.14); } }
   html.fx2 #scene-normal { gap:0; }
@@ -342,6 +343,12 @@ const Fx2 = (() => {
   new MutationObserver(() => { const e = $('bonusMainTitle'); if (!on() || e.querySelector('.f2-dg') || lcdFrame.classList.contains('aya-bonus')) return; const m = e.textContent.match(/([\d,]+)\s*BONUS/); if (m) e.innerHTML = digits(m[1].replace(/,/g, ''), 'min(21vw,96px)'); }).observe($('bonusMainTitle'), { childList: true, characterData: true, subtree: true });
   new MutationObserver(() => { const e = $('normalSub'); e.classList.toggle('f2-keep', /精算|リセット/.test(e.textContent)); }).observe($('normalSub'), { childList: true, characterData: true, subtree: true });
 
+  const stage = () => {
+    const n = $('nfNorm'); if (n && !n.querySelector('.f2-bgl')) { const d = document.createElement('div'); d.className = 'f2-bgl'; n.appendChild(d); }
+    document.documentElement.classList.toggle('f2-lib', Math.floor(state.totalNormalSpins / 30) % 2 === 1);
+  };
+  new MutationObserver(stage).observe($('dashTotalSpin'), { childList: true, characterData: true, subtree: true });
+
   function clear() { endChallenge(); artOff(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
   function sync() {
     document.documentElement.classList.toggle('fx2', on()); if (!on()) { clear(); closeDoor(); }
@@ -350,7 +357,7 @@ const Fx2 = (() => {
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; try { return await org(...a); } finally { keep--; } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['nf_rem.webp', 'bg_castle.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].map(n => `rd_${n}.webp`), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['nf_rem.webp', 'bg_town.webp', 'bg_lib.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].map(n => `rd_${n}.webp`), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
