@@ -1349,6 +1349,7 @@ const Yakumono = (() => {
     yakumonoLogoWrap.classList.add('yakumono-dropped');
     dropped = true;
     dropAnim = yakumonoLogoWrap.animate(dropFrames({ dy: geo.dy + landOffset, scale: Math.max(1, geo.scale * scaleMul) }), { duration: DUR, fill: 'forwards' });
+    if (window.Fx2 && Fx2.on() && window.Rem3D) { try { Rem3D.logo(); } catch (e) { console.warn('Rem3D.logo', e); } }     // ★v19 厚みのある立体で落ちてくる
 
     if (withSound) StudioAudio.playYakumonoDrop(color);
 
@@ -1997,6 +1998,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
   lcdFrame.classList.toggle('art-on', mode === 'rainbow' || mode === '6000');
   if (is6) { fsExtra.textContent = '6,000個 獲得'; fsExtra.className = 'relative z-10 art-pay'; }
   else fsExtra.textContent = extra;
+  if (is6 && window.Fx2 && Fx2.on() && window.Rem3D) { try { Rem3D.six(logoKey); } catch (e) { console.warn('Rem3D.six', e); } }
 }
 
 // 6000の背景：鬼がかり＝炎／脳が震える＝紫の手／レム告知＝紫の結晶／超プレミア＝金のレム。ほか（RUSH突入など）は赤い集中線
