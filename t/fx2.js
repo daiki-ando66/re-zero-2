@@ -166,7 +166,7 @@ const Fx2 = (() => {
   .f2-hibi i { position:absolute; background:url(hibi.webp) center/100% 100%; will-change:transform,opacity; }
   /* RUSHジャッジ成功 */
   .f2-get { position:absolute; inset:0; z-index:40; overflow:hidden; background:#140600; pointer-events:none; }
-  .f2-get img { max-width:none; max-height:none; } .f2-get .cv { width:100%; height:100%; object-fit:cover; } .f2-get .em { width:112%; } .f2-get .rm { width:100%; height:100%; object-fit:cover; object-position:50% 20%; background:url(gold_bg.jpg) center/cover; }
+  .f2-get img { max-width:none; max-height:none; } .f2-get .cv { width:100%; height:100%; object-fit:cover; } .f2-get .em { position:relative; width:112%; } .f2-get .rd { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-get .rm { width:100%; height:100%; object-fit:cover; object-position:50% 20%; background:url(gold_bg.jpg) center/cover; }
   .f2-get .g1 { width:106%; margin:0 -3%; display:inline-block; }
   .f2-get .lt { position:absolute; left:50%; top:50%; width:86%; aspect-ratio:420/520; background:url(get_lt2.webp) calc(var(--i)*33.333%) 50%/400% 100% no-repeat; }
   /* 鉄の扉 */
@@ -381,7 +381,7 @@ const Fx2 = (() => {
   // RUSHジャッジ成功：鬼がかり → 役物落下 → 金レム → R・U・S・H → RUSH GET（実機の流れ。動かすのは transform と opacity だけ）
   async function rushGet(tok, { short = false, onOpen = null } = {}) {     // short：復活の時。文字から始める
     if (!on()) return false;
-    const F = ['kin_hikari.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'get_all.webp', 'get_lt2.webp', 'gold_bg.jpg'];
+    const F = ['kin_hikari.webp', 'oni_kin.webp', 'red_haikei.webp', 'nf_goldrem.webp', 'get_all.webp', 'get_lt2.webp', 'gold_bg.jpg'];
     await NewFx.ready(F, 4000);
     const d = document.createElement('div'); d.className = 'f2-get f2-layer'; lcdFrame.appendChild(d); if (onOpen) onOpen();
     const el = (css, html = '') => { const e = document.createElement('div'); e.style.cssText = css; e.innerHTML = html; d.appendChild(e); return e; };
@@ -393,7 +393,7 @@ const Fx2 = (() => {
       const bg = el('position:absolute;inset:-4%;z-index:1;will-change:transform', img('kin_hikari.webp', 'cv'));
       an(bg, [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 2400);
       if (!short) {
-      const em = el('position:absolute;inset:0;z-index:3;display:grid;place-items:center;will-change:transform', img('nf_emblem.webp', 'em'));
+      const em = el('position:absolute;inset:0;z-index:3;display:grid;place-items:center;will-change:transform', img('red_haikei.webp', 'rd') + img('oni_kin.webp', 'em'));
       white(520); snd('playDon'); snd('play1500Jackpot', true); shake(18, 520); try { vibe([120, 40, 200]); triggerLamp('gold', 'RUSH!!'); } catch (e) {}
       an(em, [{ transform: 'scale(3)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], 460);
       an(em, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], 700, { easing: 'linear', delay: 460, fill: 'forwards' });
@@ -778,7 +778,7 @@ const Fx2 = (() => {
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', 'oni_kin.webp', 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
