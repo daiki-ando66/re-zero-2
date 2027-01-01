@@ -616,14 +616,14 @@ async function startNormalReach(res) {
   }
 
   if (sc.bareType === 'rainbow') {
-    pmNote('rbow'); state.sakibareTotal++; StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
+    pmNote('rbow'); state.sakibareTotal++; if (!(window.Fx2 && Fx2.sakibare(sc, true))) StudioAudio.playPokyun(true); setLcdNiziiroBack(true);
     setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '虹バレ!!');
     updateReserveSlots('NORMAL', 'RAINBOW', 0); lcdFrame.classList.add('fx-rainbow', 'shake-burst'); FxCanvas.burstRainbow(68);
     reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden';
     reachTitle.textContent = 'ポキュ↑ーン↓!!'; reachTitle.className = 'font-mincho text-2xl sm:text-4xl font-black rainbow-grad-text cutin-slam';
     reachSub.textContent = `${state.currentSpin.toLocaleString()}回転目`;
   } else if (sc.bareType === 'red') {
-    state.sakibareTotal++; StudioAudio.playPokyun(false);
+    state.sakibareTotal++; if (!(window.Fx2 && Fx2.sakibare(sc, false))) StudioAudio.playPokyun(false);
     setAmbientBg('redbare'); triggerLamp('red', '先バレ!!');
     updateReserveSlots('NORMAL', 'RED', 0); lcdFrame.classList.add('fx-redbare', 'shake-burst'); FxCanvas.burstFlames(42);
     reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden';
