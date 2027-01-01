@@ -327,9 +327,22 @@ const ExtraAudioV70 = (() => {
     tone(o, t, 'triangle', 980, 760, 0.05, 0.5, 0.002);
   }
 
+  // ★v19 ほかの台でも使っている録音の音（snd/）。先バレの「ポキューン」は先バレと「鬼がかってますね」だけにして、ほかはこちらを鳴らす
+  const FILE = { slam: .75, ban: .75, niji: .9, cutin: .7, glass: .75, vcon: .95, charin: .6 }, raw = {}, smp = {}, on = {};
+  const fetchFiles = () => Object.keys(FILE).forEach(k => { raw[k] = fetch(`snd/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
+  function decodeFiles(c) { Object.keys(raw).forEach(k => { const p = raw[k]; delete raw[k]; p.then(a => a && c.decodeAudioData(a)).then(b => { if (!b) return; const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .12); let h = 0; while (h < n && Math.abs(d[h]) < .03) h++; smp[k] = { b, h: h >= n ? 0 : h / b.sampleRate }; }).catch(() => {}); }); }
+  addEventListener('pointerdown', () => { const c = ensure(); if (c) decodeFiles(c); }, { passive: true });
+  if (document.readyState === 'complete') fetchFiles(); else addEventListener('load', fetchFiles, { once: true });
+  function playFile(k) {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; decodeFiles(c);
+    const s = smp[k]; if (!s) { playDon(); return; }
+    if (on[k]) { try { on[k].stop(); } catch (e) {} }
+    const n = on[k] = c.createBufferSource(), g = c.createGain(); n.buffer = s.b; g.gain.value = FILE[k] * vol; n.connect(g); g.connect(c.destination); n.start(c.currentTime, s.h);
+  }
+
   return {
     playYakumonoDrop, play1500, play300, playGlassBreak, playVImpact, playMiniPokyun,
-    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor,
+    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor, playFile,
     setMuted: (m) => { muted = !!m; },
     setVolume: (v) => { vol = Math.max(0, Math.min(1, v)); }
   };
@@ -342,7 +355,7 @@ if (typeof StudioAudio !== 'undefined') {
   StudioAudio.playGlassBreak = () => ExtraAudioV70.playGlassBreak();
   StudioAudio.playVImpact = (isRed = false) => ExtraAudioV70.playVImpact(isRed);
   StudioAudio.playMiniPokyun = () => ExtraAudioV70.playMiniPokyun();
-  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
+  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playFile'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
   const _origToggleMute = StudioAudio.toggleMute;
   StudioAudio.toggleMute = function () { const m = _origToggleMute(); ExtraAudioV70.setMuted(m); return m; };
   const _origSetVol = StudioAudio.setVolume;
@@ -2128,7 +2141,7 @@ async function playExcellentYokoku(token) {
     await spDarkFreeze(wrap, token, { dark: 380, freeze: 1200 });
     // ③ ドン！金ピカの舞台に画像を叩きつけ（ぼかし背景・縁を溶かす・光の粒・虹枠）
     const sc = spScene(wrap, 'excellent.jpg', 'Excellent', { bg: 'gold', frame: 'rainbow', glow: 'rgba(253,224,71,.95)', pad: '2%' });
-    try { StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); } catch (e) {}
+    try { StudioAudio.playOchiburu(true); StudioAudio.playFile('slam'); } catch (e) {}
     sc.main.animate([{ transform: 'scale(1.55)', filter: 'brightness(2.4) saturate(1.6)' }, { transform: 'scale(.97)', filter: 'brightness(1.5) saturate(1.3)', offset: .22 }, { transform: 'scale(1.02)', filter: 'brightness(1.15)', offset: .4 }, { transform: 'scale(1.0)', filter: 'brightness(1)' }], { duration: 2400, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     spImpact(host, wrap, '#fde68a', { sound: false, px: 7 });
     setTimeout(() => { try { FxCanvas.burstGold(60); FxCanvas.spawnRing('#ffffff', 300, 8); spSweep(wrap, 0); } catch (e) {} }, 520);
@@ -2286,7 +2299,7 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
 function spImpact(host, wrap, color = '#fde68a', { hue = false, sound = true, px = 7 } = {}) {
   const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;opacity:0;z-index:20;pointer-events:none;');
   fl.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 560, easing: 'ease-out' }); setTimeout(() => fl.remove(), 620);
-  if (sound) { try { StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); } catch (e) {} }
+  if (sound) { try { StudioAudio.playOchiburu(true); StudioAudio.playFile('slam'); } catch (e) {} }
   spShake(host, px);
   try { FxCanvas.spawnRing(color, 380, 10); FxCanvas.burstGold(70); FxCanvas.burstRainbow(hue ? 70 : 30); } catch (e) {}
 }
@@ -2339,7 +2352,7 @@ async function spType(el, text, token, ms = 220) { let cur = ''; for (const ch o
 
 // 6000獲得画面（虹背景＋「鬼がかり6000」ロゴ。既存の素材）
 function spShow6000(sub) {
-  try { StudioAudio.playPokyun(true); StudioAudio.play6000Fanfare(true); } catch (e) {}
+  try { StudioAudio.playFile('niji'); StudioAudio.play6000Fanfare(true); } catch (e) {}
   try {
     showFullscreenOverlay({ mode: 'rainbow', sub, main: '超・鬼がかり 6,000 BONUS!!', extra: '払出 6,000個（実質純増 5,600発）獲得!!', logoKey: get6000LogoKey(state.rushMode), premia: true });
     if (sub === '最後のシ者') {     // ★v11.1 カヲルくんの6000はダイヤの数字で
@@ -2464,7 +2477,7 @@ async function playPushPremium(token) {
     if (sc.sb) sc.sb.anim.playbackRate = 1.6;
     await spWaitPress(b.box, token);
     b.press(); try { jit.cancel(); } catch (e) {}
-    try { StudioAudio.playPokyun(true); StudioAudio.playOchiburu(true); } catch (e) {}
+    try { StudioAudio.playFile('ban'); StudioAudio.playOchiburu(true); } catch (e) {}
     await wait(160, token);
     spImpact(host, wrap, '#7dd3fc', { sound: false, px: 10, hue: true });
     for (let i = 1; i <= 3; i++) setTimeout(() => { try { FxCanvas.spawnRing(i % 2 ? '#fde68a' : '#7dd3fc', 420, 11); FxCanvas.burstRainbow(40); } catch (e) {} }, i * 170);
@@ -2746,7 +2759,7 @@ async function playKaworuSequence(token, opts = {}) {
     digs.forEach(im => { im.style.opacity = '0'; });
     fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' });
     delete document.body.dataset.fullcover;
-    try { StudioAudio.playPokyun(true); } catch (e) {}
+    try { StudioAudio.playFile('ban'); } catch (e) {}
     await wait(700, token);
     // 奥から手前へ：1文字ずつ少しずらして飛び出す
     const FLY = 620, STEP = 140;
@@ -3393,7 +3406,7 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
 
   if (winDig === 7 || winDig === 3 || winDig === 0) {
     try { OniFx.radiate(winDig === 7 ? '254,240,138' : winDig === 3 ? '253,164,175' : '255,255,255', winDig === 0); } catch (e) {}
-    StudioAudio.playPokyun(true); setLcdNiziiroBack(true); FxCanvas.burstRainbow(64);
+    StudioAudio.playFile('niji'); setLcdNiziiroBack(true); FxCanvas.burstRainbow(64);
   } else if (winDig % 2 === 0) {
     StudioAudio.play300Sound();                 // 偶数揃い＝300の音（本物の300でも、300から昇格する6000でも同じ。ここで6000の音は鳴らさない）
   } else {
@@ -3822,7 +3835,7 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
 
     for (const st of [
       { val: '3,000', snd: () => { StudioAudio.playDon(); StudioAudio.playJakin(); }, desc: '限界突破 3,000!!', color: '#fef08a' },
-      { val: '4,500', snd: () => StudioAudio.playPokyun(true), desc: 'さらに上乗せ 4,500!!', color: '#7dd3fc' }
+      { val: '4,500', snd: () => StudioAudio.playFile('slam'), desc: 'さらに上乗せ 4,500!!', color: '#7dd3fc' }
     ]) {
       st.snd();
       bonusMainTitle.className = 'text-3xl sm:text-4xl font-black rainbow-grad-text count-break-pop num-fixed';
@@ -3869,21 +3882,21 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
     if (nfRv) {     // ★プレビュー：全画面で絵をじっくり見せてから、復活の文字
       await NewFx.revival(bonusType === 'BONUS_1500' ? '1500' : '300', token);
     } else if (bonusType === 'BONUS_1500') {            // 1500：金色（虹は使わない）
-      StudioAudio.playPokyun(false); StudioAudio.playSlash(); fireImageRipSlash('restart');
+      StudioAudio.playFile('slam'); StudioAudio.playSlash(); fireImageRipSlash('restart');
       setAmbientBg('rush'); setSunburst(true); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'gold', sub: '死に戻り復活', main: '鬼がかり 1,500 BONUS!!', logoKey: 'rezeroChain', premia: false,
         extra: '絶望からの逆転!! 払出 1,500個（純増 1,400発）＋ ST144回復活!!' });
       await wait(950, token); StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60);
       await wait(2100, token);
     } else if (bonusType === 'BONUS_300') {      // 300：青白（控えめに、でも復活の喜び）
-      StudioAudio.playPokyun(false); StudioAudio.playSlash(); fireImageRipSlash('restart');
+      StudioAudio.playFile('slam'); StudioAudio.playSlash(); fireImageRipSlash('restart');
       setSunburst(false); setCabinetGlow('gold');
       showFullscreenOverlay({ mode: 'blackout', sub: '死に戻り復活', main: '鬼がかり 300 BONUS', logoKey: 'rezeroPurple', premia: false,
         extra: '首の皮一枚でつながった!! 払出 300個（純増 280発）＋ ST144回復活!!' });
       await wait(950, token); StudioAudio.play300Sound(); FxCanvas.spawnRing('#38bdf8', 320, 9); FxCanvas.burstGold(32);
       await wait(2000, token);
     } else {
-      StudioAudio.playPokyun(true); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
+      StudioAudio.playFile('niji'); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
       fireImageRipSlash('restart');
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '死に戻り復活!!');
       showFullscreenOverlay({
@@ -4102,7 +4115,7 @@ async function runGoldenPromotionSequence({
 
     if (mode === 'hold') {      // ★ボタン長押し（超プレミア）：1500画面のまま→ヒビ→長押し→押し切ると割れて6000
       await spHoldChallenge(token);
-      StudioAudio.playPokyun(true); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
+      StudioAudio.playFile('niji'); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
       fireShatterFly();
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
@@ -4122,7 +4135,7 @@ async function runGoldenPromotionSequence({
     }
 
     if (mode === 'pokyun') {
-      StudioAudio.playPokyun(true); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
+      StudioAudio.playFile('niji'); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
       if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
@@ -4132,7 +4145,7 @@ async function runGoldenPromotionSequence({
     }
 
     if (mode === 'slash' && ripSource) {
-      StudioAudio.playPokyun(true); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
+      StudioAudio.playFile('niji'); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
       fireImageRipSlash(ripSource);
       setAmbientBg('rainbow'); setSunburst(true);
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
@@ -4181,7 +4194,7 @@ async function runGoldenPromotionSequence({
     }
 
     FxCanvas.clearCracks();
-    if (mode !== 'freeze3s') StudioAudio.playPokyun(true);
+    if (mode !== 'freeze3s') StudioAudio.playFile('niji');
     StudioAudio.playSlash(); StudioAudio.playOchiburu(mode !== 'freeze3s');
     if (mode === 'drop') fireDropCrash(fakeTitle);
     else if (mode === 'shatter') fireShatterFly();
@@ -4415,7 +4428,7 @@ async function playAruhyuma({ isHit, phase2 = true, reflect = false, onBreak = n
     await wait(560, token);
 
     // 砕ける：氷を14個のとがった破片に割って、回りながら外へ飛ばし、落ちながら消す
-    try { StudioAudio.playCrackNoise(); StudioAudio.playPokyun(true); } catch (e) {}
+    try { StudioAudio.playCrackNoise(); StudioAudio.playFile('glass'); } catch (e) {}
     [ice, glass, shine, crk, refl, refl2].forEach(el => { if (el) el.style.visibility = 'hidden'; });
     if (onBreak) { try { onBreak(); } catch (e) {} }     // ★v12 割れた瞬間、うしろの図柄はもう揃っている
     const N = 14;
@@ -4495,8 +4508,8 @@ const OniCM = (() => {
       { duration: 300, easing: 'cubic-bezier(.3,1.3,.4,1)' });
     im.animate([{ filter: `brightness(2.6) drop-shadow(0 0 16px rgba(${glowRgb},1))` }, { filter: `brightness(1) drop-shadow(0 0 10px rgba(${glowRgb},.95)) drop-shadow(0 6px 8px rgba(0,0,0,.7))` }], { duration: 420 });
     try {
-      // 先バレ音（ポキュン）は大当り濃厚の時だけ：当たりの鬼図柄の一部（sb）で1個ごとに鳴る。ガセがある時は別の音
-      if (sb) StudioAudio.playPokyun(true); else if (kind === '6000' || kind === 'gold') StudioAudio.playJakin(); else StudioAudio.play300Sound();
+      // 先バレ音（ポキュン）は大当り濃厚の時だけ：当たりの鬼図柄の一部（sb）で最初の1個だけ鳴る（あとは別の音）。ガセがある時は別の音
+      if (sb && i === 0) StudioAudio.playPokyun(true); else if (sb) StudioAudio.playFile('slam'); else if (kind === '6000' || kind === 'gold') StudioAudio.playJakin(); else StudioAudio.play300Sound();
       StudioAudio.playSlash();
     } catch (e) {}
     spShake(lcdFrame, kind === '6000' || kind === 'gold' ? 8 : 4);
@@ -4513,7 +4526,7 @@ const OniCM = (() => {
     const glowRgb = { bronze: '251,146,60', silver: '226,232,240', gold: '253,224,71', '6000': '253,224,71' }[kind] || '253,224,71';
     shown.forEach(e => { if (e) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', filter: `brightness(1.8) drop-shadow(0 0 22px rgba(${glowRgb},1))` }, { transform: 'scale(1)' }], { duration: 460, iterations: 2, easing: 'ease-out' }); });
     try {
-      StudioAudio.playPokyun(true); spShake(lcdFrame, 9);
+      StudioAudio.playFile('niji'); spShake(lcdFrame, 9);
       OniFx.radiate(kind === '6000' ? '255,255,255' : glowRgb, kind === '6000');
       FxCanvas.spawnRing(`rgb(${glowRgb})`, 300, 10);
       if (kind === '6000') { FxCanvas.burstRainbow(80); setLcdNiziiroBack(true); } else FxCanvas.burstGold(60);
@@ -4539,7 +4552,7 @@ async function playOchiburuAttack(token) {
   // 1) タイトル
   let S = scene('atk_title.jpg', 'rgba(244,114,182,.9)');
   try {
-    try { BgmEngine.cut(); StudioAudio.playPokyun(true); StudioAudio.playSlash(); } catch (e) {}
+    try { BgmEngine.cut(); StudioAudio.playFile('cutin'); StudioAudio.playSlash(); } catch (e) {}
     S.sc.main.animate([{ transform: 'scale(1.8)', opacity: 0, filter: 'brightness(3) blur(6px)' }, { transform: 'scale(.96)', opacity: 1, filter: 'brightness(1.2) blur(0)', offset: .55 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     spImpact(host, S.w, '#f9a8d4', { px: 10, hue: true, sound: false });
     try { FxCanvas.spawnLightning('#f9a8d4', 5); } catch (e) {}
@@ -4639,7 +4652,7 @@ async function playGensituYokoku(token) {
     if (txt) v9Img(tb, txt, '', 'width:100%;height:auto;display:block;max-width:none;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 12px rgba(0,0,0,.85));');
     else tb.innerHTML = `<div class="gold-line" style="font-size:${Math.round(W * 0.06)}px;text-align:center;">言質、取りました<br>もう引っ込められませんよ？</div>`;
     tb.animate([{ transform: 'translateY(-30%) scale(1.5)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
-    try { StudioAudio.playPokyun(true); StudioAudio.playSlash(); FxCanvas.spawnRing('#fde68a', 340, 10); } catch (e) {}
+    try { StudioAudio.playFile('slam'); StudioAudio.playSlash(); FxCanvas.spawnRing('#fde68a', 340, 10); } catch (e) {}
     spShake(lcdFrame, 7); v9Flash(wrap, 380, '#fde68a', 20, .6);
     setTimeout(() => { try { spSweep(wrap, 0, 7); } catch (e) {} }, 520);
     await wait(2200, token);
@@ -4662,7 +4675,7 @@ async function playAkirameOnResult(token) {
   if (src) box.innerHTML = `<img src="${src}" alt="" style="width:100%;height:auto;display:block;max-width:none;border-radius:10px;box-shadow:0 0 40px rgba(244,114,182,.9),0 0 90px rgba(56,189,248,.6);">`;
   else box.innerHTML = '<div class="v9-title" style="font-size:56px;text-align:center;">諦め注意!!</div>';
   ov.appendChild(box);
-  try { StudioAudio.playPokyun(true); StudioAudio.playSlash(); } catch (e) {}
+  try { StudioAudio.playFile('slam'); StudioAudio.playSlash(); } catch (e) {}
   box.animate([{ transform: 'translateY(120vh) scale(.9)' }, { transform: 'translateY(-57%) scale(1.04)', offset: .7 }, { transform: 'translateY(-50%) scale(1)' }],
     { duration: 430, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
   fl.animate([{ opacity: 0 }, { opacity: .9, offset: .5 }, { opacity: 0 }], { duration: 620, delay: 260, fill: 'forwards' });
@@ -4795,7 +4808,7 @@ async function play6000Swarm(token, onCover = null) {
       const dur = lead ? 620 + i * 60 : 720 + Math.random() * 480, delay = lead ? i * 50 : 120 + (i - 3) * 48;
       el.animate([{ transform: `translate(${W + 20}px,-50%) rotate(${rot}deg)` }, { transform: `translate(${-sz - 30}px,-50%) rotate(${-rot}deg)` }], { duration: dur, delay, easing: 'linear', fill: 'both' });
     }
-    try { StudioAudio.playPokyun(true); } catch (e) {}
+    try { StudioAudio.playFile('cutin'); } catch (e) {}
     await wait(760, token);
     if (onCover) onCover();
     await wait(1480, token);
