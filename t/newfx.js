@@ -304,10 +304,11 @@ const NewFx = (() => {
   };
   async function reachCut(color, tok) {
     const k = RCUT[color] ? color : 'green', o = RCUT[k], lcd = $('lcdFrame'); if (!lcd) return;
-    await ready([o.src], 700);
+    const src = (window.Fx2 && Fx2.cutin(k)) || o.src, pos = src === o.src ? o.pos : '58% 50%';
+    await ready([src], 700);
     if (typeof seqToken !== 'undefined' && tok !== seqToken) throw 'CANCELLED';
     const d = document.createElement('div'); d.className = 'nf-rcut'; d.style.setProperty('--c', o.c); d.style.setProperty('--g', o.g);
-    d.innerHTML = `<div class="dim"></div><div class="band"><img src="${o.src}" alt="" style="object-position:${o.pos}"><div class="ln"></div><div class="ed"></div></div>`;
+    d.innerHTML = `<div class="dim"></div><div class="band"><img src="${src}" alt="" style="object-position:${pos}"><div class="ln"></div><div class="ed"></div></div>`;
     lcd.appendChild(d);
     try {
       try { if (k === 'gold') { StudioAudio.playDon(); StudioAudio.playShara(); } else if (k === 'red') StudioAudio.playDon(); else StudioAudio.playWhoosh(.5); } catch (e) {}
