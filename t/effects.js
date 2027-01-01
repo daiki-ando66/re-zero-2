@@ -4603,15 +4603,13 @@ async function playOchiburuAttack(token) {
     const full = !!SpImg.tall('atk_hold.jpg'), BTN = full ? 'left:29%;top:73%;width:47%;height:19%;' : 'left:31%;top:62%;width:38%;height:34%;';
     const glow = spDiv(ov, `position:absolute;${BTN}border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(255,255,255,.9) 22%,rgba(186,230,253,.8) 42%,rgba(244,114,182,.45) 60%,transparent 74%);filter:blur(4px);mix-blend-mode:screen;`);
     let gAnim = glow.animate([{ opacity: .6, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1.18)' }, { opacity: .6, transform: 'scale(.92)' }], { duration: 800, iterations: Infinity, easing: 'ease-in-out' });
-    glow.classList.add('atk-lead');
-    const rings = setInterval(() => { if (window.Fx2 && Fx2.on()) return;     // ★v19 押すのは下のPUSHだけ
-     // 外へ広がる光の輪（ウェディングのボタンと同じ誘い方）
+    const rings = setInterval(() => {     // 外へ広がる光の輪（ウェディングのボタンと同じ誘い方）
       const r = spDiv(ov, `position:absolute;${BTN}border-radius:50%;border:4px solid rgba(255,255,255,1);box-shadow:0 0 18px rgba(125,211,252,1),inset 0 0 12px rgba(244,114,182,.9);pointer-events:none;`);
       r.animate([{ opacity: .95, transform: 'scale(.75)' }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 1000, easing: 'ease-out', fill: 'forwards' });
       setTimeout(() => r.remove(), 1020);
     }, 450);
     const sensor = spDiv(ov, `position:absolute;${full ? 'left:12%;top:58%;width:80%;height:42%' : 'left:24%;top:48%;width:52%;height:52%'};z-index:8;border-radius:45%;pointer-events:auto;touch-action:none;cursor:pointer;`);
-    sensor.dataset.sensor = 'atk'; if (window.Fx2 && Fx2.on()) sensor.style.pointerEvents = 'none';
+    sensor.dataset.sensor = 'atk';
     const gauge = spDiv(ov, 'position:absolute;left:25%;right:25%;bottom:2%;height:10px;border:2px solid #fbcfe8;border-radius:8px;background:rgba(0,0,0,.6);z-index:7;overflow:hidden;box-shadow:0 0 10px rgba(244,114,182,.7);');
     const bar = spDiv(gauge, 'height:100%;width:0%;background:linear-gradient(90deg,#f472b6,#fde68a,#a78bfa);');
     try { StudioAudio.playGashan(); } catch (e) {}
