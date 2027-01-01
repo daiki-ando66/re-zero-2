@@ -1561,6 +1561,11 @@ function artBg(src, { rim = false } = {}) {
   return `<img src="${src}" class="art-bg" alt=""><div class="art-vig"></div>` + (rim ? '<img src="cut_rim.webp" class="art-rim" alt="">' : '');
 }
 
+// ★v18.10 虹の背景（初当たり・RUSH突入・3000）：液晶いっぱいに出し、まわりだけ少し暗くして文字を読みやすく
+function rainbowBg() {
+  return `<img src="${Assets.getVStock('niziiroFx')}" class="art-bg art-rb" alt=""><div class="art-vig art-vig-rb"></div>`;
+}
+
 function setBonusSceneBackdrop(kind = null) {
   const layer = ensureBonusBgLayer();
   if (!layer) return;
@@ -1572,7 +1577,7 @@ function setBonusSceneBackdrop(kind = null) {
     layer.innerHTML = artBg(Assets.getVStock('bg1500'));
     layer.classList.remove('hidden');
   } else if (kind === 'niziiro' && Assets.getVStock('niziiro')) {
-    layer.innerHTML = artBg(Assets.getVStock('bg1500') || Assets.getVStock('niziiroFx'), { rim: true });
+    layer.innerHTML = rainbowBg();     // ★v18.10 初当たりは液晶いっぱいの虹
     layer.classList.remove('hidden');
   } else if (kind === 'restart' && Assets.getVStock('restart')) {
     const src = Assets.getVStock('restart');
@@ -1701,11 +1706,9 @@ function setReachActor(type = null) {
   let src = null;
   if (type === 'rem') src = Assets.getRemLamp();
   else if (type === 'pete') src = Assets.getPeteFrame(1) || Assets.getPeteFrame(0);
-  // ★v18.04 レムは背景の絵を明るく出すので重ねない。ペテルギウスは専用の絵を液晶いっぱいに
-  const full = type === 'pete' && window.NewFx && NewFx.isOn();
-  reachActorBg.classList.toggle('actor-full', !!full);
-  if (full) src = 'nf_hold.webp';
-  if (src && (full || !(window.NewFx && NewFx.isOn()))) { reachActorImg.src = src; reachActorBg.classList.add('actor-show'); }
+  // ★v18.04 背景の絵を明るく出すので、キャラの絵は重ねない
+  // ★v18.10 顔の違うペテルギウスの絵（nf_hold）は使わない。新しい背景の時は、通常時の背景だけにする
+  if (src && !(window.NewFx && NewFx.isOn())) { reachActorImg.src = src; reachActorBg.classList.add('actor-show'); }
   else reachActorBg.classList.remove('actor-show');
 }
 
@@ -1947,7 +1950,7 @@ function artFor(logoKey, sub) {
   if (logoKey === 'oni6000' && artHero(sub)) return artBg('gold_bg.jpg', { rim: true }) + '<img src="nf_goldrem.webp" class="art-hero" alt="">';
   if (logoKey === 'brain6000') return artBg(artHero(sub) ? 'gold_bg.jpg' : 'nf_brain.webp', { rim: true }) + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');
   if (logoKey === 'oni6000') return artBg(rm === 'rem' ? 'nf_rem.webp' : (Assets.getVStock('oniHaikei') || Assets.getVStock('bg1500')), { rim: true });
-  return artBg(Assets.getVStock('bg1500') || Assets.getVStock('niziiroFx'), { rim: true });
+  return rainbowBg();      // RUSH突入・3000：虹
 }
 
 function hideFullscreenOverlay() {
