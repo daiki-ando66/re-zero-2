@@ -464,7 +464,7 @@ const Assets = (() => {
     getDigit: (n) => digits[n] || null,
     getLogo: (key) => logos[key] || null,
     getWedding: (key) => wedding[key] || null,
-    getVStock: (key) => vstock[key] || (key === 'niziiroFx' ? vstock.niziiro : null)
+    getVStock: (key) => (key === 'restart' && window.Fx2 && Fx2.on() && LoadQ.now('restart_tate.webp').ok ? 'restart_tate.webp' : 0) || vstock[key] || (key === 'niziiroFx' ? vstock.niziiro : null)
   };
 })();
 
@@ -1610,6 +1610,7 @@ function setBonusSceneBackdrop(kind = null) {
     layer.classList.remove('hidden');
   } else if (kind === 'restart' && Assets.getVStock('restart')) {
     const src = Assets.getVStock('restart');
+    if (src === 'restart_tate.webp') { layer.innerHTML = `<img class="f2-rs" src="${src}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`; layer.classList.remove('hidden'); return; }     // ★v19 白黒に止まった画面とロゴ
     const feather = 'style="-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%)"';
     const N = 7;
     const strips = Array.from({ length: N }, (_, i) => `<img data-rs="${i}" src="${src}" ${feather} class="absolute inset-0 w-full h-full object-contain" style="clip-path:inset(${(i / N * 100).toFixed(2)}% 0 ${(100 - (i + 1) / N * 100).toFixed(2)}% 0);opacity:0" alt="">`).join('');
@@ -1679,7 +1680,8 @@ function fireImageRipSlash(sourceKind = 'restart') {
   let frontHtml = '';
   if (sourceKind === 'restart' && Assets.getVStock('restart')) {
     const r = Assets.getVStock('restart');
-    frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${r}" class="relative z-10 w-full h-full object-contain" style="-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%)"><div class="absolute inset-0" style="background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 40%,rgba(150,0,20,.5) 100%)"></div></div>`;
+    if (r === 'restart_tate.webp') frontHtml = `<div class="w-full h-full bg-black relative"><img src="${r}" class="w-full h-full object-cover" alt=""></div>`;
+    else frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${r}" class="relative z-10 w-full h-full object-contain" style="-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse at 50% 50%,#000 58%,transparent 100%)"><div class="absolute inset-0" style="background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 40%,rgba(150,0,20,.5) 100%)"></div></div>`;
   } else if (sourceKind === '300' && Assets.getVStock('bg300')) {
     const b = Assets.getVStock('bg300'), v = Assets.getVStock('v300');
     frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${b}" class="absolute inset-0 w-full h-full object-cover">${v ? `<img src="${v}" class="relative z-10 max-h-[60%] object-contain">` : ''}</div>`;
@@ -2150,8 +2152,8 @@ const SpImg = (() => {
    'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_hold.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
    'excellent.jpg', 'sp_tonari.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
   // ★v19 縦長に作り直した絵：液晶いっぱいに出す
-  const TATE = { 'atk_hold.jpg': 'atk_tate.webp', 'sp_push.jpg': 'push_tate.webp', 'sp_hikkome.jpg': 'hikkome_tate.webp', 'sp_tonari.jpg': 'tonari_tate.webp' };
-  Object.values(TATE).concat('oni_tate.webp').forEach(f => LoadQ.add(3, f));
+  const TATE = { 'atk_hold.jpg': 'atk_tate.webp', 'sp_push.jpg': 'push_tate.webp', 'sp_hikkome.jpg': 'hikkome_tate.webp', 'sp_tonari.jpg': 'tonari_tate.webp', 'excellent.jpg': 'excellent_tate.webp' };
+  Object.values(TATE).concat('oni_tate.webp', 'restart_tate.webp').forEach(f => LoadQ.add(3, f));
   const tall = (f) => { const t = window.Fx2 && Fx2.on() && TATE[f]; return t && LoadQ.now(t).ok ? t : null; };      // まだ届いていなければ、今までの横長の絵で出す
   return { tall, get: (f) => { f = tall(f) || f; const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
 })();
@@ -3971,7 +3973,7 @@ async function runReRewind(token) {
       ov.querySelector('.rw-sub').className = 'rw-sub'; ov.querySelector('.rw-sub').style.cssText = 'position:relative;font-size:clamp(28px,9vw,48px)';
       ov.querySelector('.rw-sub').innerHTML = NewFx.pz('ST最終回転', 'red');
       num.className = 'rw-num'; num.style.cssText = 'position:relative;font-size:clamp(56px,18vw,116px);margin:8px 0';
-      num.innerHTML = NewFx.pz('Re:Start!!', 'rb');
+      num.innerHTML = f2Re ? '<img src="re_ao.webp" alt="Re:Start" style="width:min(88vw,430px)">' : NewFx.pz('Re:Start!!', 'rb');
       num.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
       lab.style.cssText = 'position:relative;font-weight:900;font-size:clamp(16px,5vw,24px);color:#fff7ed;background:rgba(0,0,0,.78);border:1px solid rgba(216,180,254,.7);padding:6px 16px;border-radius:12px;margin-top:6px';
       lab.textContent = 'ST144回 完全復活!!';
