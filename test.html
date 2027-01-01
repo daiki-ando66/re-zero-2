@@ -573,10 +573,10 @@
   #btnPush[data-c=red] > img { filter:drop-shadow(0 0 7px #ff2038); } #btnPush[data-c=gold] > img { filter:drop-shadow(0 0 7px #ffc83a); }
   #btnPush[data-c=rainbow]::before { content:''; position:absolute; inset:-16% -14%; border-radius:50%; background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 55%,transparent); mask:radial-gradient(closest-side,#000 55%,transparent); } #btnPush > img { position:relative; }
   #btnPush.held { animation:none !important; scale:1.44; translate:0 -4px; filter:brightness(1.35); }
-  /* ★v19 押すボタンは下のPUSH1つだけ。液晶には「PUSH!!」の文字だけを出す。RUSHジャッジと脳が震えるRUSHだけは液晶のボタンが主役で、その間は下のPUSHを大きくしない */
+  /* ★v19 押すボタンは下のPUSH1つだけ。液晶には「PUSH!!」の文字だけを出す。RUSHジャッジ・脳が震えるRUSH・プレミア（PUSH・長押し・白鯨・落ちブルATTACK）は液晶のボタンが主役で、その間は下のPUSHを大きくしない */
   html.fx2 #btnPush.ready.lcd { scale:1; translate:none; animation:none; }
-  html.fx2 :is(#btnOniPush > *, .sp-btn > *, .atk-lead) { display:none !important; }
-  html.fx2 .wh-btn { visibility:hidden; } html.fx2 :is(#btnOniPush, .sp-btn, .wh-btn) { pointer-events:none !important; }
+  html.fx2 #btnOniPush > * { display:none !important; }
+  html.fx2 #btnOniPush { pointer-events:none !important; }
   html.fx2 #pushHintText { display:none; }
   html.fx2 #btnOniPush::before { display:none !important; } html.fx2 #btnOniPush::after { position:static; content:'PUSH!!'; display:block; text-align:center; white-space:nowrap; font:italic 900 44px/1.1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 1px #200) drop-shadow(0 0 2px #200) drop-shadow(0 0 5px #000) drop-shadow(0 0 9px #000); animation:bpPulse .5s ease-in-out infinite; }
   #btnPush.pop { animation:bpPop .32s ease-out; }
@@ -800,8 +800,6 @@
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
         <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">⚔️ RUSH中の予告・違和感（19）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="t50" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-400/60 text-amber-200 active:scale-95">信頼度50%</button>
-          <button data-fx="t80" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-400/60 text-rose-200 active:scale-95">信頼度80%</button>
           <button data-fx="t99" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-300/60 text-amber-100 active:scale-95">信頼度99%</button>
           <button data-fx="n_cd1" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-slate-400/60 text-slate-200 active:scale-95">カウント1で割れる</button>
           <button data-fx="n_cdsmall" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-amber-200/70 text-amber-100 active:scale-95">カウント文字小（6000）</button>
@@ -1497,12 +1495,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=24"></script>
+  <script src="t/effects.js?v=25"></script>
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=14"></script>
   <script src="t/records.js?v=3"></script>
-  <script src="t/game.js?v=23"></script>
-  <script src="t/fx2.js?v=36"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/game.js?v=24"></script>
+  <script src="t/fx2.js?v=37"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
