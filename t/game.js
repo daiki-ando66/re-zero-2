@@ -747,10 +747,12 @@ function pushReady() {
   if (state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) return { down: () => btnOniPush.click() };
   return null;
 }
-btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); pushHeld.down(); } });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; if (h && h.up) h.up(); }));
+btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); if (h && h.up) h.up(); }));
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
-  const rdy = !!pushReady(); btnPush.classList.toggle('ready', rdy); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
+  const rdy = !!pushReady(), c = (rdy ? window.__btnC : window.__brC) || '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
+  if (btnPush.dataset.c !== c) { btnPush.dataset.c = c; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
+  btnPush.classList.toggle('ready', rdy); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
   if (rushControls.classList.contains('dim') && !rushControls.classList.contains('hidden')) { const b = document.getElementById('btnRushAuto'), t = state.longSb ? '先バレ中' : state.autoResume ? '停止' : 'RUSHオート'; if (b.textContent !== t) b.textContent = t; }
 }
 setInterval(() => { if (!document.hidden) paintDock(); }, 150);
@@ -2902,12 +2904,14 @@ function startRushAutoLoop() {
   if (state.phase !== 'RUSH') return;
   stopAuto(); state.autoMode = 'RUSH'; state.autoResume = true;
   document.getElementById('btnRushAuto').textContent = state.longSb ? '先バレ中' : '停止';
-  let half = false;
+  let last = 0;
   state.autoTimer = setInterval(() => {
     if (state.phase !== 'RUSH') { stopAuto(); return; }
-    if (window.Fx2 && Fx2.on() && !infiniteRushMode && state.stRemaining <= 10 && (half = !half)) return;     // ★v19 残り10回転は、オートを少しだけゆっくり（全部で約0.5秒）
+    // ★v19 ふだんは約2倍速。先バレ・レム点灯・鬼図柄の間は今までの速さ、残り10回転は今までどおりゆっくり
+    const now = performance.now(), gap = window.Fx2 && Fx2.on() && !infiniteRushMode && state.stRemaining <= 10 ? 105 : (state.longSb || state.cmStreak || state.stLookaheadQueue.slice(0, 5).some(q => q.hit && q.remSakibare)) ? 50 : 0;
+    if (now - last < gap) return; last = now;
     handleRushEvent(spinRushOnce(), { fromAuto: true });
-  }, 55);
+  }, 28);
 }
 
 document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase === 'ANIMATING' && !state.longSb) { state.autoResume = !state.autoResume; paintDock(); return; } if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); state.autoResume = false; return; } startRushAutoLoop(); });
@@ -2924,7 +2928,8 @@ function runRushSkip() {
   } finally { state.skipping = false; }
   updateStatsUI();
 }
-document.getElementById('btnRushSkip').addEventListener('click', () => { if (state.longSb) return; state.skipResume = false; state.autoResume = false; runRushSkip(); });
+// ★v19 スキップのボタンは廃止（オートを速くした）。戻す時は test.html に #btnRushSkip を置けば動く
+if (document.getElementById('btnRushSkip')) document.getElementById('btnRushSkip').addEventListener('click', () => { if (state.longSb) return; state.skipResume = false; state.autoResume = false; runRushSkip(); });
 
 // （通常時／RUSH中カスタムのON/OFFボタンは廃止。既定値＝先バレ40%・落ちブルUP・違和感UP＝ON、他＝OFF で固定）
 const RUSH_MODE_NAME = { onigakari: '鬼がかり', brain: '脳が震える', rem: 'レム告知' };

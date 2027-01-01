@@ -562,15 +562,26 @@
   /* 真ん中のPUSH：液晶にボタンが出ている間だけ、起き上がって大きくなる */
   .dk { display:grid; grid-template-columns:1fr 108px 1fr; grid-template-rows:40px 40px; gap:6px 4px; transition:opacity .15s; }
   .dk.hidden { display:none; } .dk > :nth-child(1) { grid-area:1/1/3/2; } .dk > :nth-child(2) { grid-area:1/3; } .dk > :nth-child(3) { grid-area:2/3; }
+  #btnRushAuto { grid-area:1/3/3/4 !important; height:86px !important; font-size:14px !important; }
   .dk.dim > * { opacity:.38; } .dk.dim > :nth-child(n+2):not(#btnRushAuto) { pointer-events:none; } .dk.dim > #btnRushAuto { opacity:.8; }
   .push-on .dk.dim > * { opacity:.25; }
   #busyNotice:not(.hidden) { position:absolute; inset:0; z-index:5; pointer-events:none; } #busyNotice:not(:empty) { background:#1a0a07; }
   .dk-push { position:absolute; left:50%; top:8px; height:86px; margin-left:-50px; width:100px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:3; }
   #btnPush { pointer-events:auto; width:98px; height:85px; padding:0; border:0; background:none; filter:brightness(.72) saturate(.8); transform-origin:50% 80%; transition:scale .22s cubic-bezier(.3,1.6,.5,1), translate .22s cubic-bezier(.3,1.6,.5,1), filter .1s; touch-action:manipulation; }
   #btnPush img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
-  #btnPush.ready { filter:none; scale:1.7; translate:0 -14px; animation:bpPulse .5s ease-in-out infinite; }
+  #btnPush.ready { filter:none; scale:1.55; translate:0 -8px; animation:bpPulse .5s ease-in-out infinite; }
+  #btnPush[data-c=red] > img { filter:drop-shadow(0 0 7px #ff2038); } #btnPush[data-c=gold] > img { filter:drop-shadow(0 0 7px #ffc83a); }
+  #btnPush[data-c=rainbow]::before { content:''; position:absolute; inset:-16% -14%; border-radius:50%; background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 55%,transparent); mask:radial-gradient(closest-side,#000 55%,transparent); } #btnPush > img { position:relative; }
+  #btnPush.brv { filter:none; } #btnPush.brv[data-c=rainbow] { scale:1.2; }
+  #btnPush.held { animation:none !important; scale:1.44; translate:0 -4px; filter:brightness(1.35); }
+  /* ★v19 押すボタンは下のPUSH1つだけ。液晶には「PUSH!!」の文字だけを出す */
+  html.fx2 :is(#brainBotanWrap, #btnOniPush > *, .f2-chal-ui #btnUniBotanTap, .sp-btn > *, .atk-lead) { display:none !important; }
+  html.fx2 .wh-btn { visibility:hidden; } html.fx2 :is(#btnOniPush, .f2-chal-ui, .sp-btn, .wh-btn) { pointer-events:none !important; }
+  html.fx2 #pushHintText { display:none; }
+  html.fx2 #btnOniPush::before { display:none !important; } html.fx2 #btnOniPush::after { position:static; content:'PUSH!!'; display:block; text-align:center; white-space:nowrap; font:italic 900 44px/1.1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 1px #200) drop-shadow(0 0 2px #200) drop-shadow(0 0 5px #000) drop-shadow(0 0 9px #000); animation:bpPulse .5s ease-in-out infinite; }
+  html.fx2 .brain-pete-pos:not(.pete-cover-pos) { transform-origin:50% 0; transform:translateY(8.5%) scale(1.38); }     /* ボタンが無くなった分、大きく下まで */
   #btnPush.pop { animation:bpPop .32s ease-out; }
-  @keyframes bpPop { 0% { transform:scale(.92); filter:brightness(1.6); } 45% { transform:scale(1.28); filter:brightness(1.35); } 100% { transform:none; } }
+  @keyframes bpPop { 0% { transform:scale(.92); filter:brightness(1.6); } 45% { transform:scale(1.14); filter:brightness(1.35); } 100% { transform:none; } }
   @keyframes bpPulse { 50% { transform:scale(1.07); } }
   /* 遊び方 */
   .howS { border-radius:12px; background:rgba(0,0,0,.5); border:1px solid rgba(146,64,14,.6); padding:10px; } .howS h4 { margin:0 0 6px; font-size:13px; font-weight:900; color:#fcd34d; }
@@ -823,7 +834,6 @@
           <button data-fx="n_cmsud" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">突発の鬼図柄（金）</button>
           <button data-fx="n_cmsud6" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-rose-300/60 text-rose-100 active:scale-95">突発の鬼図柄（6000）</button>
           <button data-fx="n_cmsb" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">鬼図柄6000：1個ごとに先バレ音</button>
-          <button data-fx="n_skipcm" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/60 text-sky-100 active:scale-95">スキップ中の鬼図柄</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
@@ -1071,7 +1081,6 @@
         <tr><th>先バレ</th><td>先バレか当たりが出るまで自動で回す</td></tr>
         <tr><th>当りオート</th><td>当たるまで自動で回す（先バレは飛ばす）</td></tr>
         <tr><th>RUSHオート</th><td>RUSH中を自動で回す</td></tr>
-        <tr><th>スキップ</th><td>RUSH中のハズレを飛ばして、次の当たりか終わりまで進める</td></tr>
         <tr><th>PUSH</th><td>真ん中のボタン。大きくなったら押す</td></tr>
         <tr><th>‹ 🏠</th><td>ホールに戻る（RUSH中と当たりの途中は戻れない）</td></tr>
       </table></div>
@@ -1432,7 +1441,6 @@
           <div id="rushControls" class="hidden dk">
             <button id="btnRushTouchHandle" class="dk-h px-1 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転<br>長押しで連続</small></button>
             <button id="btnRushAuto" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-fuchsia-700 to-purple-900 hover:from-fuchsia-600 text-white shadow active:scale-95 transition whitespace-nowrap">RUSHオート</button>
-            <button id="btnRushSkip" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-yellow-300 to-amber-500 hover:from-yellow-200 text-slate-950 shadow active:scale-95 transition whitespace-nowrap">スキップ</button>
           </div>
 
           <div id="busyNotice" class="hidden flex items-center justify-center text-xs font-black text-amber-300 whitespace-nowrap"></div>
@@ -1490,12 +1498,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=22"></script>
+  <script src="t/effects.js?v=23"></script>
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=14"></script>
   <script src="t/records.js?v=3"></script>
-  <script src="t/game.js?v=21"></script>
-  <script src="t/fx2.js?v=34"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/game.js?v=22"></script>
+  <script src="t/fx2.js?v=35"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
