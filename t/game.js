@@ -777,7 +777,8 @@ async function resolveNormalReach() {
       pmNote('shirobare');
       await wait(650, tok);
       await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
-        onImpact: () => { StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
+        onImpact: () => { if (window.Fx2) Fx2.land(); StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
+      if (window.Fx2) Fx2.unland();
       const t = sc.tenpaiNum || 3;
       setActiveScene('normal'); setReels(t, t, t);
       normalTitle.textContent = '1,500 BONUS'; normalTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in'; normalSub.textContent = '図柄揃い大当り';
@@ -803,6 +804,7 @@ async function resolveNormalReach() {
     // 着地の瞬間に虹色背景が同時に開き、一瞬だけ時間が止まる
     await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
       onImpact: () => {
+        if (window.Fx2) Fx2.land();     // ★v19 着地の瞬間に虹
         // 鬼がかってますねの締めと同じ：落下音＋衝撃音＋当たり音
         StudioAudio.playOchiburu(false);
         setTimeout(() => StudioAudio.playSlash(), 45);

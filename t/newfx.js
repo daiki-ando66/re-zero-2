@@ -563,7 +563,7 @@ const NewFx = (() => {
       // 2 画面いっぱいのモーニングスターが上から落ちてきて、役物の上の部分に刺さり、役物ごと一番下まで落ちる。星はブルブル震え、画面も揺れる
       em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); eye.remove();
       bg.style.background = 'radial-gradient(ellipse at 50% 40%, #ff9a3d 0%, #a3260a 35%, #2a0303 75%, #070001 100%)';
-      if (window.Fx2 && Fx2.on()) { bg.style.background = '#1a0800 url(kusari_bg.webp) center/cover no-repeat'; flame('none', 0); }     // ★v19 金の光と鎖
+      if (window.Fx2 && Fx2.on()) { bg.style.background = '#1a0800'; flame('none', 0); Fx2.kusari(bg, { delay: 320 }); }     // ★v19 金の光と鎖
       fx.set({ bolts: .5, sparks: 'red', rate: .7 });
       const logo = $('yakumonoLogoWrap'), lbox = $('lcdBox'), limg = $('yakumonoLogoImg');
       if (cab && logo && lbox) {
@@ -600,7 +600,7 @@ const NewFx = (() => {
       } else await wt(2000, tok);
 
       // 3 紫の稲妻の中、光る鬼の字の前に赤い目の鬼レム（背景は炎のまま、紫寄りに）
-      if (star) { star.remove(); star = null; }
+      if (star) { star.remove(); star = null; } bg.innerHTML = '';
       bg.style.background = 'radial-gradient(ellipse at 50% 40%, #f59e0b 0%, #7c2d12 30%, #3b0764 62%, #0d0016 100%)';
       flame('hue-rotate(-40deg) saturate(1.3)', .85);
       fx.set({ bolts: 3.2, sparks: 'gold', rate: 1 });
