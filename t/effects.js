@@ -4704,6 +4704,7 @@ const RushSelect = (() => {
       const cw = Math.round(Math.min(W * 0.64, H * 0.6 * 1.25));
       const head = spDiv(wrap, 'position:absolute;left:0;right:0;top:19%;text-align:center;z-index:9;pointer-events:none;');
       head.innerHTML = `<div class="v9-title" style="font-size:${Math.round(Math.min(W * 0.075, 30))}px;filter:drop-shadow(0 2px 0 #3b0764) drop-shadow(0 0 10px rgba(253,224,71,.7));">RUSH SELECT</div>`;
+      if (window.Fx2 && Fx2.on()) { head.style.top = '9%'; head.innerHTML = `<img src="lg_rsel.webp" alt="RUSH SELECT" style="display:inline-block;height:${Math.round(H * .25)}px;max-width:90%;">`; }
       const hint = spDiv(wrap, 'position:absolute;left:0;right:0;bottom:3%;text-align:center;z-index:9;pointer-events:none;font-size:11px;font-weight:900;color:#fde68a;text-shadow:0 0 6px #000;');
       hint.textContent = '◀ スワイプで選ぶ ▶　まん中をタップで決定';
       let idx = Math.max(0, CARDS.findIndex(c => c.m === initial)), done = false, moved = false, x0 = null;

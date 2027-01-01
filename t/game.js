@@ -679,7 +679,7 @@ async function startNormalReach(res) {
       reachStepBadge.textContent = '白タイトル'; reachStepBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/90 border border-slate-500 text-slate-200';
       reachTitle.className = 'font-mincho text-xl sm:text-3xl font-black text-white cutin-slam whitespace-nowrap';
     }
-    reachTitle.textContent = sc.title; reachSub.textContent = sc.sub;
+    reachTitle.textContent = sc.title; reachSub.textContent = sc.sub; if (window.Fx2) Fx2.title(sc);
 
     await wait(560, tok);
     if (sc.cutinColor === 'gold') {
@@ -1250,6 +1250,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   state.balls += state.rushNet; updateSessionBest(); LiveSlump.record(true);
   state.rush6000Count = 0; state.rushWeddingCount = 0; state.rushHoryurenCount = 0; state.rushRestartCount = 0;
   state.rush1500Count = is3000 ? 0 : 1; state.rush300Count = 0;
+  window.__rushT0 = Date.now();
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
   state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
