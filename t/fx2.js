@@ -303,7 +303,7 @@ const Fx2 = (() => {
     const f = (TestMode.active && DevForce.f2sb) || {}; DevForce.f2sb = null;
     const win3 = !!(sc.isHit && sc.is3000), glow = win3 && (f.rb || Math.random() < SB.rb), po = win3 && (f.popo || Math.random() < SB.popo), hit = !!(sc.isHit && /RUSH/.test(sc.hesoType || ''));
     btnGlow(glow); ura = { t: performance.now(), sc, ok: hit && (f.ura || Math.random() < SB.ura) };
-    if (po) { snd('playPopopo'); setTimeout(() => { if (state.pendingReach === sc) snd('playPokyun', rb); }, 450); } else snd('playPokyun', rb);
+    if (po) { snd('playPopopo', rb); try { vibe([40, 90, 40, 90, 85, 25, 130]); } catch (e) {} } else snd('playPokyun', rb);
     return true;
   }
   function btnGlow(rb) {
