@@ -340,9 +340,30 @@ const ExtraAudioV70 = (() => {
     const n = on[k] = c.createBufferSource(), g = c.createGain(); n.buffer = s.b; g.gain.value = FILE[k] * vol; n.connect(g); g.connect(c.destination); n.start(c.currentTime, s.h);
   }
 
+  // 「ポ・ポ・ポ」：先バレ音の頭の「ポ」だけを3回（このあとに、いつもの「キューン」が続く）
+  function playPopopo() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return;
+    for (let i = 0; i < 3; i++) {
+      const t = c.currentTime + .01 + i * .15, o = bus(.72, .12), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4.5; lp.connect(o);
+      lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(2400 + i * 300, t + .02); lp.frequency.exponentialRampToValueAtTime(700, t + .09);
+      [['triangle', .8], ['sawtooth', .5]].forEach(([ty, g0]) => { const w = c.createOscillator(), g = c.createGain(), k = 1 + i * .12; w.type = ty; w.frequency.setValueAtTime(320 * k, t); w.frequency.exponentialRampToValueAtTime(620 * k, t + .026); w.frequency.exponentialRampToValueAtTime(430 * k, t + .09);
+        g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(g0, t + .004); g.gain.exponentialRampToValueAtTime(g0 * .55, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .11); w.connect(g).connect(lp); w.start(t); w.stop(t + .12); });
+      tone(o, t, 'triangle', 135, 48, .1, .5);
+    }
+  }
+  // ボタブル：低い「ブブブブ」と、上に細い音（ほかの台のレバブルと同じ作り）
+  function playBuru(sec = 1.1) {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return;
+    const t = c.currentTime + .01, end = t + sec, o = c.createOscillator(), am = c.createOscillator(), ag = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter(), out = bus(1);
+    o.type = 'square'; o.frequency.value = 72; am.frequency.value = 34; ag.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 900; am.connect(ag); ag.connect(g.gain);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.setValueAtTime(.4, end - .1); g.gain.exponentialRampToValueAtTime(.0001, end); ag.gain.setValueAtTime(.3, end - .1); ag.gain.linearRampToValueAtTime(0, end);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); am.start(t); o.stop(end + .05); am.stop(end + .05);
+    tone(out, t + .04, 'sawtooth', 880, 1320, sec, .07); tone(out, t + .04, 'sawtooth', 660, 990, sec, .06);
+  }
+
   return {
     playYakumonoDrop, play1500, play300, playGlassBreak, playVImpact, playMiniPokyun,
-    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor, playFile,
+    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor, playFile, playPopopo, playBuru,
     setMuted: (m) => { muted = !!m; },
     setVolume: (v) => { vol = Math.max(0, Math.min(1, v)); }
   };
@@ -355,7 +376,7 @@ if (typeof StudioAudio !== 'undefined') {
   StudioAudio.playGlassBreak = () => ExtraAudioV70.playGlassBreak();
   StudioAudio.playVImpact = (isRed = false) => ExtraAudioV70.playVImpact(isRed);
   StudioAudio.playMiniPokyun = () => ExtraAudioV70.playMiniPokyun();
-  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playFile'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
+  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playFile', 'playPopopo', 'playBuru'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
   const _origToggleMute = StudioAudio.toggleMute;
   StudioAudio.toggleMute = function () { const m = _origToggleMute(); ExtraAudioV70.setMuted(m); return m; };
   const _origSetVol = StudioAudio.setVolume;

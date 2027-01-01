@@ -165,6 +165,10 @@ const Fx2 = (() => {
   .f2-hibi { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
   .f2-hibi i { position:absolute; background:url(hibi.webp) center/100% 100%; will-change:transform,opacity; }
   /* RUSHジャッジ成功 */
+  #btnPush { position:relative; } #btnPush:is(.sb-on, .sb-buru) { filter:none; } #btnPush.sb-on > img { filter:brightness(.6) saturate(.7); } #btnPush .sbg { position:absolute; inset:0; pointer-events:none; will-change:opacity; } #btnPush .sbg img { position:absolute; inset:0; }
+  #btnPush .sbg i { position:absolute; inset:-38% -30%; background:radial-gradient(closest-side, rgba(255,30,40,.95), rgba(255,0,30,.45) 55%, transparent); } #btnPush .sbg b { display:none; } #btnPush .sbg.rb img { filter:brightness(1.5); }
+  #btnPush .sbg.rb i { background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 45%,transparent); mask:radial-gradient(closest-side,#000 45%,transparent); } #btnPush .sbg.rb b { display:block; position:absolute; inset:0; background:linear-gradient(100deg,#ff4d6d,#ffb03a 22%,#f6ff4a 38%,#3de08a 54%,#35c6ff 70%,#a25cff 86%,#ff4de1); mix-blend-mode:multiply; -webkit-mask:url(btn.png) center/contain no-repeat; mask:url(btn.png) center/contain no-repeat; }
+  #btnPush.sb-buru { animation:sbBuru .07s linear infinite !important; } @keyframes sbBuru { 0%,100% { transform:translate(-3px,1px) rotate(-2deg); } 50% { transform:translate(3px,-1px) rotate(2deg); } }
   .f2-land { position:absolute; inset:0; z-index:32; overflow:hidden; } .f2-land img { width:100%; height:100%; max-width:none; object-fit:cover; will-change:transform; } .f2-land i { position:absolute; inset:0; background:#fff; } html.fx2 #lcdFrame:has(.f2-land) :is(#stageBgCanvas, #stageFxLayer) { visibility:hidden; }
   .f2-ku { position:absolute; inset:0; z-index:3; overflow:hidden; } .f2-ku img { display:block; max-width:none; max-height:none; } .f2-ku .k3 { position:absolute; left:0; top:0; width:100%; height:300%; will-change:transform; } .f2-ku .k3 img { width:100%; height:33.3334%; } .f2-ku .fl { transform:scaleY(-1); } .f2-ku .ks { position:absolute; left:10.4%; top:0; width:49.8%; height:59.9%; will-change:transform; }
   .f2-get { position:absolute; inset:0; z-index:40; overflow:hidden; background:#140600; pointer-events:none; }
@@ -290,6 +294,29 @@ const Fx2 = (() => {
   // ---------------- 1. 初当たり → 鬼がかりチャレンジ
   const CH = [-27, 27];      // 鎖の角度
   let chal = null, botanSrc = '';
+  // ---------------- 先バレ（通常時）：ボタンの発光・ポポポキューン・裏ボタン。3つは別々のくじで、対決や結果の見せ方は変えない
+  const SB = { rb: .30, popo: .20, ura: .40, sec: 3000 };      // 虹発光・ポポポ＝3,000の時だけ出す割合／裏ボタン＝RUSHの時の割合／受け付ける時間
+  let ura = null;
+  function sakibare(sc, rb) {      // 鳴らしたら true
+    ura = null; if (!on()) return false;
+    const f = (TestMode.active && DevForce.f2sb) || {}; DevForce.f2sb = null;
+    const win3 = !!(sc.isHit && sc.is3000), glow = win3 && (f.rb || Math.random() < SB.rb), po = win3 && (f.popo || Math.random() < SB.popo), hit = !!(sc.isHit && /RUSH/.test(sc.hesoType || ''));
+    btnGlow(glow); ura = { t: performance.now(), sc, ok: hit && (f.ura || Math.random() < SB.ura) };
+    if (po) { snd('playPopopo'); setTimeout(() => { if (state.pendingReach === sc) snd('playPokyun', rb); }, 450); } else snd('playPokyun', rb);
+    return true;
+  }
+  function btnGlow(rb) {
+    const b = $('btnPush'); b.querySelectorAll('.sbg').forEach(e => e.remove()); const e = document.createElement('span'); e.className = 'sbg' + (rb ? ' rb' : ''); e.innerHTML = rb ? '<i></i><img src="btn.png" alt=""><b></b>' : '<i></i><img src="btn_red.webp" alt="">'; b.appendChild(e); b.classList.add('sb-on');
+    e.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 520, iterations: 3 }).finished.then(() => { e.remove(); b.classList.remove('sb-on'); }, () => {});
+  }
+  // 裏ボタン：先バレから3秒以内の最初の1回だけ。ふるえたらRUSH確定
+  function uraPush() {
+    const u = ura; if (!u) return; ura = null; if (!on() || state.pendingReach !== u.sc || performance.now() - u.t > SB.sec) return;
+    if (!u.ok) { snd('playCursor'); return; }
+    const b = $('btnPush'); b.classList.add('sb-buru'); snd('playBuru', 1.1); try { vibe([90, 30, 90, 30, 90, 30, 90, 30, 200]); } catch (e) {} setTimeout(() => b.classList.remove('sb-buru'), 1150);
+  }
+  $('btnPush').addEventListener('pointerdown', uraPush);
+
   // 初当たり：役物が着地した瞬間に、画面いっぱいの虹へ（対決の絵や金枠は、この時に全部消す）
   let rb = null;
   function land() {
@@ -803,6 +830,7 @@ const Fx2 = (() => {
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
+  const sbTest = (h, f) => { devReturnToNormal(); DevForce.f2sb = f; startNormalReach({ isHit: true, hesoType: h, bareType: 'red' }); };
   const lastTest = (bt) => runRushFxTest({ setup: () => { state.stRemaining = 4; if (bt && bt !== 'RESTART') DevForce.f2rev = true;
     const m = { isReserve: false, remSakibare: false, remPat: 'NORMAL' }; state.stLookaheadQueue = [0, 1, 2, 3].map(i => ({ ...m, hit: i === 3 && !!bt, bonusType: i === 3 && bt ? bt : null })); updateStatsUI(); } });
   const TEST = {
@@ -821,6 +849,9 @@ const Fx2 = (() => {
     f2_ara: () => reachTest({ titleColor: "red", cutinColor: "red", badge: "抗えチャンス", category: "抗えSPリーチ", title: "死の運命に抗え", sub: "ボタン一撃で突破せよ!!" }),
     f2_rsel: () => { devReturnToNormal(); RushSelect.open("onigakari").then(() => devReturnToNormal()); },
     f2_restart: () => runRushFxTest({ setup: () => { state.stRemaining = 89; state.stLookaheadQueue = [{ hit: true, bonusType: 'RESTART', isReserve: false, remSakibare: false, remPat: 'NORMAL' }]; updateStatsUI(); } }),
+    f2_ura: () => sbTest('1500_RUSH', { ura: 1 }),
+    f2_sbrb: () => sbTest('3000_RUSH', { rb: 1 }),
+    f2_popo: () => sbTest('3000_RUSH', { popo: 1 }),
     f2_sp: () => reachTest({ isPremier: true, titleColor: 'gold', cutinColor: 'gold', badge: '鬼がかってますね予告', category: '鬼がかったやり方SP', title: 'vs ウルガルム', sub: 'レム覚醒!! 運命の一撃!!', hesoType: '1500_RUSH' }),
     f2_go: () => runRushFxTest({ setup: () => { const t = setInterval(() => { clearInterval(t); readyGo('INIT_1500'); }, 950); } }),
     f2_gogold: () => runRushFxTest({ setup: () => { setTimeout(() => readyGo('BONUS_6000', { gold: true }), 950); } }),
@@ -837,7 +868,7 @@ const Fx2 = (() => {
   }
   function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
 
-  return { land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); }; put(); }
