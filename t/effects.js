@@ -2829,9 +2829,10 @@ function firePhysicalSplitSlash() {
 async function playGlassShatterFail(token) {
   BgmEngine.cut();
   StudioAudio.playGlassBreak();
-  const hb = window.Fx2 && Fx2.hibi(lcdFrame, { hold: 300 });
+  const hb = window.Fx2 && Fx2.hibi(lcdFrame, { hold: 850 });
   if (!hb) FxCanvas.triggerGlassShatter();
   lcdFrame.classList.add('shake-burst');
+  if (hb) await wait(560, token);
   await wait(760, token);
   lcdFrame.classList.remove('shake-burst');
 }
@@ -4096,7 +4097,7 @@ async function runGoldenPromotionSequence({
       rollT = setInterval(() => { hudRushRemain.textContent = String(Math.floor(Math.random() * 144) + 1); }, 60);
     }
     let waitRes;
-    try { waitRes = mode === 'hold' ? (await wait(1700, token), null) : await waitInterruptible(rollT ? 1900 : 1280, token); }
+    try { waitRes = mode === 'hold' ? (await wait(1700, token), null) : await waitInterruptible(rollT ? 1900 : (fakeRestart || fakeSound === 'restart') && window.Fx2 && Fx2.on() ? 900 : 1280, token)     /* ★v19 本物のRe:Startと、止まっている長さをそろえる */; }
     finally { if (rollT) { clearInterval(rollT); hudRushRemain.textContent = rollOrig; } }
 
     if (mode === 'hold') {      // ★ボタン長押し（超プレミア）：1500画面のまま→ヒビ→長押し→押し切ると割れて6000
