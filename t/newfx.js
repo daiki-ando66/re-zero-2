@@ -220,7 +220,7 @@ const NewFx = (() => {
     return cache[src].p;
   }
   function ready(list, ms = 2500) { return Promise.race([Promise.all(list.filter(Boolean).map(load)), new Promise(r => setTimeout(r, ms))]); }
-  function preload() { const all = MISC.concat(ORF, Object.values(IMG), BGN); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
+  function preload() { const all = MISC.concat(ORF, Object.values(IMG), window.Fx2 && Fx2.on() ? [] : BGN); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
 
   // ---------------- 状態に合わせて表示（0.4秒ごと。プレビュー中だけ）
   function nextNorm() {
