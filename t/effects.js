@@ -1349,7 +1349,6 @@ const Yakumono = (() => {
     yakumonoLogoWrap.classList.add('yakumono-dropped');
     dropped = true;
     dropAnim = yakumonoLogoWrap.animate(dropFrames({ dy: geo.dy + landOffset, scale: Math.max(1, geo.scale * scaleMul) }), { duration: DUR, fill: 'forwards' });
-    if (window.Fx2 && Fx2.on() && window.Rem3D) { try { Rem3D.logo(); } catch (e) { console.warn('Rem3D.logo', e); } }     // ★v19 厚みのある立体で落ちてくる
 
     if (withSound) StudioAudio.playYakumonoDrop(color);
 
