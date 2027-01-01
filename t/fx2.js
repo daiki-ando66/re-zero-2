@@ -137,6 +137,9 @@ const Fx2 = (() => {
   html.fx2 #reachYokokuBadge, html.fx2 #reachStepBadge, html.fx2 #reachSpCategory, html.fx2 #reachSub, html.fx2 #pushHintText, html.fx2 #normalTitle, html.fx2 #normalSub:not(.f2-keep), html.fx2 #subtleWhisperSlot,
   html.fx2 #lcdFrame:not(.aya-bonus) #bonusSubLabel, html.fx2 #lcdFrame:not(.aya-bonus) #bonusDesc, html.fx2 #lcdFrame:not(.aya-bonus) #fsSub, html.fx2 #lcdFrame:not(.aya-bonus) #fsExtra, html.fx2 .f2-chal-ui #uniBotanLabel { display:none !important; }
   html.fx2 #uniBotanHint:not(.hidden) { font-size:0; text-shadow:none; } html.fx2 #uniBotanHint::before { content:'PUSH!!'; font:italic 900 34px/1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 1px #3a0a00) drop-shadow(0 0 2px #3a0a00) drop-shadow(0 3px 3px #000); }
+  /* RUSH中のV画面：個数も数字の絵で。300は銀、1500は金、上乗せで止まらない時だけ虹（昇格前も本物と同じ色） */
+  html.fx2 #lcdFrame:not(.aya-bonus) .v-art > #bonusMainTitle { display:block; position:relative; z-index:6; } html.fx2 #lcdFrame:not(.aya-bonus) .v-art::after { display:none; }
+  html.fx2 .v-art[data-pay^="300"] .f2-dg { filter:grayscale(1) brightness(1.25); } html.fx2 .v-art[data-pay^="1,500"] .f2-dg { filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.08); }
   html.fx2 #bonusMainTitle .f2-dg img { filter:drop-shadow(0 4px 5px rgba(0,0,0,.8)); }
   html.fx2-door #res6000Cell, html.fx2-door #res1500Cell { display:none; }
   /* 終了画面：実機と同じ並び（TOTAL → RUSH TIME → RUSH × 回数 → 6000 × 回数） */

@@ -1757,10 +1757,10 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
           clearIwakanEffects(); state.pendingRushHit = null;
           let roll = false;
           if (kind === 'restart') {     // ★v9.30 本家の法則：点滅保留からのRe:Start／残り回数が回り続けるRe:Start は6000へ昇格濃厚（本物のRe:Startでは出ない）
-            if (state.rushMode === 'onigakari' && (forcedSurprise === 'restart_roll' || Math.random() < 0.45)) {
+            if (state.rushMode === 'onigakari' && (forcedSurprise === 'restart_roll' || Math.random() < 0.08)) {
               updateReserveSlots('NORMAL', 'BLINK', 0); await wait(560, tok); updateReserveSlots('NORMAL', null); state.rushIwakanNotes.push('点滅保留からRe:Start');
             }
-            roll = forcedSurprise === 'restart_roll' || Math.random() < 0.5;
+            roll = forcedSurprise === 'restart_roll' || Math.random() < 0.08;     // ★v19 昇格前に分かってしまう合図は、たまに出る違和感くらいまで減らす
             if (roll) state.rushIwakanNotes.push('Re:Start中に残り回数が回る');
           }
           await runRush6000Sequence({ forceFake: kind === 'restart' ? 'restart' : kind === 'c300' ? '300' : '1500', iwakanAnswer: '', remainRoll: roll }); return;
@@ -1848,7 +1848,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       } else {
       const fHold = (TestMode.active && DevForce.hold) ? DevForce.hold : null; DevForce.hold = null;
       if (!fHold && is6000 && plan.kind === 'direct' && Math.random() < 0.28) { updateReserveSlots('NORMAL', 'BLINK_RED', 0); await wait(420, tok); }
-      else if (fHold === 'BLINK_SP' || (!fHold && is6000 && Math.random() < 0.25)) { updateReserveSlots('NORMAL', 'BLINK_SP', 0); await wait(560, tok); state.rushIwakanNotes.push('特殊点滅保留'); }   // ★v9.30 特殊点滅（当たれば6000）
+      else if (fHold === 'BLINK_SP' || (!fHold && is6000 && Math.random() < (plan.kind === 'direct' ? 0.35 : 0.05))) { updateReserveSlots('NORMAL', 'BLINK_SP', 0); await wait(560, tok); state.rushIwakanNotes.push('特殊点滅保留'); }   // ★v9.30 特殊点滅（当たれば6000）
       else if (!fHold && !is6000 && Math.random() < 0.12) { updateReserveSlots('NORMAL', 'BLINK', 0); await wait(480, tok); }    // ★v9.30 点滅保留（約35%）
       const fd = (is6000 && plan) ? plan.dig : null;
       const r = (TestMode.active && DevForce.cdMode) ? 0.5 : Math.random();     // テスト：カウントダウンを指定
@@ -1973,67 +1973,79 @@ async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '', crash 
   } catch (e) {}
 }
 
+// ★当たった直後の画面（300／1500／Re:Start）。本物と、6000へ昇格する時の「昇格前」は必ずこの1つを通す
+//   ＝割れる瞬間まで、絵・音・光・粒が本物とまったく同じ（昇格かどうかは見分けられない）
+function showRushFace(type, rm) {
+  setActiveScene('bonus'); hideIwakanAnswer();
+  const modePrefix = rm === 'brain' ? '脳が震える' : rm === 'rem' ? '鬼化レム' : '鬼がかり';
+  const modeSub = rm === 'brain' ? 'BRAIN TREMBLE BONUS' : rm === 'rem' ? 'REM AWAKENING BONUS' : 'ONIGAKARI BONUS';
+  if (type === 'BONUS_1500') {
+    StudioAudio.playVImpact(true); StudioAudio.play1500Jackpot(true);
+    setAmbientBg(rm === 'brain' ? 'brain' : rm === 'rem' ? 'rem' : 'rainbow'); setSunburst(true);
+    const th = applyBonusModeTheme(rm, { isDespair: false });
+    setBonusSceneBackdrop('1500');
+    setBonusLogo(Assets.getVStock('v1500') ? 'v1500' : (rm === 'brain' ? 'rezeroPurple' : 'rezeroChain'));
+    if (rm === 'brain') FxCanvas.spawnLightning('#e879f9', 5);
+    else if (rm === 'rem') FxCanvas.spawnRing('#38bdf8', 300, 8);
+    else FxCanvas.burstFlames(44);
+
+    bonusSubLabel.className = th.subCls + ' drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]';
+    bonusSubLabel.textContent = modeSub;
+    bonusMainTitle.className = 'text-lg sm:text-2xl font-black gold-grad-text drop-shadow-[0_3px_10px_rgba(0,0,0,0.98)] pop-in';
+    bonusMainTitle.textContent = `${modePrefix} 1,500 BONUS!!`;
+    bonusDesc.className = 'text-[10px] sm:text-xs font-black text-amber-100 bg-black/55 px-2.5 py-0.5 rounded-full';
+    bonusDesc.textContent = '払出 1,500個（純増 +1,400発）獲得！';
+  } else if (type === 'BONUS_300') {
+    StudioAudio.playVImpact(false); StudioAudio.play300Sound();
+    const th = applyBonusModeTheme(rm, { isDespair: true });
+    setBonusSceneBackdrop('300');
+    setBonusLogo(Assets.getVStock('v300') ? 'v300' : 'rezeroPurple');
+    FxCanvas.spawnRing('#38bdf8', 300, 9);
+
+    bonusSubLabel.className = th.subCls + ' drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]';
+    bonusSubLabel.textContent = '右打ち 6%';
+    bonusMainTitle.className = 'text-lg sm:text-2xl font-black cyan-grad-text drop-shadow-[0_3px_10px_rgba(0,0,0,0.98)] pop-in';
+    bonusMainTitle.textContent = `${modePrefix} 300 BONUS`;
+    bonusDesc.className = 'text-[10px] sm:text-xs font-black text-sky-100 bg-black/55 px-2.5 py-0.5 rounded-full';
+    bonusDesc.textContent = '純増 +280発 ＆ ST144回リセット！';
+  } else {
+    StudioAudio.playReStart(); setBonusLogo(null);
+    setBonusSceneBackdrop('restart');
+    if (Assets.getVStock('restart')) {
+      bonusSubLabel.textContent = ''; bonusMainTitle.textContent = ''; bonusDesc.textContent = '';
+      FxCanvas.burstFlames(38);
+    } else {
+      lcdFrame.classList.add('fx-restart', 'mode-despair-bg');
+      bonusSubLabel.textContent = '死に戻り'; bonusSubLabel.className = 'text-[10px] font-black tracking-[0.18em] text-slate-400 leading-none';
+      bonusMainTitle.textContent = 'Re:Start'; bonusMainTitle.className = 'text-4xl font-black text-slate-200 pop-in';
+      bonusDesc.textContent = '出玉なし・ST144回へ巻き戻し';
+    }
+  }
+}
+
 async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
   const tok = ++seqToken;
   state.phase = 'ANIMATING'; setControlMode('BUSY'); BgmEngine.cut();
-  setActiveScene('bonus'); hideIwakanAnswer();
 
   const rm = state.rushMode;
-  const modePrefix = rm === 'brain' ? '脳が震える' : rm === 'rem' ? '鬼化レム' : '鬼がかり';
-  const modeSub = rm === 'brain' ? 'BRAIN TREMBLE BONUS' : rm === 'rem' ? 'REM AWAKENING BONUS' : 'ONIGAKARI BONUS';
 
   try {
     if (type === 'BONUS_1500') {
-      StudioAudio.playVImpact(true); StudioAudio.play1500Jackpot(true);
-      setAmbientBg(rm === 'brain' ? 'brain' : rm === 'rem' ? 'rem' : 'rainbow'); setSunburst(true);
-      const th = applyBonusModeTheme(rm, { isDespair: false });
-      setBonusSceneBackdrop('1500');
-      setBonusLogo(Assets.getVStock('v1500') ? 'v1500' : (rm === 'brain' ? 'rezeroPurple' : 'rezeroChain'));
-      if (rm === 'brain') FxCanvas.spawnLightning('#e879f9', 5);
-      else if (rm === 'rem') FxCanvas.spawnRing('#38bdf8', 300, 8);
-      else FxCanvas.burstFlames(44);
-
-      bonusSubLabel.className = th.subCls + ' drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]';
-      bonusSubLabel.textContent = modeSub;
-      bonusMainTitle.className = 'text-lg sm:text-2xl font-black gold-grad-text drop-shadow-[0_3px_10px_rgba(0,0,0,0.98)] pop-in';
-      bonusMainTitle.textContent = `${modePrefix} 1,500 BONUS!!`;
-      bonusDesc.className = 'text-[10px] sm:text-xs font-black text-amber-100 bg-black/55 px-2.5 py-0.5 rounded-full';
-      bonusDesc.textContent = '払出 1,500個（純増 +1,400発）獲得！';
+      showRushFace(type, rm);
       if (iwakanAnswer) showIwakanAnswer(iwakanAnswer, false);
       await wait(1280, tok); setSunburst(false); setBonusSceneBackdrop(null);
       state.rushChains++; state.rush1500Count++; state.rushDisp += SPEC.DISP_1500; state.rushNet += SPEC.NET_1500; state.balls += SPEC.NET_1500;
       updateSessionBest(); LiveSlump.record(true); updateStatsUI();
       afterBonusReserveCheck('BONUS_1500');
     } else if (type === 'BONUS_300') {
-      StudioAudio.playVImpact(false); StudioAudio.play300Sound();
-      const th = applyBonusModeTheme(rm, { isDespair: true });
-      setBonusSceneBackdrop('300');
-      setBonusLogo(Assets.getVStock('v300') ? 'v300' : 'rezeroPurple');
-      FxCanvas.spawnRing('#38bdf8', 300, 9);
-
-      bonusSubLabel.className = th.subCls + ' drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]';
-      bonusSubLabel.textContent = '右打ち 6%';
-      bonusMainTitle.className = 'text-lg sm:text-2xl font-black cyan-grad-text drop-shadow-[0_3px_10px_rgba(0,0,0,0.98)] pop-in';
-      bonusMainTitle.textContent = `${modePrefix} 300 BONUS`;
-      bonusDesc.className = 'text-[10px] sm:text-xs font-black text-sky-100 bg-black/55 px-2.5 py-0.5 rounded-full';
-      bonusDesc.textContent = '純増 +280発 ＆ ST144回リセット！';
+      showRushFace(type, rm);
       if (iwakanAnswer) showIwakanAnswer(iwakanAnswer, false);
       await wait(1200, tok); setBonusSceneBackdrop(null);
       state.rushChains++; state.rush300Count++; state.rushDisp += SPEC.DISP_300; state.rushNet += SPEC.NET_300; state.balls += SPEC.NET_300;
       updateSessionBest(); LiveSlump.record(true); updateStatsUI();
       afterBonusReserveCheck('BONUS_300');
     } else {
-      StudioAudio.playReStart(); setBonusLogo(null);
-      setBonusSceneBackdrop('restart');
-      if (Assets.getVStock('restart')) {
-        bonusSubLabel.textContent = ''; bonusMainTitle.textContent = ''; bonusDesc.textContent = '';
-        FxCanvas.burstFlames(38);
-      } else {
-        lcdFrame.classList.add('fx-restart', 'mode-despair-bg');
-        bonusSubLabel.textContent = '死に戻り'; bonusSubLabel.className = 'text-[10px] font-black tracking-[0.18em] text-slate-400 leading-none';
-        bonusMainTitle.textContent = 'Re:Start'; bonusMainTitle.className = 'text-4xl font-black text-slate-200 pop-in';
-        bonusDesc.textContent = '出玉なし・ST144回へ巻き戻し';
-      }
+      showRushFace('RESTART', rm);
       await wait(1260, tok);
       setBonusSceneBackdrop(null); lcdFrame.classList.remove('fx-restart');
       state.rushRestartCount++; updateStatsUI();
@@ -2107,7 +2119,7 @@ function finishRush(revivalType = null, kaworu = false) {
   }
   if (window.Fx2) Fx2.door();
   resultModal.classList.remove('hidden'); updateStatsUI();
-  if (state.pendingKaworu && state.pendingKaworu.akirame) { const my = ++akiTimerTok; setTimeout(() => { if (my === akiTimerTok) runAkirameRevival(); }, window.Fx2 && Fx2.on() ? 4200 : 1600); }   // 諦め注意：結果を見て「終わった…」と思う間を置く（扉と数字が出そろってから約3秒）
+  if (state.pendingKaworu && state.pendingKaworu.akirame) { const my = ++akiTimerTok; setTimeout(() => { if (my === akiTimerTok) runAkirameRevival(); }, 1600); }   // 諦め注意
 }
 
 // ★諦め注意：結果画面の上に下から「諦め注意!!」→ 6000獲得してRUSH継続（残りST＝144−潜伏で消化した回転）
@@ -2740,7 +2752,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
         try {
           clearVisualEffects(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL'); bars.forEach(b => b.classList.add('hidden'));
           setActiveScene('normal'); normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white'; normalSub.textContent = 'RUSH終了';
-          setControlMode('NORMAL'); BgmEngine.resume('normal');
+          setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI();     // ★左上の連チャンの札も、本当の通常時と同じように消す
           release = await playLonginusIntro(tok);
           setControlMode('BUSY');
         } finally { bars.forEach(b => b.classList.remove('hidden')); }
