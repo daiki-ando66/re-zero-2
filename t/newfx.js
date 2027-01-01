@@ -309,7 +309,8 @@ const NewFx = (() => {
     if (typeof seqToken !== 'undefined' && tok !== seqToken) throw 'CANCELLED';
     const d = document.createElement('div'); d.className = 'nf-rcut'; d.style.setProperty('--c', o.c); d.style.setProperty('--g', o.g);
     d.innerHTML = `<div class="dim"></div><div class="band"><img src="${src}" alt="" style="object-position:${pos}"><div class="ln"></div><div class="ed"></div></div>`;
-    lcd.appendChild(d);
+    lcd.appendChild(d); let r3 = null;
+    if (window.Fx2 && Fx2.on() && window.Rem3D) { try { r3 = Rem3D.cut(d.querySelector('img'), o.ms); } catch (e) { console.warn('Rem3D.cut', e); } }
     try {
       try { if (k === 'gold') { StudioAudio.playDon(); StudioAudio.playShara(); } else if (k === 'red') StudioAudio.playDon(); else StudioAudio.playWhoosh(.5); } catch (e) {}
       if (k !== 'green') { flash(d, k === 'gold' ? '#fff6cf' : '#ffd0c8', k === 'gold' ? 420 : 260, 20); }
@@ -323,7 +324,7 @@ const NewFx = (() => {
       d.querySelector('.band').animate([{ transform: R + 'translateX(0)' }, { transform: R + 'translateX(-115%)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
       d.querySelector('.dim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' });
       await wt(170, tok);
-    } finally { d.remove(); }
+    } finally { if (r3) r3.hide(); d.remove(); }
   }
 
   // ---------------- 光のエフェクト（キャンバス）：稲妻・光の粒・桜・衝撃波
