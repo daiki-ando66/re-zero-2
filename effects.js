@@ -879,6 +879,8 @@ const FxCanvas = (() => {
   let w = 360, h = 360, ambientMode = 'none', rafId = null;
   const particles = [], rings = [], bolts = [], cracks = [];
   let glassBreakState = null;
+  // ★v18.11 お試し中の軽い描き方：粒は約1/3（上限60）、輪は1本、稲妻は2本まで。絵より前に出しゃばらせない
+  const lite = () => !!(window.Fx2 && Fx2.lite());
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -888,9 +890,10 @@ const FxCanvas = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function clearAll() { particles.length = 0; rings.length = 0; bolts.length = 0; cracks.length = 0; glassBreakState = null; ctx.clearRect(0, 0, w, h); }
-  function pushParticle(p) { if (particles.length < 180) particles.push(p); wakeNow(); }
-  function spawnRing(color = '#ef4444', maxR = 280, lw = 8) { rings.push({ x: w / 2, y: h / 2, r: 12, maxR, color, lw, alpha: 1 }); }
+  function pushParticle(p) { if (particles.length < (lite() && !p.amb ? 60 : 180)) particles.push(p); wakeNow(); }
+  function spawnRing(color = '#ef4444', maxR = 280, lw = 8) { if (lite()) { rings.length = 0; lw *= .7; } rings.push({ x: w / 2, y: h / 2, r: 12, maxR, color, lw, alpha: 1 }); }
   function spawnLightning(color = '#fde047', count = 5) {
+    if (lite()) count = Math.min(count, 2);
     for (let n = 0; n < count; n++) {
       const pts = []; let x = Math.random() * w, y = 0; pts.push({ x, y });
       for (let i = 1; i <= 7; i++) { x += (Math.random() - 0.5) * 86; y = (h / 7) * i; pts.push({ x, y }); }
@@ -898,6 +901,7 @@ const FxCanvas = (() => {
     }
   }
   function spawnPurpleHands(count = 32) {
+    if (lite()) count = Math.ceil(count * .36);
     for (let i = 0; i < count; i++) {
       const side = i % 2 === 0 ? 0 : w;
       pushParticle({ type: 'spark', x: side + (side === 0 ? -5 : 5), y: Math.random() * h, vx: (side === 0 ? 1 : -1) * (2.4 + Math.random() * 4.0), vy: (Math.random() - 0.5) * 1.4, size: 3.2 + Math.random() * 4.5, color: i % 3 === 0 ? '#e879f9' : '#7e22ce', alpha: 0.94, decay: 0.018 });
@@ -929,15 +933,31 @@ const FxCanvas = (() => {
       return pts;
     });
     glassBreakState = { rays: raysList, rings: ringsList, alpha: 1.0, flash: 0.92, age: 0 };
+    if (lite()) glassBreakState.img = bakeGlass(glassBreakState);
+  }
+
+  const poly = (c, pts) => { c.beginPath(); pts.forEach((pt, i) => i === 0 ? c.moveTo(pt.x, pt.y) : c.lineTo(pt.x, pt.y)); c.stroke(); };
+  // ひび割れは最初に1回だけ絵にして、あとは貼るだけ（毎コマ線を引き直さない）
+  function bakeGlass(g) {
+    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+    const x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.lineCap = x.lineJoin = 'round';
+    x.fillStyle = 'rgba(0,0,0,0.48)'; x.fillRect(0, 0, w, h);
+    [['#020205', 2.1, 3.5, 1], ['#ffffff', 1.6, 3.4, .22], ['#f8fafc', .72, 1.4, 1]].forEach(([col, kr, lr, a]) => {
+      x.strokeStyle = col; x.globalAlpha = a;
+      g.rays.forEach(r => { x.lineWidth = r.width * kr; poly(x, r.pts); }); x.lineWidth = lr; g.rings.forEach(r => poly(x, r));
+    });
+    return c;
   }
 
   function burstGold(count = 54) {
+    if (lite()) count = Math.ceil(count * .36);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = 2.4 + Math.random() * 6.8;
       pushParticle({ type: 'confetti', x: w * 0.5, y: h * 0.48, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.0, size: 4 + Math.random() * 5.2, rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.25, color: ['#fffbeb', '#fef08a', '#facc15', '#f59e0b', '#fb7185'][i % 5], alpha: 1, decay: 0.012 + Math.random() * 0.008 });
     }
   }
   function burstRainbow(count = 72) {
+    if (lite()) count = Math.ceil(count * .36);
     const colors = ['#fffbeb', '#fef08a', '#f472b6', '#c084fc', '#7dd3fc', '#6ee7b7', '#facc15'];
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = 2.6 + Math.random() * 7.6;
@@ -945,6 +965,7 @@ const FxCanvas = (() => {
     }
   }
   function burstFlames(count = 44) {
+    if (lite()) count = Math.ceil(count * .36);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = 1.8 + Math.random() * 5.6;
       pushParticle({ type: 'spark', x: w * 0.5, y: h * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 2.5 + Math.random() * 4.5, color: ['#ef4444', '#f97316', '#fde047'][i % 3], alpha: 1, decay: 0.020 + Math.random() * 0.014 });
@@ -959,7 +980,7 @@ const FxCanvas = (() => {
   let lastT = 0, sleeping = false, empty = false;
   // ★v18.00 光る線：毎コマのにじみ計算の代わりに、太くて薄い線を重ねる
   function glowStroke(alpha, lw) {
-    [[16, 0.10], [9, 0.18], [4, 0.30], [0, 1]].forEach(([add, k]) => { ctx.globalAlpha = alpha * k; ctx.lineWidth = lw + add; ctx.stroke(); });
+    (lite() ? [[7, 0.22], [0, 1]] : [[16, 0.10], [9, 0.18], [4, 0.30], [0, 1]]).forEach(([add, k]) => { ctx.globalAlpha = alpha * k; ctx.lineWidth = lw + add; ctx.stroke(); });
   }
   const wake = () => { if (sleeping) { sleeping = false; if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); } };
   // ★v17.08 軽量化：描くものが何もない時（漂う粒もなし）は止めて、何か出た時に起こす
@@ -1017,7 +1038,7 @@ const FxCanvas = (() => {
       cracks.forEach(cr => {
         cr.progress = Math.min(cr.pts.length - 1, cr.progress + 0.34);
         const maxIdx = Math.floor(cr.progress);
-        ctx.save(); ctx.strokeStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 10; ctx.lineWidth = 2.8;
+        ctx.save(); ctx.strokeStyle = '#ef4444'; if (!lite()) { ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 10; } ctx.lineWidth = 2.8;
         ctx.beginPath(); ctx.moveTo(cr.pts[0].x, cr.pts[0].y); for (let i = 1; i <= maxIdx; i++) ctx.lineTo(cr.pts[i].x, cr.pts[i].y); ctx.stroke(); ctx.restore();
       });
     }
@@ -1025,6 +1046,8 @@ const FxCanvas = (() => {
     if (glassBreakState) {
       const g = glassBreakState; g.age++;
       if (g.flash > 0) { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${g.flash})`; ctx.fillRect(0, 0, w, h); ctx.restore(); g.flash = Math.max(0, g.flash - 0.14); }
+      if (g.img) { ctx.save(); ctx.globalAlpha = Math.max(0, g.alpha); ctx.drawImage(g.img, 0, 0, w, h); ctx.restore(); }
+      else {
       ctx.save(); ctx.globalAlpha = g.alpha; ctx.fillStyle = 'rgba(0,0,0,0.48)'; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#020205'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       g.rays.forEach(r => { ctx.lineWidth = r.width * 2.1; ctx.beginPath(); r.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke(); });
@@ -1033,6 +1056,7 @@ const FxCanvas = (() => {
       g.rays.forEach(r => { ctx.lineWidth = r.width * 0.72; ctx.beginPath(); r.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke(); });
       g.rings.forEach(ring => { ctx.lineWidth = 1.4; ctx.beginPath(); ring.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke(); });
       ctx.restore();
+      }
       if (g.age > 26) { g.alpha -= 0.06; if (g.alpha <= 0) glassBreakState = null; }
     }
 
@@ -1935,6 +1959,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
   fsMain.textContent = logoUrl && (main.includes('BONUS') || main.includes('6,000') || main.includes('12,000') || main.includes('RUSH')) ? '' : main;
   // ★v18.04 6000の画面：背景は入り方で変え、文字は大きく1行に
   const is6 = logoKey === 'oni6000' || logoKey === 'brain6000';
+  if (is6 && window.Fx2) Fx2.hit6000();
   fullscreenOverlay.classList.toggle('fs-art', mode === 'rainbow' || mode === '6000');
   fullscreenOverlay.classList.toggle('fs-hero', is6 && artHero(sub));
   lcdFrame.classList.toggle('art-on', mode === 'rainbow' || mode === '6000');
@@ -2024,6 +2049,7 @@ function clearIwakanEffects() {
 
 function clearVisualEffects() {
   try { OniCM.clear(); } catch (e) {}
+  if (window.Fx2) Fx2.clear();
   clearIwakanEffects();
   clearGlobalChaosEffects();
   setAmbientBg('');
@@ -2183,7 +2209,7 @@ function spLayer(host, z = 58) {
 function spDiv(parent, css, cls = '') { const d = document.createElement('div'); if (cls) d.className = cls; d.style.cssText = css; parent.appendChild(d); return d; }
 // 回転する光の筋（背景）
 function spSunburst(wrap, { tint = '255,255,255', speed = 14000, alpha = .3, z = 1 } = {}) {
-  const d = spDiv(wrap, `position:absolute;left:-50%;top:-50%;width:200%;height:200%;z-index:${z};pointer-events:none;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(${tint},${alpha}) 0deg 7deg,rgba(${tint},0) 7deg 16deg);`);
+  const d = spDiv(wrap, `position:absolute;left:-50%;top:-50%;width:200%;height:200%;z-index:${z};pointer-events:none;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(${tint},${alpha}) 0deg 7deg,rgba(${tint},0) 7deg 16deg);`, 'sp-burst');
   const anim = d.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: speed, iterations: Infinity, easing: 'linear' });
   return { el: d, anim };
 }
@@ -2206,11 +2232,11 @@ function spRainbowFrame(parent, z = 8) {
   const f = spDiv(parent, `z-index:${z + 1};`, 'sp-rbframe');
   const pf = Assets.getPremiaFrame && Assets.getPremiaFrame();
   let img = null;
-  if (pf) { img = document.createElement('img'); img.src = pf; img.alt = ''; img.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:fill;mix-blend-mode:screen;pointer-events:none;z-index:${z + 2};`; parent.appendChild(img); }
+  if (pf) { img = document.createElement('img'); img.src = pf; img.alt = ''; img.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:fill;mix-blend-mode:screen;pointer-events:none;z-index:${z + 2};`; img.className = 'sp-pf'; parent.appendChild(img); }
   return [g, f, img].filter(Boolean);
 }
 function spSweep(wrap, delay = 0, z = 7) {   // 斜めに走る光
-  const s = spDiv(wrap, `position:absolute;top:-10%;bottom:-10%;width:28%;left:-40%;z-index:${z};pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);mix-blend-mode:screen;transform:skewX(-18deg);`);
+  const s = spDiv(wrap, `position:absolute;top:-10%;bottom:-10%;width:28%;left:-40%;z-index:${z};pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);mix-blend-mode:screen;transform:skewX(-18deg);`, 'sp-sweep');
   s.animate([{ left: '-40%' }, { left: '120%' }], { duration: 1000, delay, easing: 'ease-in-out' });
   setTimeout(() => s.remove(), delay + 1100);
 }
