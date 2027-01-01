@@ -544,7 +544,7 @@ const NewFx = (() => {
     lcd.appendChild(d); lcd.classList.add('nf-passing');
     const bg = d.querySelector('.nf-orbg'), st = d.querySelector('.nf-orst'), fls = d.querySelector('.nf-orfls');
     const fx = makeFx(d, { bolts: 1.6, sparks: 'red', rate: .8 });
-    let star = null, follow = 0;
+    let star = null, follow = 0, r3 = null;
     const put = (html) => { st.innerHTML = html; return st.firstElementChild; };
     const flame = (tint, op = 1) => { fls.style.filter = tint || 'none'; fls.style.opacity = String(op); };
     try {
@@ -617,6 +617,7 @@ const NewFx = (() => {
       flame('none', .9);
       fx.set({ bolts: .8, sparks: 'gold', rate: 1.6 });
       st.innerHTML = '<div class="nf-or3d"><img class="nf-gr" src="nf_goldrem.webp" alt=""><div class="nf-grsh"></div></div><img class="nf-kl" src="nf_kline.webp" alt="">';
+      if (window.Fx2 && Fx2.on() && window.Rem3D) { r3 = Rem3D.show(2700); if (r3) st.querySelector('.nf-or3d').style.visibility = 'hidden'; }     // 立体のレム（枠より手前）
       const g3 = st.querySelector('.nf-or3d'), gr = st.querySelector('.nf-gr'), kl = st.querySelector('.nf-kl');
       flash(d, '#fff', 600, 40); shake(lcd, 18, 620); fx.burst(90, 'gold'); fx.shock('#fff7cc');
       try { StudioAudio.playDon(); StudioAudio.playOchiburu(true); vibe([90, 40, 140]); } catch (e) {}
@@ -629,7 +630,7 @@ const NewFx = (() => {
       gr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5) saturate(1.2)' }, { filter: 'brightness(1)' }], { duration: 440, iterations: 6 });
       kl.animate([{ transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.18)', opacity: .55, offset: .5 }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 10px)) scale(1.24)', opacity: .42 }], { duration: 2600, delay: 220, easing: 'ease-out', fill: 'forwards' });
       for (let i = 0; i < 3; i++) setTimeout(() => { try { flash(d, 'rgba(255,255,220,.7)', 200); } catch (e) {} }, 900 + i * 520);
-      await wt(2700, tok);
+      await wt(2700, tok); if (r3) r3.hide();
 
       // 5 金の炎の中に「鬼がかり」と 3,000 → そのままRUSHへ（虹の演出は出さない）
       bg.style.background = 'radial-gradient(ellipse at 50% 55%, #5a3400 0%, #1e1000 60%, #050200 100%)';
@@ -644,7 +645,7 @@ const NewFx = (() => {
       setTimeout(() => { try { fx.shock('#ffffff', null, (d.clientHeight || 400) * .8); shake(lcd, 10, 300); } catch (e) {} }, 470);
       await wt(2600, tok);
     } finally {
-      fx.stop(); cancelAnimationFrame(follow); if (star) star.remove();
+      fx.stop(); cancelAnimationFrame(follow); if (star) star.remove(); if (r3) r3.hide();
       d.remove(); lcd.classList.remove('nf-passing');
     }
   }
