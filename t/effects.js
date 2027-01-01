@@ -1793,10 +1793,6 @@ function setReachBotanState(opts) { window.__btnC = opts.redChassis ? 'red' : op
 function setBrainButtonState(vibe = 'idle', color = '') {
   const autoCol = color || (vibe === 'max' ? 'rainbow' : vibe === 'mid' ? 'red' : vibe === 'weak' ? 'purple' : '');
   applyBotanStyle(brainBotanImg, brainBotanRing, brainBotanGlow, { vibe, color: autoCol });
-  // ★v19 脳が震えるRUSHのボタンの震えは、下のPUSHで見せる（液晶のボタンは出さない）
-  const b = document.getElementById('btnPush'), im = b && b.firstElementChild; if (!im || !(window.Fx2 && Fx2.on())) return;
-  window.__brC = vibe === 'idle' ? null : /rainbow|red|gold/.test(autoCol) ? autoCol : '';
-  im.className = vibe === 'idle' ? '' : 'btn-vibe-' + vibe; b.classList.toggle('brv', vibe !== 'idle'); if (typeof paintDock === 'function') paintDock();
 }
 
 function showUniversalBotan({ label = '一撃解放!!', vibe = 'max', color = 'rainbow', drop = false, redChassis = false, interactive = false } = {}) {
