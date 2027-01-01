@@ -328,7 +328,7 @@ const ExtraAudioV70 = (() => {
   }
 
   // ★v19 ほかの台でも使っている録音の音（snd/）。先バレの「ポキューン」は先バレと「鬼がかってますね」だけにして、ほかはこちらを鳴らす
-  const FILE = { slam: .75, ban: .75, niji: .9, cutin: .7, glass: .75, vcon: .95, charin: .6 }, raw = {}, smp = {}, on = {};
+  const FILE = { slam: .75, ban: .75, niji: .9, cutin: .7, glass: .75, vcon: .95, charin: .6, popopo: 1.3, popopo_rb: 1.3 }, raw = {}, smp = {}, on = {};
   const fetchFiles = () => Object.keys(FILE).forEach(k => { raw[k] = fetch(`snd/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
   function decodeFiles(c) { Object.keys(raw).forEach(k => { const p = raw[k]; delete raw[k]; p.then(a => a && c.decodeAudioData(a)).then(b => { if (!b) return; const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .12); let h = 0; while (h < n && Math.abs(d[h]) < .03) h++; smp[k] = { b, h: h >= n ? 0 : h / b.sampleRate }; }).catch(() => {}); }); }
   addEventListener('pointerdown', () => { const c = ensure(); if (c) decodeFiles(c); }, { passive: true });
@@ -340,17 +340,8 @@ const ExtraAudioV70 = (() => {
     const n = on[k] = c.createBufferSource(), g = c.createGain(); n.buffer = s.b; g.gain.value = FILE[k] * vol; n.connect(g); g.connect(c.destination); n.start(c.currentTime, s.h);
   }
 
-  // 「ポ・ポ・ポ」：先バレ音の頭の「ポ」だけを3回（このあとに、いつもの「キューン」が続く）
-  function playPopopo() {
-    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return;
-    for (let i = 0; i < 3; i++) {
-      const t = c.currentTime + .01 + i * .15, o = bus(.72, .12), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4.5; lp.connect(o);
-      lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(2400 + i * 300, t + .02); lp.frequency.exponentialRampToValueAtTime(700, t + .09);
-      [['triangle', .8], ['sawtooth', .5]].forEach(([ty, g0]) => { const w = c.createOscillator(), g = c.createGain(), k = 1 + i * .12; w.type = ty; w.frequency.setValueAtTime(320 * k, t); w.frequency.exponentialRampToValueAtTime(620 * k, t + .026); w.frequency.exponentialRampToValueAtTime(430 * k, t + .09);
-        g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(g0, t + .004); g.gain.exponentialRampToValueAtTime(g0 * .55, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .11); w.connect(g).connect(lp); w.start(t); w.stop(t + .12); });
-      tone(o, t, 'triangle', 135, 48, .1, .5);
-    }
-  }
+  // ポポポキューン：本物の「ポキューン」の「ポ」を、前に2回足した録音（snd/popopo.mp3。_rb は虹の時のきらめき入り）。まだ読めていなければ、いつもの音
+  function playPopopo(rb) { const k = rb ? 'popopo_rb' : 'popopo'; if (muted || vol <= 0.01) return; const c = ensure(); if (c) decodeFiles(c); if (smp[k]) playFile(k); else StudioAudio.playPokyun(rb); }
   // ボタブル：低い「ブブブブ」と、上に細い音（ほかの台のレバブルと同じ作り）
   function playBuru(sec = 1.1) {
     if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return;
