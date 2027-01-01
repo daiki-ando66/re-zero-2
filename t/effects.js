@@ -2013,6 +2013,7 @@ const ART_HERO = ['虹色のレム', 'もう引っ込められませんよ？', 
 function artHero(sub) { return ART_HERO.includes(sub) && window.NewFx && NewFx.isOn(); }
 function artFor(logoKey, sub) {
   const rm = typeof state !== 'undefined' ? state.rushMode : '';
+  if (window.Fx2 && Fx2.on() && /6000$/.test(logoKey || '')) return rainbowBg() + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');     // ★v19 6000は、いつも画面いっぱいの虹
   if (logoKey === 'oni6000' && artHero(sub)) return artBg('gold_bg.jpg', { rim: true }) + '<img src="nf_goldrem.webp" class="art-hero" alt="">';
   if (logoKey === 'brain6000') return artBg(artHero(sub) ? 'gold_bg.jpg' : 'nf_brain.webp', { rim: true }) + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');
   if (logoKey === 'oni6000') return artBg(rm === 'rem' ? 'nf_rem.webp' : (Assets.getVStock('oniHaikei') || Assets.getVStock('bg1500')), { rim: true });
