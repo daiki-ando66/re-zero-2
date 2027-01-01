@@ -257,6 +257,7 @@ const Fx2 = (() => {
   function door() {
     if (!on()) return;
     closeDoor(); tension(0);
+    if (state.rushAya || state.rushKwDone) return;      // 綾波・カヲルのあとの終了画面は、今までのまま（扉も出さない）
     const d = document.createElement('div'); d.id = 'f2Door'; d.innerHTML = '<div class="d l"><i></i></div><div class="d r"><i></i></div><div class="s"></div>';
     d.style.background = 'transparent'; document.body.appendChild(d);
     document.documentElement.classList.add('fx2-door'); resultModal.classList.add('f2-in');
@@ -270,22 +271,17 @@ const Fx2 = (() => {
     }, 245);
     // 内訳：合計と合うように並べる（3000直行で始まった分は 3000 として出す）
     const S = state, n6 = S.rush6000Count || 0, n15 = S.rush1500Count || 0, n3 = S.rush300Count || 0;
-    const rest = Math.round((S.rushDisp - n6 * SPEC.DISP_6000 - n15 * SPEC.DISP_1500 - n3 * SPEC.DISP_300) / SPEC.DISP_3000);
+    const rest = Math.round((S.rushDisp - (S.rushWeddingCount || 0) * 12000 - n6 * SPEC.DISP_6000 - n15 * SPEC.DISP_1500 - n3 * SPEC.DISP_300) / SPEC.DISP_3000);
     let b = $('f2Break'); if (!b) { b = document.createElement('div'); b.id = 'f2Break'; const g = $('resNet').closest('.grid'); g.parentNode.insertBefore(b, g.nextSibling); }
-    // 綾波・カヲルのあとの終了画面は、今までの見た目のまま
-    if (S.rushAya || S.rushKwDone || S.rushWeddingCount) {
-      const rows = [['6000', n6, 'g'], ...(rest > 0 ? [['3000', rest, 'g']] : []), ['1500', n15, ''], ['300', n3, '']];
-      b.innerHTML = rows.map(([k, n, c]) => `<div class="${c}"><small>${k}</small><b>×${n}</b></div>`).join(''); return;
-    }
     document.documentElement.classList.add('fx2-res');
     const sec = Math.max(0, Math.round((Date.now() - (window.__rushT0 || Date.now())) / 1000)), p2 = (n) => String(n).padStart(2, '0');
     const L = (k) => Assets.getLogo(k) || `cut_${k}.webp`, brain = S.rushMode === 'brain';
-    b.innerHTML = `<div class="tt">TOTAL</div>${digits(S.rushDisp, 'min(17.5vw,84px)', '個')}
+    b.innerHTML = `<div class="tt">TOTAL</div>${(S.rushWeddingCount > 0 && typeof DiaNum !== 'undefined' && DiaNum.html(S.rushDisp, 'min(14vw,68px)', '個')) || digits(S.rushDisp, 'min(17.5vw,84px)', '個')}
       <div class="tm"><span>RUSH<br>TIME</span>${p2(Math.floor(sec / 3600))}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)}</div>
       <div class="rw"><img src="${L(brain ? 'brainRush' : 'oniRush')}" alt="RUSH"><u>×</u>${digits(p2(S.rushChains || 0), '50px')}</div>
       <div class="rw"><img src="${L(brain ? 'brain6000' : 'oni6000')}" alt="6000"><u>×</u>${digits(p2(n6), '50px')}</div>
       <div class="sb">${rest > 0 ? `3000<b>×${rest}</b>` : ''}1500<b>×${n15}</b>300<b>×${n3}</b>${S.rushRestartCount ? `Re:Start<b>×${S.rushRestartCount}</b>` : ''}</div>`;
-    const big = b.querySelector('.f2-dg'); big.querySelectorAll('img').forEach((e, i) => e.animate([{ transform: 'translateY(-40px) scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: 480 + i * 60, easing: 'ease-out', fill: 'both' }));
+    const big = b.querySelector('.tt').nextElementSibling; big.querySelectorAll('img').forEach((e, i) => e.animate([{ transform: 'translateY(-40px) scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: 480 + i * 60, easing: 'ease-out', fill: 'both' }));
   }
   const digits = (v, h, unit = '') => `<div class="f2-dg" style="--h:${h}">${[...String(v)].map(c => `<img src="rd_${c}.webp" alt="${c}">`).join('')}${unit ? `<em>${unit}</em>` : ''}</div>`;
   function closeDoor() {

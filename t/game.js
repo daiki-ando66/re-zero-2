@@ -2092,7 +2092,7 @@ function finishRush(revivalType = null, kaworu = false) {
   }
   if (window.Fx2) Fx2.door();
   resultModal.classList.remove('hidden'); updateStatsUI();
-  if (state.pendingKaworu && state.pendingKaworu.akirame) { const my = ++akiTimerTok; setTimeout(() => { if (my === akiTimerTok) runAkirameRevival(); }, 1600); }   // 諦め注意：ちょっとの間のあと
+  if (state.pendingKaworu && state.pendingKaworu.akirame) { const my = ++akiTimerTok; setTimeout(() => { if (my === akiTimerTok) runAkirameRevival(); }, window.Fx2 && Fx2.on() ? 4200 : 1600); }   // 諦め注意：結果を見て「終わった…」と思う間を置く（扉と数字が出そろってから約3秒）
 }
 
 // ★諦め注意：結果画面の上に下から「諦め注意!!」→ 6000獲得してRUSH継続（残りST＝144−潜伏で消化した回転）
