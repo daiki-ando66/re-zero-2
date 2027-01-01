@@ -206,6 +206,16 @@ const Fx2 = (() => {
   html.fx2 #oniRushStage .oni-digit-img, html.fx2 #oniRushStage .oni-digit-slot.oni-digit-zero .oni-digit-img { filter:brightness(1.16) drop-shadow(0 0 2px #000) drop-shadow(0 5px 7px rgba(0,0,0,.7)); }
   html.fx2 #lcdFrame #reachTitle.f2-tl img { filter:brightness(1.18); }
   html.fx2 .f2-rl .st img, html.fx2 #f2Face img { filter:brightness(1.08); } html.fx2 #nfNorm .f2-bgl { filter:brightness(1.08); }
+  /* 縦長に作り直した絵：液晶いっぱい */
+  .sp-full div:has(> img.sp-feather) { width:100%; height:100%; } .sp-full img.sp-feather { width:100%; height:100%; max-height:none !important; object-fit:cover; object-position:50% 100%; filter:none !important; -webkit-mask-image:none; mask-image:none; }
+  .sp-full > :not(:has(img.sp-feather)) { display:none !important; }      /* 絵の中に光も虹もあるので、上に重ねていたキラキラと枠は出さない */
+  html.fx2 #cabinetShell:has(.sp-full) :is(#premiaFrameOverlay, #railHud, #rushHudPlate), .sp-full .sp-imgstars { display:none !important; }
+  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
+  html.fx2 #lcdFrame:has(#fullscreenOverlay:not(.hidden) .art-hero) .f2-cnt { display:none !important; }
+  html.fx2 #lcdFrame:has(.sp-full) div:has(> .sp-btn-img) { bottom:1.5% !important; width:35% !important; }
+  /* 鬼がかってますね：液晶いっぱい */
+  html.fx2 #lcdOnigakariOverlay:has(#cutinFrameBox) { padding:0; } html.fx2 #lcdOnigakariOverlay > :has(> #cutinFrameBox) { position:absolute; inset:0; padding:0; }
+  html.fx2 #cutinFrameBox img { object-position:50% 100%; } html.fx2 #cutinFrameBox { height:100%; aspect-ratio:auto; border:0; border-radius:0; } html.fx2 #cutinCapText { display:none; }
   /* 違和感の答え合わせと「これから脳が震える…」：液晶のいちばん下。数字や残り回数に重ねない */
   html.fx2 #subtleWhisperSlot { top:auto; right:auto; bottom:-11px; left:0; width:max-content; margin:0 auto; right:0; max-width:80%; padding:3px 12px 4px; text-align:center; background:rgba(0,0,0,.82); box-shadow:none; }
   /* RUSH中のV画面：個数も数字の絵で。300と1500は金、上乗せで止まらない時だけ虹（昇格前も本物と同じ色） */
@@ -299,10 +309,11 @@ const Fx2 = (() => {
   const digit = (n) => n >= 1 && n <= 8 ? `zg_${n}.webp` : null;      // 通常時の数字図柄（RUSH中は今までの赤・青の図柄のまま）
   // 先バレの後：左→右の順に止まってテンパイ。止まる数字は先に決まっている物（当たり外れで動きや時間は変えない）
   //   図柄が目で追える速さで、だんだん遅くなって止まる。[流す枚数, 時間]
+  const ZV = '?v=2';      // 図柄の絵を差し替えたら上げる（前の絵がスマホに残るため）
   const RL = { l: [2, 0, 1200], r: [3, 1200, 1900], hold: 700 };      // [流す体数, 始まり, 時間]。左が止まってから右が流れる
   let rl = null;
   function roulette(sc) {
-    const t = sc.tenpaiNum || 7, at = (i) => ((t - i) % 8 + 8) % 8 + 1, imgs = (c) => Array.from({ length: c + 2 }, (_, i) => `<img${i === 1 ? ' class="hit"' : ''} src="zt_${at(i)}.webp" alt="">`).join('');
+    const t = sc.tenpaiNum || 7, at = (i) => ((t - i) % 8 + 8) % 8 + 1, imgs = (c) => Array.from({ length: c + 2 }, (_, i) => `<img${i === 1 ? ' class="hit"' : ''} src="zt_${at(i)}.webp${ZV}" alt="">`).join('');
     const m = rl = mk('f2-rl', ['l', 'r'].map(k => `<div class="col ${k}"><div class="st">${imgs(RL[k][0])}</div><img class="big" src="${digit(t)}" alt=""></div>`).join('') + `<img class="mid" src="${digit(1)}" alt="">`);
     const mid = m.querySelector('.mid'); let n = 1;
     clearInterval(mini); mini = setInterval(() => { if (!m.isConnected) return clearInterval(mini); n = n % 8 + 1; mid.src = digit(n); }, 300);
@@ -337,7 +348,7 @@ const Fx2 = (() => {
     const c = on() ? k : ''; if ((sn.dataset.f2 || '') === c) return; sn.dataset.f2 = c;
     sn.classList.toggle('f2-init', c === 'init'); sn.classList.toggle('f2-seven', c === 'seven');
     let d = $('f2Face'); if (!d) { d = document.createElement('div'); d.id = 'f2Face'; sn.insertBefore(d, sn.children[1]); }
-    d.innerHTML = c === 'init' ? '<img class="a" src="zt_3.webp" alt="3"><img class="b" src="zt_5.webp" alt="5"><img class="c" src="zf_7.webp" alt="7">' : c === 'seven' ? '<img class="a" src="zt_7.webp" alt="7"><img class="b" src="zt_7.webp" alt="7"><img class="c" src="zf_7.webp" alt="7">' : '';
+    d.innerHTML = c === 'init' ? '<img class="a" src="zt_3.webp?v=2" alt="3"><img class="b" src="zt_5.webp?v=2" alt="5"><img class="c" src="zf_7.webp" alt="7">' : c === 'seven' ? '<img class="a" src="zt_7.webp?v=2" alt="7"><img class="b" src="zt_7.webp?v=2" alt="7"><img class="c" src="zf_7.webp" alt="7">' : '';
     if (c === 'seven') d.querySelectorAll('.a, .b').forEach((e, i) => e.animate([{ opacity: 0, translate: `${i ? 60 : -60}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1)' }));
   }
   const isInit = () => faceNow === 'init';
@@ -462,9 +473,9 @@ const Fx2 = (() => {
   let cnt = 0;
   function count6000() {
     clearInterval(cnt); lcdFrame.querySelectorAll('.f2-cnt').forEach(e => e.remove());
-    const d = mk('f2-cnt', `<span></span><i>/</i>${digits(6000, '30px', '', 'rd')}`), sp = d.firstChild, t0 = performance.now() + 260; let seen = false;
+    const d = mk('f2-cnt hidden', `<span></span><i>/</i>${digits(6000, '30px', '', 'rd')}`), sp = d.firstChild, t0 = performance.now() + 260; let seen = false;
     cnt = setInterval(() => {
-      const open = !fullscreenOverlay.classList.contains('hidden'), t = performance.now() - t0; seen = seen || open;
+      const open = !fullscreenOverlay.classList.contains('hidden'), t = performance.now() - t0; seen = seen || open; d.classList.toggle('hidden', !open);
       if (!d.isConnected || (seen && !open) || t > 3600) { clearInterval(cnt); d.remove(); return; }
       if (t > 1700) return; const v = Math.min(6000, Math.round(6000 * Math.max(0, t) / 1500 / 15) * 15); strip(sp, v, 'gd', '46px');
     }, 60);
@@ -536,7 +547,7 @@ const Fx2 = (() => {
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', ...['gt', 'gb', 'gd', 'rd'].map(x => `sp_${x}.webp`), 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', ...['gt', 'gb', 'gd', 'rd'].map(x => `sp_${x}.webp`), 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
