@@ -337,7 +337,9 @@ const NewFx = (() => {
     x.fillStyle = g; x.beginPath(); x.arc(32, 32, 32, 0, Math.PI * 2); x.fill();
     return (dots[color] = c);
   }
+  const light = () => !!(window.Fx2 && Fx2.on());
   function makeFx(host, { bolts = 0, sparks = null, rate = 1 } = {}) {
+    if (light()) { const no = () => {}; return { burst: no, shock: no, bolt: no, set: no, stop: no }; }     // ★v19 大幅アップデートでは、粒・稲妻・輪を描かない（重さの原因）
     const cv = document.createElement('canvas');
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6';
     host.appendChild(cv);
@@ -427,12 +429,12 @@ const NewFx = (() => {
     el.animate(k, { duration: ms, easing: 'linear' });
   }
   function rays(host, color = 'rgba(255,230,150,.5)', z = 1, sec = 10) {      // 画面いっぱいの回る光の筋
-    const r = document.createElement('div');
+    const r = document.createElement('div'); if (light()) return r;
     r.style.cssText = `position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;z-index:${z};pointer-events:none;background:repeating-conic-gradient(from 0deg, ${color} 0 5deg, transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 58%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 58%);mix-blend-mode:screen;animation:nfRot ${sec}s linear infinite`;
     host.appendChild(r); return r;
   }
   function sweep(host, z = 7) {     // 絵の上を斜めに走る光
-    const s = document.createElement('div');
+    const s = document.createElement('div'); if (light()) return s;
     s.style.cssText = `position:absolute;inset:0;z-index:${z};pointer-events:none;mix-blend-mode:screen;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(255,240,200,.25) 52%,transparent 64%);background-size:260% 100%;animation:nfSweep 1.6s ease-in-out infinite`;
     host.appendChild(s); return s;
   }
@@ -658,7 +660,7 @@ const NewFx = (() => {
   async function revival(type, tok) {
     const is300 = type === '300', src = img(is300 ? 's300' : 'last1500');
     if (!src) return false;
-    await ready([src]);
+    await ready([src], light() ? 6000 : 2500);
     const d = fullOpen(); if (!d) return false;
     const logoK = is300 ? 'rezeroPurple' : 'rezeroChain';
     let logo = null; try { logo = Assets.getLogo(logoK); } catch (e) {}
@@ -672,7 +674,7 @@ const NewFx = (() => {
     try {
       if (is300) {     // 暗転：黒の中から双子が浮かび上がる
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
-        im.animate([{ opacity: 0, transform: 'scale(1.18)', filter: 'brightness(.2)' }, { opacity: 1, transform: 'scale(1.05)', filter: 'brightness(.95)' }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
+        im.animate([{ opacity: 0, transform: 'scale(1.18)', ...(light() ? {} : { filter: 'brightness(.2)' }) }, { opacity: 1, transform: 'scale(1.05)', ...(light() ? {} : { filter: 'brightness(.95)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
         await wt(2700, tok);
         try { StudioAudio.playPokyun(false); StudioAudio.play300Sound(); } catch (e) {}
         fx.set({ sparks: 'rainbow', rate: 1.2 }); setTimeout(() => { try { fx.set({ sparks: 'sakura', rate: .8 }); } catch (e) {} }, 1500);
@@ -683,7 +685,7 @@ const NewFx = (() => {
         try { StudioAudio.playPokyun(false); StudioAudio.playSlash(); } catch (e) {}
         const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle,#fff,#fde68a 40%,#b45309);z-index:3'; d.appendChild(fl);
         fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished.then(() => fl.remove());
-        im.animate([{ transform: 'scale(1.2)', filter: 'brightness(1.5)' }, { transform: 'scale(1.04)', filter: 'brightness(1)' }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
+        im.animate([{ transform: 'scale(1.2)', ...(light() ? {} : { filter: 'brightness(1.5)' }) }, { transform: 'scale(1.04)', ...(light() ? {} : { filter: 'brightness(1)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
         try { FxCanvas.burstGold(50); } catch (e) {}
         await wt(2600, tok);
         try { StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60); } catch (e) {}

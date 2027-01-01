@@ -861,6 +861,7 @@ async function resolveNormalReach() {
         enterOnigakariRush(state.currentSpin, false);
       } else {
         if (window.Fx2) await Fx2.challengeWin(tok);
+        if (window.Fx2 && Fx2.on()) { await Fx2.rushGet(tok); enterOnigakariRush(state.currentSpin, false); return; }     // ★v19 実機の流れ
         StudioAudio.playSlash(); firePhysicalSplitSlash(); StudioAudio.play1500Jackpot(true);
         setAmbientBg('rainbow'); setSunburst(true);
         showFullscreenOverlay({
