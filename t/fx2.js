@@ -259,7 +259,7 @@ const Fx2 = (() => {
   .sp-full div:has(> img.sp-feather) { width:100%; height:100%; } .sp-full img.sp-feather { width:100%; height:100%; max-height:none !important; object-fit:cover; object-position:50% 100%; filter:none !important; -webkit-mask-image:none; mask-image:none; }
   .sp-full > :not(:has(img.sp-feather)) { display:none !important; }      /* 絵の中に光も虹もあるので、上に重ねていたキラキラと枠は出さない */
   html.fx2 #cabinetShell:has(.f2-seven) #premiaFrameOverlay, html.fx2 #cabinetShell:has(.sp-full, .f2-get) :is(#premiaFrameOverlay, #railHud, #rushHudPlate), .sp-full .sp-imgstars { display:none !important; }
-  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
+  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
   html.fx2 #lcdFrame:has(#fullscreenOverlay:not(.hidden) .art-hero) .f2-cnt { display:none !important; }
   html.fx2 #lcdFrame:has(.sp-full) div:has(> .sp-btn-img) { bottom:1.5% !important; width:35% !important; }
   /* 鬼がかってますね：液晶いっぱい */
@@ -696,6 +696,7 @@ const Fx2 = (() => {
     v = String(v); if (el.dataset.s !== set + v.length) { el.dataset.s = set + v.length; el.innerHTML = [...v].map(() => `<b class="f2-sp1 ${set}" style="--h:${h}"></b>`).join(''); }
     [...v].forEach((c, i) => { const b = el.children[i]; if (b.dataset.n !== c) { b.dataset.n = c; b.style.setProperty('--n', c); } });
   };
+  const nums = (v, set, h) => [...String(v)].map(c => `<b class="f2-sp1 ${set}" style="--h:${h};--n:${c}"></b>`).join('');
   const nset = (s) => state.rushMode === 'brain' ? 'pd' : s;      // 脳が震えるRUSHの数字は桃紫
   function hud() {
     const r = $('hudRushRemain'), n = $('rhN'), d = $('rhD'); if (!on()) return;
@@ -872,7 +873,7 @@ const Fx2 = (() => {
   }
   function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
 
-  return { sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); }; put(); }

@@ -1,9 +1,9 @@
 // 1枚絵を立体に見せる表示：絵に「奥行きの絵」（R=手前/奥、GB=面の向き、A=切り抜き）を当て、WebGL で動かす。
-//   show() 金レム（枠より手前）／logo() 落ちてくるロゴ役物／six() 6000のロゴ／cut() リーチのカットイン
+//   show() 金レム（枠より手前）／six() 6000のロゴ／cut() リーチのカットイン
 // 使えない端末では何もせず、今までの絵のまま。画面を描くキャンバスは1枚だけで、あとから始めた物が優先。
 window.Rem3D = (() => {
   const GX = 36, GY = 48, CAM = 2.6;
-  const DEP = { rem: 'nf_goldrem_d.webp', logo: 'd_logo.webp', oni6000: 'd_oni6000.webp', brain6000: 'd_brain6000.webp', c_pete: 'd_pete.webp', c_rem: 'd_rem.webp' };
+  const DEP = { rem: 'nf_goldrem_d.webp', oni6000: 'd_oni6000.webp', brain6000: 'd_brain6000.webp', c_pete: 'd_pete.webp', c_rem: 'd_rem.webp' };
   let cv = null, gl = null, U = null, n = 0, ok = false, boot = null, cur = null; const tex = {};
   // S=絵の半分の幅・高さ・起伏・板の奥行き  C=画面の半分の幅・高さ・中心のずれ  F=切り抜き・厚みの色の濃さ・透けた所を捨てる・ふちのぼかし
   const VS = `attribute vec2 a;uniform sampler2D D;uniform vec4 R,S,C;varying vec2 v;
@@ -40,7 +40,7 @@ window.Rem3D = (() => {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vs), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); ok = true; cv.addEventListener('webglcontextlost', () => { ok = false; hide(); });
-      await Promise.all([need('nf_goldrem.webp', 'nf_goldrem.webp', true), need('d:rem', DEP.rem, false), need('lgy_gold.webp?v=2', 'lgy_gold.webp?v=2', true), need('lgy_rainbow.webp?v=2', 'lgy_rainbow.webp?v=2', true), need('lgy_red.webp?v=2', 'lgy_red.webp?v=2', true), need('d:logo', DEP.logo, false)]);
+      await Promise.all([need('nf_goldrem.webp', 'nf_goldrem.webp', true), need('d:rem', DEP.rem, false)]);
       setTimeout(async () => { for (const f of ['cut_oni6000.webp', 'cut_brain6000.webp', 'ci_rem_red.webp', 'ci_rem_gold.webp', 'ci_pete_red.webp', 'ci_pete_gold.webp']) { pic(f); await want[f]; } ['oni6000', 'brain6000', 'c_pete', 'c_rem'].forEach(dep); }, 1500);
     })().catch((e) => { ok = false; console.warn('Rem3D', e && e.message); });
   }
@@ -82,21 +82,6 @@ window.Rem3D = (() => {
 
   // 着地のあと：大きくゆれて、だんだん収まり、ゆっくり首を振る
   const wob = (u, k = 1) => { const d = Math.exp(-u * 4.2) * k, s = c01((u - .35) / .5); return { yaw: .42 * d * Math.sin(u * 17) + .30 * s * Math.sin(u * 2.4 - .6), pit: -.34 * d * Math.cos(u * 15) + .09 * s * Math.sin(u * 1.8), rol: .07 * d * Math.sin(u * 13), z: .3 * d * Math.cos(u * 11) }; };
-  const EDGE = { gold: [.42, .22, .02], rainbow: [.30, .10, .42], red: [.38, .03, .05], white: [.28, .30, .38], blue: [.05, .16, .40], green: [.03, .28, .14], purple: [.24, .06, .38] };
-  // ---- ロゴ役物：落ちる動きは元の役物のまま（同じ箱に入れる）。傾き・厚み・光だけを足す
-  function logo() {
-    const wrap = document.getElementById('yakumonoLogoWrap'), d = document.getElementById('f2Logo'), cab = document.getElementById('cabinetShell'); if (!can() || !wrap || !d) return;
-    const key = () => cab.dataset.lc || 'gold', src = (k) => `lgy_${k}.webp?v=2`, D = dep('logo'); let I = pic(src(key())); if (!D || !I) return; hide();
-    const w = d.offsetWidth, h = d.offsetHeight; if (!w) return; const box = document.createElement('div'); box.className = 'r3-lg'; box.style.cssText = `width:${w * 1.7}px;height:${h * 2.5}px`; wrap.appendChild(box); d.classList.add('r3-off');
-    const q = Math.min(2.1 * dpr(), 1000 / (w * 1.7)), hh = h / w; let back = 0;
-    play(box, w * 1.7 * q, h * 2.5 * q, (t) => {
-      if (!wrap.classList.contains('yakumono-dropped')) return false; if (!back && !Yakumono.isDropped()) back = t;
-      const k = key(), J = pic(src(k)) || I; if (!J) return; I = J; bind(J, D); view(1.7, hh * 2.5); const u = (t - 290) / 1000; let o;
-      if (u < 0) { const e = c01(t / 290); o = { yaw: lerp(0, .55, Math.sin(e * 3.14)), pit: lerp(0, -1.0, Math.sin(Math.min(1, e * 1.15) * 2.73)), rol: -.16 * Math.sin(e * 3.14), z: .25 * e }; } else o = wob(u);
-      const r = back ? 1 - io((t - back) / 320) : 1; for (const m in o) o[m] *= r;
-      light(u < 0 ? -1.2 : Math.sin(u * 3.2 - 1.4) * 1.4, 1, .55 * r); solid(o, 1, hh, .26 * Math.max(.05, r) * c01(t / 120), EDGE[k] || EDGE.gold);
-    }, () => { box.remove(); d.classList.remove('r3-off'); });
-  }
 
   // ---- 6000のロゴ：目の前から回りながら叩きつけられる
   function six(key) {
@@ -123,5 +108,5 @@ window.Rem3D = (() => {
     }, () => box.remove());
   }
   const st = document.createElement('style'); st.textContent = '.r3-box{position:absolute;inset:0;z-index:58;pointer-events:none;overflow:hidden}.r3-box canvas,.r3-lg canvas,.r3-ci canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}.r3-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3}.r3-off{opacity:0 !important;animation:none !important;transition:none !important}.r3-ci{position:absolute;inset:-12% 0;transform:rotate(7deg) scale(1.14);pointer-events:none}.r3-box i{position:absolute;inset:0;background:#000;opacity:.5;-webkit-mask:linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-size:82.7% 77.8%,100% 100%;-webkit-mask-position:49.7% 63.2%,0 0;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:xor;mask-composite:exclude}'; document.head.appendChild(st);
-  return { init, show, hide, pose, logo, six, cut, pic, dep, get ok() { return ok; } };
+  return { init, show, hide, pose, six, cut, pic, dep, get ok() { return ok; } };
 })();

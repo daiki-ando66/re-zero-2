@@ -71,6 +71,11 @@ const NewFx = (() => {
   .nf-pass .nf-pbg { position:absolute; inset:0; background:url(nf_rem.webp) center/cover; filter:brightness(.55) saturate(1.1); animation:nfBrainBreath 9s ease-in-out infinite; }
   .nf-pass .nf-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 62%, rgba(236,72,153,.0) 20%, rgba(126,34,206,.5) 70%, rgba(20,0,30,.9) 100%); animation:nfPulse 1.6s ease-in-out infinite; }
   .nf-pass .nf-walk { left:0; transform:none; height:66%; bottom:5%; opacity:0; }
+  .nf-pass.f2p { background:none; } .f2p .bg { position:absolute; inset:-1%; background:50% 42%/cover no-repeat; filter:brightness(1.08); } .f2p .dk { position:absolute; inset:0; background:#06000f; }
+  .nf-pass.f2p .nf-walk { height:88%; bottom:-3%; opacity:1; transform:translateX(-120%); transform-origin:50% 40%; } .f2p .w2 { position:absolute; inset:0; } .f2p .w2.au { transform:scale(1.07); transform-origin:50% 55%; animation:f2pAu .9s ease-in-out infinite alternate; will-change:opacity; } .f2p .nf-walk img { animation-duration:1.12s; }
+  .nf-pass.f2p .nf-walk img + img { opacity:0; } .nf-pass.f2p .nf-walk.f2 img:first-child { opacity:0; } .nf-pass.f2p .nf-walk.f2 img + img { opacity:1; }
+  .f2p .nf-walk > i { position:absolute; inset:-6% -22%; background:radial-gradient(closest-side, rgba(226,70,255,.62), rgba(150,30,230,.30) 55%, transparent); animation:f2pAu .9s ease-in-out infinite alternate; will-change:opacity; } @keyframes f2pAu { from { opacity:.45; } to { opacity:1; } }
+  .nf-or .nf-or3k.f2-3k { position:absolute; left:0; right:0; bottom:9%; display:flex; justify-content:center; z-index:8; } .nf-or .f2-ok { width:108%; max-width:none; margin-top:-22%; } .nf-or .f2-rd { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
   .nf-pass .nf-reach { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; opacity:0; }
   .nf-reach .t1 { font-size:clamp(30px,11cqw,64px); line-height:1.1; text-align:center; padding:10px 0 12px; width:108%; background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.8) 16%,rgba(0,0,0,.8) 84%,rgba(0,0,0,0)); border-top:2px solid rgba(232,121,249,.8); border-bottom:2px solid rgba(232,121,249,.8); }
   .nf-reach .t2 { font-weight:900; font-size:12px; letter-spacing:.3em; color:#f5d0fe; background:rgba(0,0,0,.7); padding:2px 12px; border-radius:999px; }
@@ -512,26 +517,32 @@ const NewFx = (() => {
   async function playPass(tok) {      // 通常時：レム通過予告（3000確定）。紫の背景が前に出て図柄は消え、レムがゆっくり真ん中まで歩いて止まる → 発展
     if (!isOn()) return;
     const lcd = $('lcdFrame'); if (!lcd) return;
-    await ready(['nf_rem.webp', 'nf_walk1.webp', 'nf_walk2.webp']);
+    const f2 = !!(window.Fx2 && Fx2.on());
+    await ready(f2 ? ['nf_walk1.webp', 'nf_walk2.webp'] : ['nf_rem.webp', 'nf_walk1.webp', 'nf_walk2.webp']);
     const d = document.createElement('div'); d.className = 'nf-pass nf-lcd'; d.dataset.cover = '1';
     d.innerHTML = '<div class="nf-pbg"></div><div class="nf-glow"></div><div class="nf-walk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>';
+    if (f2) {     // ★v19 いつもの街の景色のまま少し暗くなり、オーラをまとったレムが歩いてくる（同じ景色を上に重ねて、図柄だけを消す）
+      const b = [...document.querySelectorAll('#nfNorm .f2-bgl')].pop(), two = (c) => `<div class="w2 ${c}"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>`; d.classList.add('f2p');
+      d.innerHTML = `<div class="bg"${b ? ` style="background-image:${b.style.backgroundImage.replace(/"/g, "'")}"` : ''}></div><div class="dk"></div><div class="nf-walk"><i></i>${two('au')}${two('')}</div>`;
+    }
     lcd.appendChild(d); lcd.classList.add('nf-passing');
-    const w = d.querySelector('.nf-walk');
-    let f = 0; let iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, 760);     // RUSH中と同じ足の速さ
+    const w = d.querySelector('.nf-walk'), dk = d.querySelector('.dk');
+    let f = 0; let iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, f2 ? 560 : 760);     // RUSH中と同じ足の速さ
     const hb = setInterval(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 2200);
     try {
       try { BgmEngine.cut(); StudioAudio.playSoftHeartbeat(); } catch (e) {}
-      await d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' }).finished;
-      const W = lcd.clientWidth, ww = w.offsetWidth || W * .5, T = 4600;
+      if (dk) dk.animate([{ opacity: 0 }, { opacity: .52 }], { duration: 1100, fill: 'both' });
+      await d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f2 ? 450 : 700, fill: 'forwards' }).finished;
+      const W = lcd.clientWidth, ww = w.offsetWidth || W * .5, T = f2 ? 3600 : 4600;
       const cx = W / 2 - ww / 2;
-      w.animate([{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .2 }, { transform: `translateX(${cx}px)`, opacity: .9 }], { duration: T, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+      w.animate(f2 ? [{ transform: `translateX(${-ww}px)`, opacity: 1 }, { transform: `translateX(${cx}px)`, opacity: 1 }] : [{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .2 }, { transform: `translateX(${cx}px)`, opacity: .9 }], { duration: T, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
       await wt(T, tok);
       clearInterval(iv); iv = 0; clearInterval(hb);     // 真ん中で止まる
-      await wt(900, tok);
+      await wt(f2 ? 600 : 900, tok);
       // 止まった瞬間に発展：派手な音と閃光
       try { StudioAudio.playDon(); StudioAudio.playGashan(); StudioAudio.playJakin(); vibe([90, 40, 160]); } catch (e) {}
       flash(d, '#fff', 520, 20); shake(lcd, 16, 520);
-      w.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(3) drop-shadow(0 0 30px #f0f)' }], { duration: 260, fill: 'forwards' });
+      w.animate(f2 ? [{ scale: 1 }, { scale: 1.5 }] : [{ filter: 'brightness(1)' }, { filter: 'brightness(3) drop-shadow(0 0 30px #f0f)' }], { duration: 260, fill: 'forwards' });
       await wt(320, tok);
     } finally { if (iv) clearInterval(iv); clearInterval(hb); d.remove(); }     // nf-passing は鬼がかりリーチがそのまま引き継ぐ
   }
@@ -638,11 +649,16 @@ const NewFx = (() => {
       flame('none', 1);
       st.innerHTML = '<img class="nf-orimg nf-gold" src="nf_emblem.webp" alt="" style="width:92%;margin-top:-14%"><div class="nf-or3k">' + pz('3,000!!', 'gold') + '</div>';
       fx.set({ bolts: 0, sparks: 'gold', rate: 2 });
+      if (window.Fx2 && Fx2.on()) {     // ★v19 文字は使わず、金の絵と数字の絵で
+        bg.innerHTML = '<img class="f2-rd" src="red_haikei.webp" alt="">'; flame('none', 0);
+        st.innerHTML = '<img class="f2-ok nf-gold" style="filter:none" src="oni_kin.webp" alt=""><div class="nf-or3k f2-3k">' + Fx2.nums('3000', 'gd', 'clamp(78px,25cqw,130px)') + '</div>';
+      }
       const ge = st.querySelector('.nf-gold'), k3 = st.querySelector('.nf-or3k');
       flash(d, '#fff3c4', 560); shake(lcd, 16, 520); fx.burst(120, 'gold'); fx.shock('#ffe066');
       try { StudioAudio.playJakin(); StudioAudio.playDon(); StudioAudio.play3000Jackpot(); triggerLamp('gold', '3,000!!'); } catch (e) {}
       ge.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
-      k3.animate([{ transform: 'translateX(-50%) scale(2.4)', opacity: 0 }, { transform: 'translateX(-50%) scale(.94)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], { duration: 520, delay: 420, easing: 'ease-out', fill: 'both' });
+      const kx = k3.classList.contains('f2-3k') ? '' : 'translateX(-50%) ';
+      k3.animate([{ transform: kx + 'scale(2.4)', opacity: 0 }, { transform: kx + 'scale(.94)', opacity: 1, offset: .7 }, { transform: kx + 'scale(1)', opacity: 1 }], { duration: 520, delay: 420, easing: 'ease-out', fill: 'both' });
       setTimeout(() => { try { fx.shock('#ffffff', null, (d.clientHeight || 400) * .8); shake(lcd, 10, 300); } catch (e) {} }, 470);
       await wt(2600, tok);
     } finally {
