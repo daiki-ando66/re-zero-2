@@ -1910,11 +1910,26 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
     return;
   }
   stopAuto(); stopHandleHold(true);
+  const useLast = !!(window.Fx2 && Fx2.on()) && !infiniteRushMode && (ev.type === 'ST_END' || !!ev.lastRe);     // ★v19 最終回転は毎回 LAST
   try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null, kw: ev.kaworu ? 1 : 0 }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
   if (ev.type === 'ST_END') state.autoResume = false;     // ★v17.07 リザルトで止める
-  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); finishRush(ev.revival || null, !!ev.kaworu); return; }
+  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); if (useLast) runLastSpin(ev); else finishRush(ev.revival || null, !!ev.kaworu); return; }
   if (!infiniteRushMode) { try { Records.noteRushHit(ev.type); } catch (e) {} }     // ★v16 6000・Re:Start・300 の連続
+  if (useLast) { runLastSpin(ev); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: !!ev.lastRe });
+}
+
+// ★v19 最終回転：LAST → ハズレ目 → 結果。最後の1回転で 1500／300 を引いていた時は、半分は結果を出さずに、その場で復活する（当たりの中身は変えない）
+async function runLastSpin(ev) {
+  const tok = ++seqToken; state.phase = 'ANIMATING'; setControlMode('BUSY'); updateStatsUI();
+  try {
+    await Fx2.lastSpin(tok);
+    if (ev.lastRe) { Fx2.tension(0); handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: true }); return; }
+    await Fx2.lastStop(tok);
+  } catch (e) { return; }
+  const now = ev.revival && !ev.kaworu && (DevForce.f2rev || Math.random() < 0.5); DevForce.f2rev = false;
+  if (now) { Fx2.tension(0); state.pendingKaworu = null; state.pendingResultRevival = ev.revival; document.getElementById('btnCloseResult').click(); return; }
+  finishRush(ev.revival || null, !!ev.kaworu);
 }
 
 async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '', crash = null, remainRoll = false } = {}) {
