@@ -350,14 +350,14 @@ const Fx2 = (() => {
     const L = laceOn(q('.la'));
     try {
       if (!lace) await wait(2600, tok);
-      else {      // ゆっくり右から入ってきて、画面の半分でゆらゆら
-        await wait(1100, tok); snd('playWhoosh', 1.1); L.to(-.04, 2200); await wait(2200, tok); L.to(.14, 1500); await wait(1400, tok);
+      else {      // ゆっくり右から入ってきて、右はしでゆらゆら（真ん中までは出さない）
+        await wait(1100, tok); snd('playWhoosh', 1.1); L.to(.42, 2200); await wait(2200, tok); L.to(.54, 1500); await wait(1400, tok);
       }
     } catch (e) { close(); throw e; }
     return { close,
       // 本当の失敗：レースはそのまま右へ流れて消える
       async away(tok) { if (!lace) return; L.to(1.1, 1500); await wait(1500, tok); },
-      // 復活1：レースが一気に画面をおおう → 白の中からレム →「鬼がかってますね」
+      // 復活：レースが一気に画面をおおう → 白の中からレム →「鬼がかってますね」
       async lace(tok) {
         if (!d.isConnected) { lcdFrame.appendChild(d); d.style.background = 'transparent'; q('.sc').style.visibility = 'hidden'; }
         snd('playWhoosh', 1.4); BgmEngine.cut(); L.to(-1.45, 1800, 2.4);
@@ -370,12 +370,6 @@ const Fx2 = (() => {
         snd('playPokyun', true); shake(10, 360); try { vibe([90, 40, 160]); triggerLamp('rainbow', '鬼がかってますね!!'); setCabinetGlow('rainbow'); } catch (e) {}
         r.animate([{ opacity: 1, transform: 'scale(1.03)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1500, easing: 'ease-out', fill: 'both' });
         await wait(1500, tok);
-      },
-      // 復活2：リザルトが白黒で止まる → 画面ごと割れる
-      async crash(tok) {
-        snd('playPuchun'); BgmEngine.cut(); q('.sc').style.filter = 'grayscale(1) contrast(1.15) brightness(.75)'; await wait(900, tok);
-        const h = hibi(d, { hold: 0 }); snd('playCrackNoise'); shake(14, 320); await wait(620, tok);
-        q('.sc').remove(); d.style.background = '#000'; if (h) h.shatter(); snd('playGlassBreak'); await wait(620, tok);
       } };
   }
   // RUSHジャッジ成功：鬼がかり → 役物落下 → 金レム → R・U・S・H → RUSH GET（実機の流れ。動かすのは transform と opacity だけ）
@@ -798,7 +792,6 @@ const Fx2 = (() => {
     f2_rev: () => { DevForce.f2chal = 'rev'; direct('1500_RUSH'); },
     f2_lose: () => { DevForce.f2chal = 'lose'; direct('1500_NORM'); },
     f2_lace: () => { DevForce.f2chal = 'lace'; direct('1500_NORM'); },
-    f2_rev2: () => { DevForce.f2chal = 'rev2'; direct('1500_RUSH'); },
     f2_shiro: () => { devReturnToNormal(); DevForce.shiro = true; startNormalReach({ isHit: true, hesoType: '3000_RUSH', bareType: null }); },
     f2_init: () => { devReturnToNormal(); setReels(7, 3, 7, { init: true }); },
     f2_reach: () => reachTest({ titleColor: 'red', cutinColor: 'red' }),
