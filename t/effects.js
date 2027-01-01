@@ -1789,10 +1789,14 @@ function applyBotanStyle(imgEl, ringEl, glowEl, { vibe = 'idle', color = '', dro
     else if (color) glowEl.classList.add(`botan-glow-${color}`);
   }
 }
-function setReachBotanState(opts) { applyBotanStyle(reachBotanImg, reachBotanRing, reachBotanGlow, opts); }
+function setReachBotanState(opts) { window.__btnC = opts.redChassis ? 'red' : opts.color || '';     /* ★v19 下のPUSHの色 */ applyBotanStyle(reachBotanImg, reachBotanRing, reachBotanGlow, opts); }
 function setBrainButtonState(vibe = 'idle', color = '') {
   const autoCol = color || (vibe === 'max' ? 'rainbow' : vibe === 'mid' ? 'red' : vibe === 'weak' ? 'purple' : '');
   applyBotanStyle(brainBotanImg, brainBotanRing, brainBotanGlow, { vibe, color: autoCol });
+  // ★v19 脳が震えるRUSHのボタンの震えは、下のPUSHで見せる（液晶のボタンは出さない）
+  const b = document.getElementById('btnPush'), im = b && b.firstElementChild; if (!im || !(window.Fx2 && Fx2.on())) return;
+  window.__brC = vibe === 'idle' ? null : /rainbow|red|gold/.test(autoCol) ? autoCol : '';
+  im.className = vibe === 'idle' ? '' : 'btn-vibe-' + vibe; b.classList.toggle('brv', vibe !== 'idle'); if (typeof paintDock === 'function') paintDock();
 }
 
 function showUniversalBotan({ label = '一撃解放!!', vibe = 'max', color = 'rainbow', drop = false, redChassis = false, interactive = false } = {}) {
@@ -1800,7 +1804,7 @@ function showUniversalBotan({ label = '一撃解放!!', vibe = 'max', color = 'r
   uniBotanLabel.className = redChassis
     ? 'text-sm sm:text-base font-black crimson-grad-text tracking-wider drop-shadow pop-in text-center'
     : 'text-xs sm:text-base font-black rainbow-grad-text tracking-wider drop-shadow text-center';
-  universalBotanOverlay.classList.remove('hidden');
+  universalBotanOverlay.classList.remove('hidden'); if (interactive) window.__btnC = redChassis ? 'red' : '';
   universalBotanOverlay.style.pointerEvents = interactive ? 'auto' : 'none';
   if (uniBotanHint) uniBotanHint.classList.toggle('hidden', !interactive);
   applyBotanStyle(uniBotanImg, uniBotanRing, uniBotanGlow, { vibe, color, drop, redChassis });
@@ -2458,11 +2462,11 @@ async function playHikkomePremium(token) {
 function spMakeButton(wrap, host, { label = 'PUSH', size = 0.46, gold = false } = {}) {
   const src = SpImg.get(gold ? 'btn_gold.png' : 'btn.png') || SpImg.get('btn.png');
   const w = Math.round((host.offsetWidth || 320) * size);
-  const box = spDiv(wrap, `position:absolute;left:50%;bottom:7%;width:${w}px;transform:translateX(-50%);z-index:12;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;`);
+  const box = spDiv(wrap, `position:absolute;left:50%;bottom:7%;width:${w}px;transform:translateX(-50%);z-index:12;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;`, 'sp-btn');
   box.innerHTML = `<div class="sp-btn-glow" style="position:absolute;left:5%;right:5%;top:10%;bottom:0;border-radius:50%;background:radial-gradient(ellipse at center,rgba(186,230,253,.8),transparent 70%);filter:blur(8px);"></div>`
     + (src ? `<img class="sp-btn-img" src="${src}" alt="" draggable="false" style="position:relative;width:100%;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7));pointer-events:none;transform-origin:50% 80%;">`
       : `<div class="sp-btn-img" style="position:relative;width:100%;aspect-ratio:1.2;border-radius:50%;background:radial-gradient(circle,#fff,#94a3b8);pointer-events:none;"></div>`)
-    + (label ? `<div style="position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;font-weight:900;font-size:${Math.round(w * 0.2)}px;color:#fff;text-shadow:0 0 10px #38bdf8,0 2px 0 #0c4a6e;pointer-events:none;letter-spacing:.06em;">${label}</div>` : '');
+    + (label ? `<div class="sp-btn-lb" style="position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;font-weight:900;font-size:${Math.round(w * 0.2)}px;color:#fff;text-shadow:0 0 10px #38bdf8,0 2px 0 #0c4a6e;pointer-events:none;letter-spacing:.06em;">${label}</div>` : '');
   const img = box.querySelector('.sp-btn-img'), glowEl = box.querySelector('.sp-btn-glow');
   const pulse = img.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' });
   const gpulse = glowEl.animate([{ opacity: .5 }, { opacity: 1 }, { opacity: .5 }], { duration: 900, iterations: Infinity });
@@ -2478,7 +2482,8 @@ function spMakeButton(wrap, host, { label = 'PUSH', size = 0.46, gold = false } 
 // 押されるまでずっと待つ（勝手には押されない）。演出が打ち切られたら中断
 // ★v11 パソコン：スペースキーで画面のボタンを押す（押し続け＝長押し）。いま押せるボタンを1つ登録しておく
 function setSpaceTarget(el, { hold = false } = {}) {
-  if (!el) { window.__spaceTarget = null; return; }
+  if (!el) { window.__spaceTarget = null; window.__btnC = ''; return; }
+  window.__btnC = 'rainbow';     // 長押し・PUSHは、どれも大当り濃厚
   window.__spaceTarget = { el, down: () => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })),
     up: hold ? () => window.dispatchEvent(new PointerEvent('pointerup')) : null };
 }
@@ -4602,13 +4607,15 @@ async function playOchiburuAttack(token) {
     const full = !!SpImg.tall('atk_hold.jpg'), BTN = full ? 'left:29%;top:73%;width:47%;height:19%;' : 'left:31%;top:62%;width:38%;height:34%;';
     const glow = spDiv(ov, `position:absolute;${BTN}border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(255,255,255,.9) 22%,rgba(186,230,253,.8) 42%,rgba(244,114,182,.45) 60%,transparent 74%);filter:blur(4px);mix-blend-mode:screen;`);
     let gAnim = glow.animate([{ opacity: .6, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1.18)' }, { opacity: .6, transform: 'scale(.92)' }], { duration: 800, iterations: Infinity, easing: 'ease-in-out' });
-    const rings = setInterval(() => {     // 外へ広がる光の輪（ウェディングのボタンと同じ誘い方）
+    glow.classList.add('atk-lead');
+    const rings = setInterval(() => { if (window.Fx2 && Fx2.on()) return;     // ★v19 押すのは下のPUSHだけ
+     // 外へ広がる光の輪（ウェディングのボタンと同じ誘い方）
       const r = spDiv(ov, `position:absolute;${BTN}border-radius:50%;border:4px solid rgba(255,255,255,1);box-shadow:0 0 18px rgba(125,211,252,1),inset 0 0 12px rgba(244,114,182,.9);pointer-events:none;`);
       r.animate([{ opacity: .95, transform: 'scale(.75)' }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 1000, easing: 'ease-out', fill: 'forwards' });
       setTimeout(() => r.remove(), 1020);
     }, 450);
     const sensor = spDiv(ov, `position:absolute;${full ? 'left:12%;top:58%;width:80%;height:42%' : 'left:24%;top:48%;width:52%;height:52%'};z-index:8;border-radius:45%;pointer-events:auto;touch-action:none;cursor:pointer;`);
-    sensor.dataset.sensor = 'atk';
+    sensor.dataset.sensor = 'atk'; if (window.Fx2 && Fx2.on()) sensor.style.pointerEvents = 'none';
     const gauge = spDiv(ov, 'position:absolute;left:25%;right:25%;bottom:2%;height:10px;border:2px solid #fbcfe8;border-radius:8px;background:rgba(0,0,0,.6);z-index:7;overflow:hidden;box-shadow:0 0 10px rgba(244,114,182,.7);');
     const bar = spDiv(gauge, 'height:100%;width:0%;background:linear-gradient(90deg,#f472b6,#fde68a,#a78bfa);');
     try { StudioAudio.playGashan(); } catch (e) {}
