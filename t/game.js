@@ -3,7 +3,7 @@
 // =========================================================================
 
 // ★鬼図柄のガセ（1回転あたり）：[種類, 1個で止まる, 2個で止まる]
-const CM_GASE = [['bronze', 0.000984, 0.00048], ['silver', 0.00043, 0.000215], ['gold', 0.000124, 0.0000695], ['6000', 0.0001, 0.000075]];
+const CM_GASE = [['bronze', 0.00020, 0.00024], ['silver', 0.00010, 0.00011], ['gold', 0.00004, 0.000035], ['6000', 0.00003, 0.00004]];     // ★v19 ガセを約1/3に（1個だけで終わるガセは約1/5）
 const CM_POS = [0, 2, 1];     // 鬼図柄の止まる順：左→右→中
 const SPEC = {
   NORMAL_PROB: 1 / 349.9,
@@ -395,10 +395,11 @@ function updateSessionBest() {
 // ★v17.07 RUSHオートは、当たり・先読みのあとRUSHに戻ったら自動で再開（自分で止めた時・リザルトでは再開しない）
 function setControlMode(mode) {
   if (mode === 'NORMAL') state.autoResume = false;
-  if (mode === 'RUSH' && state.autoResume) setTimeout(() => { if (state.autoResume && state.phase === 'RUSH' && !state.autoMode && !state.skipping) startRushAutoLoop(); }, 700);
-  normalControls.classList.toggle('hidden', mode !== 'NORMAL');
-  rushControls.classList.toggle('hidden', mode !== 'RUSH');
-  busyNotice.classList.toggle('hidden', mode === 'NORMAL' || mode === 'RUSH');
+  if (mode === 'RUSH' && state.autoResume) setTimeout(() => { if (state.autoResume && state.phase === 'RUSH' && !state.autoMode && !state.skipping) startRushAutoLoop(); }, state.rgGap || 160);     // ★v19 再開までの空き時間を 0.7秒→0.16秒（Re:ady → GO! を出す時だけ 0.7秒）
+  const busy = mode !== 'NORMAL' && mode !== 'RUSH';     // ★v19 演出中も、直前のボタンを薄く残す（枠を空にしない）
+  if (!busy) { normalControls.classList.toggle('hidden', mode !== 'NORMAL'); rushControls.classList.toggle('hidden', mode !== 'RUSH'); }
+  normalControls.classList.toggle('dim', busy); rushControls.classList.toggle('dim', busy);
+  busyNotice.classList.toggle('hidden', !busy);
 }
 
 function stopAuto() {
@@ -737,7 +738,7 @@ async function startNormalReach(res) {
 
 btnOniPush.addEventListener('click', () => { if (state.phase === 'REACH') resolveNormalReach(); });
 
-// ★v18.02 右下のPUSH：液晶に出ているボタンを押す（裏ボタンは廃止）
+// ★v18.02 真ん中のPUSH：液晶に出ているボタンを押す（裏ボタンは廃止）
 const btnPush = document.getElementById('btnPush');
 let pushHeld = null;
 function pushReady() {
@@ -746,9 +747,13 @@ function pushReady() {
   if (state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) return { down: () => btnOniPush.click() };
   return null;
 }
-btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) pushHeld.down(); });
+btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); pushHeld.down(); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; if (h && h.up) h.up(); }));
-setInterval(() => { if (!document.hidden) btnPush.classList.toggle('ready', !!pushReady()); }, 150);
+function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
+  const rdy = !!pushReady(); btnPush.classList.toggle('ready', rdy); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
+  if (rushControls.classList.contains('dim') && !rushControls.classList.contains('hidden')) { const b = document.getElementById('btnRushAuto'), t = state.longSb ? '先バレ中' : state.autoResume ? '停止' : 'RUSHオート'; if (b.textContent !== t) b.textContent = t; }
+}
+setInterval(() => { if (!document.hidden) paintDock(); }, 150);
 
 async function resolveNormalReach() {
   const sc = state.pendingReach;
@@ -1397,7 +1402,8 @@ async function afterBonusReserveCheck(prevType) {
       else setTimeout(() => { if (tok === seqToken && state.phase === 'RUSH') Fx2.readyGo(prevType, { gold }); }, 0);
     }
     state.phase = 'RUSH';
-    clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); setControlMode('RUSH'); updateStatsUI();
+    state.rgGap = prevType === 'BONUS_1500' || prevType === 'BONUS_300' ? 0 : 700;
+    clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); setControlMode('RUSH'); state.rgGap = 0; updateStatsUI();
   } catch (e) {}
 }
 
@@ -1565,15 +1571,16 @@ function spinRushOnce() {
   let teaser = null;
   if (state.rushMode === 'brain') {
     const r = Math.random();
-    if (r < 0.010) teaser = 'BRAIN_HANDS_GAZE'; else if (r < 0.038) teaser = 'BRAIN_NOGA_GAZE';
+    if (r < 0.003) teaser = 'BRAIN_HANDS_GAZE'; else if (r < 0.012) teaser = 'BRAIN_NOGA_GAZE';     // ★v19 ガセを約1/3に（3.8%→1.2%）
   } else if (state.rushMode === 'onigakari') {
     // ★v9.30 ハズレ時の予告。当たり時に出す割合から逆算して、本家の信頼度に合わせてある
     //   点滅保留 約35%／特殊点滅 約35%（当たれば6000）／アルヒューマ 約30%
     const r = Math.random();
-    if (r < 0.006) teaser = 'ONI_CD_GAZE'; else if (r < 0.013) teaser = 'ONI_TENPAI_GAZE';
-    else if (r < 0.01438) teaser = 'ONI_BLINK_GAZE';
-    else if (r < 0.01491) teaser = 'ONI_BLINK_SP_GAZE';
-    else if (r < 0.01661) teaser = 'ONI_ARU_GAZE';
+    // ★v19 テンポのため、ガセを約1/3に（1.66%→0.5%）。当たりの確率は同じで、出た時の期待度が上がる
+    if (r < 0.0015) teaser = 'ONI_CD_GAZE'; else if (r < 0.0035) teaser = 'ONI_TENPAI_GAZE';
+    else if (r < 0.0042) teaser = 'ONI_BLINK_GAZE';
+    else if (r < 0.0045) teaser = 'ONI_BLINK_SP_GAZE';
+    else if (r < 0.0050) teaser = 'ONI_ARU_GAZE1';     // 刺さって終わる短い方だけ
   }
   if (TestMode.active && DevForce.missFx) { teaser = DevForce.missFx; DevForce.missFx = null; }   // テスト専用
   if (!teaser && Math.random() < 0.001) teaser = 'TRUST_GAZE';
@@ -1639,7 +1646,7 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
       const sk = state.cmStreak; if (sk) { const p = Math.min(2, sk.pos); await OniCM.drop(CM_POS[p], sk.seq[p], tok, p === 1, !!sk.sb); }
     }
     state.phase = 'RUSH'; clearIwakanEffects(); applyRushModeVisuals(); setControlMode('RUSH'); updateStatsUI();
-    if (resumeAuto) startRushAutoLoop();
+    if (resumeAuto) { if (state.autoResume) startRushAutoLoop(); }     // 演出中に「停止」を押していたら、そこで止まる
     else if (state.skipResume) { state.skipResume = false; setTimeout(runRushSkip, 220); }     // ★v10 スキップ中の鬼図柄：見せ終わったらスキップに戻る
   } catch (e) {}
 }
@@ -2903,7 +2910,7 @@ function startRushAutoLoop() {
   }, 55);
 }
 
-document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); state.autoResume = false; return; } startRushAutoLoop(); });
+document.getElementById('btnRushAuto').addEventListener('click', () => { if (state.phase === 'ANIMATING' && !state.longSb) { state.autoResume = !state.autoResume; paintDock(); return; } if (state.phase !== 'RUSH' || state.longSb) return; if (state.autoMode === 'RUSH') { stopAuto(); state.autoResume = false; return; } startRushAutoLoop(); });
 // スキップ：当たりまで一気に回す。鬼図柄と遠い先バレだけは止めて見せる（鬼図柄は見せ終わったらスキップに戻る）
 function runRushSkip() {
   if (state.phase !== 'RUSH') return;

@@ -3007,7 +3007,7 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     else targetLv = Math.random() < 0.34 ? 5 : Math.random() < 0.72 ? 4 : Math.random() < 0.92 ? 3 : 2;
   } else {
     const r = Math.random();
-    targetLv = r < 0.42 ? 1 : r < 0.74 ? 2 : r < 0.93 ? 3 : 4;
+    targetLv = r < 0.45 ? 1 : r < 0.85 ? 2 : r < 0.97 ? 3 : 4;     // ★v19 長い煽りは当たりに寄せる
   }
 
   const doJumpFrom1 = (targetLv >= 3) && (Math.random() < 0.42);
@@ -3475,7 +3475,7 @@ async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDi
     if (small) note = 'カウントダウン(文字が小さい)';
     if (premium) await OniFx.premiumCount(token);
     else if (isHit) await OniFx.countHit(winDig === 0, token, winDig, { small });
-    else { const r = cdF === 'stop1' ? 0 : Math.random(); await OniFx.countMiss(r < 0.28 ? 1 : r < 0.64 ? 2 : 3, token); }   // ハズレ：1で約60%になるよう 1:28% 2:36% 3:36%
+    else { const r = cdF === 'stop1' ? 0 : Math.random(); await OniFx.countMiss(r < 0.15 ? 1 : 2, token); }   // ★v19 ハズレの段数を減らす：3だけで終わるのは無し。1まで進んだら、ほぼ当たり
   } finally {
     OniFx.clearAll();
     oniRushStage.classList.remove('oni-counting');
