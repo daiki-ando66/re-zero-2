@@ -1679,7 +1679,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     if (bonusType === 'RESTART') {
       clearIwakanEffects(); state.pendingRushHit = null;
       if (lastRe) { pmNote('lastRestart'); try { await runReRewind(tok); } catch (e) { if (e === 'CANCELLED') throw e; } }     // ★v16 「Re:」巻き戻し 1→144
-      await runNormalRushBonusSequence('RESTART', '');
+      await runNormalRushBonusSequence('RESTART', '', lastRe);
       return;
     }
 
@@ -2015,7 +2015,7 @@ function showRushFace(type, rm) {
     bonusDesc.className = 'text-[10px] sm:text-xs font-black text-sky-100 bg-black/55 px-2.5 py-0.5 rounded-full';
     bonusDesc.textContent = '純増 +280発 ＆ ST144回リセット！';
   } else {
-    StudioAudio.playReStart(); setBonusLogo(null);
+    StudioAudio.playReStart(); setBonusLogo(null); if (window.Fx2) Fx2.restartIn();
     setBonusSceneBackdrop('restart');
     if (Assets.getVStock('restart')) {
       bonusSubLabel.textContent = ''; bonusMainTitle.textContent = ''; bonusDesc.textContent = '';
@@ -2029,7 +2029,7 @@ function showRushFace(type, rm) {
   }
 }
 
-async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
+async function runNormalRushBonusSequence(type, iwakanAnswer = '', lastRe = false) {
   const tok = ++seqToken;
   state.phase = 'ANIMATING'; setControlMode('BUSY'); BgmEngine.cut();
 
@@ -2051,8 +2051,8 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '') {
       updateSessionBest(); LiveSlump.record(true); updateStatsUI();
       afterBonusReserveCheck('BONUS_300');
     } else {
-      showRushFace('RESTART', rm);
-      await wait(1260, tok);
+      if (lastRe && window.Fx2 && Fx2.on()) setActiveScene('bonus');      // 最終回転は、全画面の巻き戻しをもう見せている
+      else { showRushFace('RESTART', rm); await wait(1260, tok); if (window.Fx2 && Fx2.on()) await Fx2.restartGo(tok); }
       setBonusSceneBackdrop(null); lcdFrame.classList.remove('fx-restart');
       state.rushRestartCount++; updateStatsUI();
       afterBonusReserveCheck('RESTART');
