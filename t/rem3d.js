@@ -11,9 +11,10 @@ window.Rem3D = (() => {
   float c=cos(R.x),s=sin(R.x);p=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);c=cos(R.y);s=sin(R.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(R.z);s=sin(R.z);p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);
   p.z+=R.w;float w=max(.12,${CAM.toFixed(1)}-p.z);gl_Position=vec4(p.x*${CAM.toFixed(1)}/C.x+C.z*w,p.y*${CAM.toFixed(1)}/C.y+C.w*w,0.,w);}`;
   const FS = `precision mediump float;uniform sampler2D I,D;uniform vec4 L,F;uniform vec3 E,G;varying vec2 v;
-  void main(){vec4 c=texture2D(I,v),q=texture2D(D,v);if(F.x>.5)c*=smoothstep(.1,.9,(q.a-.5)*2.);
+  void main(){vec4 c=texture2D(I,v,-.8),q=texture2D(D,v);if(F.x>.5)c*=smoothstep(.1,.9,(q.a-.5)*2.);
   c*=mix(1.,smoothstep(1.,.93,v.y)*smoothstep(0.,.03,v.x)*smoothstep(1.,.97,v.x),F.w);
-  if(F.z>.5){if(c.a<.8)discard;gl_FragColor=vec4((c.rgb*.35+G*.65)*F.y,1.)*E.x;return;}
+  if(F.z>.5){if(c.a<.8||q.r<.3)discard;gl_FragColor=vec4((c.rgb*.35+G*.65)*F.y,1.)*E.x;return;}
+  if(F.y<0.){gl_FragColor=c*E.x;return;}
   vec3 nn=normalize(vec3((q.gb-.5)*2.,.55)),l=normalize(L.xyz);float df=dot(nn,l),sp=pow(max(dot(nn,normalize(l+vec3(0.,0.,1.))),0.),22.);
   vec3 g=c.rgb*(.78+.34*df)+vec3(1.,.88,.5)*sp*E.z*c.a*L.w;
   gl_FragColor=vec4(mix(g,c.rgb*vec3(1.,.72,.3),E.y),c.a*(1.-E.y))*E.x;}`;
@@ -48,8 +49,8 @@ window.Rem3D = (() => {
   const bind = (i, d) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, i); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d); };
   const light = (x, k = 1, p = .34) => { gl.uniform4f(U.L, x, .55, .75, k); light.p = p; };
   // o：向き yaw/pit/rol・距離 z
-  const draw = (o, s, { flat = false, a = 1, echo = 0, cut = 0, dark = 1, edge = 0, fade = 0 } = {}) => {
-    gl.uniform4f(U.R, o.yaw || 0, o.pit || 0, o.rol || 0, o.z || 0); gl.uniform4f(U.S, s[0], s[1], flat ? 0 : s[2], s[3] || 0); gl.uniform3f(U.E, a, echo, light.p); gl.uniform4f(U.F, cut, dark, edge, fade);
+  const draw = (o, s, { flat = false, a = 1, echo = 0, cut = 0, dark = 1, edge = 0, fade = 0, plain = 0 } = {}) => {
+    gl.uniform4f(U.R, o.yaw || 0, o.pit || 0, o.rol || 0, o.z || 0); gl.uniform4f(U.S, s[0], s[1], flat ? 0 : s[2], s[3] || 0); gl.uniform3f(U.E, a, echo, light.p); gl.uniform4f(U.F, cut, plain ? -1 : dark, edge, fade);
     gl.drawElements(gl.TRIANGLES, flat ? 6 : n, gl.UNSIGNED_SHORT, flat ? (n * 2) : 0);
   };
   // 厚みのある板：うしろから少しずつ重ねて、側面を作る
@@ -63,7 +64,7 @@ window.Rem3D = (() => {
     f(t0); return cur === me ? me : null;
   }
   function hide() { if (!cur) return; const c = cur; cur = null; cancelAnimationFrame(c.raf); cv.remove(); try { c.end(); } catch (e) {} }
-  const can = () => ok && !gl.isContextLost(), dpr = () => Math.min(1.5, window.devicePixelRatio || 1);
+  const can = () => ok && !gl.isContextLost(), dpr = (m = 2) => Math.min(m, window.devicePixelRatio || 1);
 
   // ---- 金レム。奥から飛び出す → 目の前まで来る → 引いて止まる → ゆっくり首を振る → 最後にもう一度迫る
   function pose(t, ms) {
@@ -88,11 +89,11 @@ window.Rem3D = (() => {
     const im = document.getElementById('fsLogoImg'), wrap = document.getElementById('fsLogoWrap'), ov = document.getElementById('fullscreenOverlay'); if (!can() || !im || !DEP[key]) return; const src = `cut_${key}.webp`, I = pic(src), D = dep(key); if (!I || !D) return;
     const go = () => { hide(); const W = im.offsetWidth, H = im.offsetHeight; if (!W || !H || ov.classList.contains('hidden')) return; const ar = im.naturalWidth / im.naturalHeight, w = Math.min(W, H * ar), h = w / ar, url = im.src;
       const box = document.createElement('div'); box.className = 'r3-lg'; box.style.cssText = `left:${im.offsetLeft + W / 2}px;top:${im.offsetTop + H / 2}px;width:${w * 1.5}px;height:${h * 2}px`; wrap.appendChild(box); im.classList.add('r3-off');
-      const q = Math.min(dpr(), 900 / (w * 1.5)), hh = h / w, brain = key === 'brain6000';
+      const q = Math.min(dpr(3), 1380 / (w * 1.5)), hh = h / w, brain = key === 'brain6000';
       play(box, w * 1.5 * q, h * 2 * q, (t) => {
         if (ov.classList.contains('hidden') || im.src !== url) return false; bind(I, D); view(1.5, hh * 2); const u = (t - 300) / 1000; if (t < 60) return; let o;
         if (u < 0) { const e = c01((t - 60) / 240), f = 1 - e * e; o = { yaw: -.9 * f, pit: .8 * f, rol: .35 * f, z: 1.5 * f }; } else o = wob(u, .9);
-        light(Math.sin(u * 2.8 - 1.4) * 1.4, 1, .5); solid(o, 1, hh, .24, brain ? [.40, .10, .30] : [.42, .20, .02]);
+        light(Math.sin(u * 2.8 - 1.4) * 1.4, 1, .26); solid(o, 1, hh, .2, brain ? [.40, .10, .30] : [.42, .20, .02], 12);
       }, () => { box.remove(); im.classList.remove('r3-off'); }); };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
   }
@@ -100,11 +101,11 @@ window.Rem3D = (() => {
   // ---- リーチのカットイン：帯の中で、キャラだけが手前へ迫ってくる（色ごとの絵はそのまま。動きはどの色も同じ）
   function cut(im, ms) {
     const m = /(ci_(pete|rem)_\w+\.webp)/.exec(im.src); if (!can() || !m) return null; const I = pic(m[1]), D = dep('c_' + m[2]); if (!I || !D || !im.offsetWidth) return null;
-    const w = im.offsetWidth, h = im.offsetHeight, q = Math.min(dpr(), 800 / w), ch = h / w, s = Math.max(1, ch * 2), iw = s, ih = s / 2, box = document.createElement('div'); box.className = 'r3-ci'; im.after(box);      // 絵は横2:縦1。帯いっぱいに広げる
-    const pete = m[2] === 'pete', ox = pete ? -.28 : -.16, oy = pete ? .02 : .11;
-    return play(box, w * q, h * q, (t) => { bind(I, D); const e = out(t / 420), u = t / 1000, z = lerp(-.7, .02, e) + .10 * Math.min(1.4, u) + .7 * io((t - ms + 120) / 280);
-      view(1, ch, ox, oy); light(0, .0, 0); draw({ z: -.05 - .12 * u, yaw: -.05 * Math.sin(u * 2.4) }, [iw * 1.12, ih * 1.12, 0, 0], { flat: true });
-      light(Math.sin(u * 3 - 1) * 1.2, .5, .22); draw({ z, yaw: lerp(.5, 0, e) + .16 * Math.sin(u * 3.2), pit: .05 * Math.sin(u * 2.4), rol: lerp(.10, 0, e) }, [iw, ih, pete ? .62 : .72, 0], { cut: 1 });
+    const w = im.offsetWidth, h = im.offsetHeight, q = Math.min(dpr(), 1000 / w), ch = h / w, s = Math.max(1, ch * 2), iw = s, ih = s / 2, box = document.createElement('div'); box.className = 'r3-ci'; im.after(box);      // 絵は横2:縦1。帯いっぱいに広げる
+    const pete = m[2] === 'pete', ox = pete ? -.28 : -.16, oy = pete ? .02 : .14;
+    return play(box, w * q, h * q, (t) => { bind(I, D); const e = out(t / 420), u = t / 1000, z = lerp(-.5, .02, e) + .08 * Math.min(1.4, u) + .7 * io((t - ms + 120) / 280);
+      view(1, ch, ox, oy); light(0, .0, 0); draw({ z: -.05 - .12 * u, yaw: -.05 * Math.sin(u * 2.4) }, [iw * 1.12, ih * 1.12, 0, 0], { flat: true, plain: 1 });
+      draw({ z: z + .06, yaw: lerp(.5, 0, e) + .05 * Math.sin(u * 3.2), rol: lerp(.10, 0, e) }, [iw, ih, 0, 0], { flat: true, cut: 1, plain: 1 });     // 顔の形は元の絵のまま（起伏は付けない）
     }, () => box.remove());
   }
   const st = document.createElement('style'); st.textContent = '.r3-box{position:absolute;inset:0;z-index:58;pointer-events:none;overflow:hidden}.r3-box canvas,.r3-lg canvas,.r3-ci canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}.r3-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3}.r3-off{opacity:0 !important;animation:none !important;transition:none !important}.r3-ci{position:absolute;inset:-12% 0;transform:rotate(7deg) scale(1.14);pointer-events:none}.r3-box i{position:absolute;inset:0;background:#000;opacity:.5;-webkit-mask:linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-size:82.7% 77.8%,100% 100%;-webkit-mask-position:49.7% 63.2%,0 0;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:xor;mask-composite:exclude}'; document.head.appendChild(st);
