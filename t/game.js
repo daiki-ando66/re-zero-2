@@ -649,6 +649,11 @@ async function startNormalReach(res) {
       FxCanvas.burstFlames(36); await wait(440, tok);
     }
 
+    if (sc.isWhale && window.Fx2 && Fx2.on()) {     // ★v19 白鯨攻略戦：月の夜→白鯨→長押しで撃破まで、ひと続きで見せる
+      pmNote('whale'); setAmbientBg('rainbow'); triggerLamp('rainbow', '白鯨襲来!!');
+      try { await Fx2.whale(tok); } catch (e) { if (e === 'CANCELLED') throw e; console.error('whale failed', e); }
+      resolveNormalReach(); return;
+    }
     if (sc.isWhale) {
       pmNote('whale'); StudioAudio.playWhaleSiren(); setAmbientBg('rainbow'); setPremiaFrame(true);
       await dropSafe({ color: 'rainbow', holdMs: 680, withNiziiroBack: false, token: tok });
@@ -792,6 +797,7 @@ async function resolveNormalReach() {
       return;
     }
     if (sc.hesoType === '3000_RUSH') {
+      if (sc.isWhale && window.Fx2 && Fx2.on()) { await Fx2.whaleWin(tok); enterOnigakariRush(state.currentSpin, true); return; }
       fireRainbowBurst('大当り!!', { withBackNiziiro: true });
       await runWhale3000Direct(tok);
       enterOnigakariRush(state.currentSpin, true);

@@ -261,7 +261,7 @@ const Fx2 = (() => {
   .sp-full div:has(> img.sp-feather) { width:100%; height:100%; } .sp-full img.sp-feather { width:100%; height:100%; max-height:none !important; object-fit:cover; object-position:50% 100%; filter:none !important; -webkit-mask-image:none; mask-image:none; }
   .sp-full > :not(:has(img.sp-feather)) { display:none !important; }      /* 絵の中に光も虹もあるので、上に重ねていたキラキラと枠は出さない */
   html.fx2 #cabinetShell:has(.f2-seven) #premiaFrameOverlay, html.fx2 #cabinetShell:has(.sp-full, .f2-get) :is(#premiaFrameOverlay, #railHud, #rushHudPlate), .sp-full .sp-imgstars { display:none !important; }
-  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p, .f2-gen) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
+  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p, .f2-gen, .wh-bg) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
   html.fx2 #lcdFrame:has(#fullscreenOverlay:not(.hidden) .art-hero) .f2-cnt { display:none !important; }
   html.fx2 #lcdFrame:has(.sp-full) div:has(> .sp-btn-img) { bottom:1.5% !important; width:35% !important; }
   /* 鬼がかってますね：液晶いっぱい */
@@ -274,6 +274,13 @@ const Fx2 = (() => {
   html.fx2 .v-art > #bonusLogoWrap .bonus-v-big { max-height:57cqh; }
   html.fx2 #bonusMainTitle .f2-dg img { filter:brightness(1.15) drop-shadow(0 4px 5px rgba(0,0,0,.8)); }
   html.fx2-door #res6000Cell, html.fx2-door #res1500Cell { display:none; }
+  /* 白鯨攻略戦（3000）：盤面の上に液晶と同じ大きさの台紙（.wh-in＝3:4）を敷き、白鯨・砲・ボタンを別々に動かす */
+  .wh-bg { position:absolute; inset:0; z-index:44; overflow:hidden; background:#02060d; } .wh-fg { position:absolute; inset:0; z-index:58; pointer-events:none; }
+  .wh-in { position:absolute; left:50%; top:50%; translate:-50% -50%; } .wh-in > * { position:absolute; } .wh-in img { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; -webkit-user-drag:none; }
+  .wh-in .full { inset:-3%; } .wh-btn { pointer-events:auto; touch-action:none; cursor:pointer; } .wh-btn::after { content:''; position:absolute; inset:-60% -14% -14%; }
+  .wh-btn .gl { position:absolute; left:16%; top:2%; width:64%; height:56%; border-radius:50%; background:#fff; opacity:0; }
+  .wh-gg { height:3.2%; border-radius:9px; background:rgba(0,0,0,.72); box-shadow:0 0 0 2px #ffe08a, 0 0 0 4px rgba(0,0,0,.7); overflow:hidden; } .wh-gg i { position:absolute; inset:2px; border-radius:7px; background:linear-gradient(#fff6c8,#ffb01f 55%,#ff5a1f); transform-origin:0 50%; transform:scaleX(0); }
+  html.fx2 #cabinetShell:has(.wh-bg) #premiaFrameOverlay { display:none !important; }
   /* 終了画面：実機と同じ並び（TOTAL → RUSH TIME → RUSH × 回数 → 6000 × 回数） */
   html.fx2-res #resultModal > div { background:radial-gradient(ellipse at 50% 42%,rgba(4,2,10,.5),rgba(4,2,10,.12) 75%); border-color:transparent; box-shadow:none; padding:8px 4px; max-width:440px; }
   html.fx2-res #resultModal > div > :not(#f2Break):not(#resRank):not(#resSummaryText):not(#btnCloseResult) { display:none; }
@@ -831,8 +838,74 @@ const Fx2 = (() => {
   }
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
+
+  // ---------------- 白鯨攻略戦（初当たり3000だけ）：月の夜 → 白鯨が枠の外まで飛びかかる → 長押しで力をためて撃破 → 白鯨討伐3000
+  const WH = ['wh_moon.webp', 'wh_gekiha.webp', 'wh_3000.webp', 'wh_bg.webp', 'wh_kujira.webp', 'wh_hou.webp', 'wh_btn.webp', 'wh_naga.webp', 'niziiro.jpg'];
+  const WP = { gekiha: [9.84, 18.49, 79.86, 14.76], t3000: [8.22, 43.66, 83.91, 48], kujira: [15.62, 11.89, 84.38, 65.54], hou: [7.87, 65.97, 89.47, 25.26], btn: [9.72, 30.56, 32.64, 20.05], naga: [10.42, 21.27, 28.24, 9.29], gg: [11.5, 51.6, 29, 3.2] };     // 絵の中での場所（左・上・幅・高さ %）
+  const whSize = (e) => { const W = lcdFrame.clientWidth, H = lcdFrame.clientHeight, w = Math.max(W, H * .75); e.style.width = w + 'px'; e.style.height = w / .75 + 'px'; };
+  const whPart = (host, k, html, z) => { const e = document.createElement('div'); if (k) { const p = WP[k]; e.style.cssText = `left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%;will-change:transform`; } else e.className = 'full'; if (z) e.style.zIndex = z; e.innerHTML = html; host.appendChild(e); return e; };
+  const whAn = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
+  const whImg = (f) => `<img src="wh_${f}.webp" alt="" draggable="false">`;
+  const whWhite = (d, ms, c = '#fff') => { const w = document.createElement('div'); w.style.cssText = `position:absolute;inset:0;z-index:30;background:${c}`; d.appendChild(w); if (ms) whAn(w, [{ opacity: 1 }, { opacity: 0 }], ms).finished.then(() => w.remove(), () => {}); return w; };
+  async function whale(tok) {
+    await NewFx.ready(WH, 4000); lcdFrame.querySelectorAll('.wh-bg').forEach(e => e.remove());
+    const cab = $('cabinetShell'), d = mk('wh-bg', '<div class="wh-in"></div>'), a = d.firstChild; whSize(a); let fg = null, r3 = null, raf = 0, up = null;
+    try {
+      // 1 月の夜
+      const mo = whPart(a, '', whImg('moon')); whAn(mo, [{ opacity: 0, transform: 'scale(1.22)' }, { opacity: 1, offset: .2 }, { transform: 'scale(1)' }], 2100); snd('playWhaleSiren');
+      await wait(620, tok);
+      const g = whPart(a, 'gekiha', whImg('gekiha')); whAn(g, [{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .75 }, { transform: 'scale(1)' }], 260); snd('playDon');
+      await wait(480, tok);
+      const t3 = whPart(a, 't3000', whImg('3000')); whAn(t3, [{ transform: 'scale(2.8)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .75 }, { transform: 'scale(1)' }], 280); setTimeout(() => { if (t3.isConnected) { shake(7, 380); snd('playFile', 'slam'); } }, 200);
+      await wait(1150, tok);
+      // 2 白鯨が飛びかかる
+      mo.remove(); g.remove(); t3.remove(); whWhite(d, 320); const bg = whPart(a, '', whImg('bg')); whAn(bg, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 900);
+      const br = cab.getBoundingClientRect(), k = cab.offsetWidth / br.width, ar = a.getBoundingClientRect(), R = { left: (ar.left - br.left) * k, top: (ar.top - br.top) * k, width: ar.width * k, height: ar.height * k };
+      fg = document.createElement('div'); fg.className = 'wh-fg'; cab.appendChild(fg); const inn = document.createElement('div'); inn.className = 'wh-in'; inn.style.cssText = `left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px;translate:none;z-index:2`;
+      const c = { p: 0, hit: 0 }, p = WP.kujira, KR = { left: R.left + R.width * p[0] / 100, top: R.top + R.height * p[1] / 100, width: R.width * p[2] / 100, height: R.height * p[3] / 100 };
+      r3 = window.Rem3D && Rem3D.whale(fg, KR, c); let fl = null; fg.appendChild(inn);
+      if (!r3) { fl = whPart(inn, 'kujira', whImg('kujira')); whAn(fl, [{ transform: 'scale(.1) rotate(20deg)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: .5 }, { transform: 'scale(1)' }], 700); }
+      snd('playWhaleSiren'); setTimeout(() => { if (d.isConnected) { shake(9, 460); snd('playFile', 'ban'); try { vibe([160]); } catch (e) {} } }, 270);
+      await wait(720, tok);
+      // 3 砲とボタン
+      const ho = whPart(inn, 'hou', whImg('hou')); whAn(ho, [{ transform: 'translateX(-120%) rotate(-8deg)' }, { transform: 'translateX(4%)', offset: .75 }, { transform: 'none' }], 420); snd('playGashan');
+      await wait(380, tok);
+      const na = whPart(inn, 'naga', whImg('naga')), bt = whPart(inn, 'btn', whImg('btn') + '<div class="gl"></div>'), gg = whPart(inn, 'gg', '<i></i>'); bt.classList.add('wh-btn'); gg.className = 'wh-gg'; const gl = bt.lastChild, gi = gg.firstChild;
+      [na, bt].forEach(e => whAn(e, [{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: .7 }, { transform: 'scale(1)' }], 300)); whAn(gg, [{ opacity: 0 }, { opacity: 1 }], 300);
+      const beat = na.animate([{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], { duration: 700, iterations: Infinity, easing: 'ease-in-out' });
+      try { triggerLamp('rainbow', '長押し!!'); } catch (e) {}
+      // 4 長押し：押している間だけたまる。離すと、ゆっくり戻る
+      await new Promise((res, rej) => {
+        let on2 = false, last = performance.now(), vb = 0; const down = (e) => { e.preventDefault(); if (!on2) { on2 = true; snd('playWhoosh', .5); } };
+        up = () => { on2 = false; }; bt.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'blur'].forEach(x => window.addEventListener(x, up)); setSpaceTarget(bt, { hold: true });
+        const f = (now) => {
+          if (tok !== seqToken) return rej('CANCELLED'); const dt = Math.min(60, now - last); last = now; c.p = Math.max(0, Math.min(1, c.p + (on2 ? dt / 1500 : -dt / 900))); const P = c.p, j = P * 5;
+          gi.style.transform = `scaleX(${P})`; gl.style.opacity = P * .8; bt.style.translate = on2 ? `0 ${2 + Math.sin(now / 17) * j * .4}px` : '0 0'; ho.style.translate = `${-P * 26 + Math.sin(now / 13) * j * .6}px ${Math.cos(now / 11) * j * .6}px`; bg.style.scale = 1 + P * .22; if (fl) fl.style.scale = 1 + P * .3;
+          if (on2 && now - vb > 180) { vb = now; try { vibe([20 + P * 70 | 0]); } catch (e) {} }
+          if (P >= 1) return res(); raf = requestAnimationFrame(f);
+        }; raf = requestAnimationFrame(f);
+      });
+      // 5 撃破
+      setSpaceTarget(null); beat.cancel(); [na, bt, gg].forEach(e => whAn(e, [{ opacity: 1 }, { opacity: 0 }], 120)); snd('playFile', 'ban'); snd('playSlash'); try { vibe([260, 50, 200]); } catch (e) {}
+      whAn(ho, [{ transform: 'none' }, { transform: 'translate(26%,-62%) rotate(-32deg) scale(1.15)' }], 130, { easing: 'ease-in' }); await wait(130, tok);
+      c.hit = performance.now(); whWhite(fg, 360); shake(11, 620); snd('playFile', 'slam'); if (fl) whAn(fl, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.15) rotate(40deg)', opacity: 0 }], 600, { easing: 'ease-in' });
+      whAn(ho, [{ transform: 'translate(26%,-62%) rotate(-32deg) scale(1.15)' }, { transform: 'translate(60%,-190%) rotate(-32deg) scale(.5)', opacity: 0 }], 520, { easing: 'ease-in' });
+      await wait(560, tok);
+    } finally { cancelAnimationFrame(raf); setSpaceTarget(null); if (up) ['pointerup', 'pointercancel', 'blur'].forEach(x => window.removeEventListener(x, up)); if (r3) r3.hide(); if (fg) fg.remove(); if (tok !== seqToken) d.remove(); }
+  }
+  // 虹の中に「白鯨討伐 3000 BONUS」
+  async function whaleWin(tok) {
+    lcdFrame.querySelectorAll('.wh-bg').forEach(e => e.remove()); const d = mk('wh-bg', '<div class="wh-in"></div>'), a = d.firstChild; whSize(a); let r3 = null;
+    try {
+      const bg = whPart(a, '', '<img src="niziiro.jpg" alt="" style="object-fit:cover">'); whAn(bg, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 1600); whWhite(d, 520); setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true); triggerLamp('rainbow', '3,000!!');
+      const im = document.createElement('img'); im.src = 'wh_3000.webp'; im.alt = '白鯨討伐 3000 BONUS'; im.style.cssText = 'inset:auto;left:5%;top:24%;width:90%;height:auto'; a.appendChild(im);
+      r3 = window.Rem3D && Rem3D.slam(im, 'wh_3000.webp', 'wh3000', [.42, .20, .02]); if (!r3) whAn(im, [{ transform: 'scale(2.8)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .75 }, { transform: 'scale(1)' }], 320);
+      setTimeout(() => { if (d.isConnected) { shake(9, 520); snd('playFile', 'slam'); snd('play3000Jackpot'); try { vibe([200, 60, 300]); FxCanvas.burstRainbow(56); } catch (e) {} } }, 250);
+      await wait(2700, tok);
+    } finally { if (r3) r3.hide(); d.remove(); clearGlobalChaosEffects(); }
+  }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, ...WH.slice(0, 8), 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
@@ -875,7 +948,7 @@ const Fx2 = (() => {
   }
   function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
 
-  return { nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); }; put(); }

@@ -1,9 +1,9 @@
 // 1枚絵を立体に見せる表示：絵に「奥行きの絵」（R=手前/奥、GB=面の向き、A=切り抜き）を当て、WebGL で動かす。
-//   show() 金レム（枠より手前）／six() 6000のロゴ／cut() リーチのカットイン
+//   show() 金レム（枠より手前）／six() 6000のロゴ／cut() リーチのカットイン／whale() 白鯨／slam() 3000のロゴ
 // 使えない端末では何もせず、今までの絵のまま。画面を描くキャンバスは1枚だけで、あとから始めた物が優先。
 window.Rem3D = (() => {
   const GX = 36, GY = 48, CAM = 2.6;
-  const DEP = { rem: 'nf_goldrem_d.webp', oni6000: 'd_oni6000.webp', brain6000: 'd_brain6000.webp', c_pete: 'd_pete.webp', c_rem: 'd_rem.webp' };
+  const DEP = { rem: 'nf_goldrem_d.webp', oni6000: 'd_oni6000.webp', brain6000: 'd_brain6000.webp', c_pete: 'd_pete.webp', c_rem: 'd_rem.webp', kujira: 'd_kujira.webp', wh3000: 'd_wh3000.webp' };
   let cv = null, gl = null, U = null, n = 0, ok = false, boot = null, cur = null; const tex = {};
   // S=絵の半分の幅・高さ・起伏・板の奥行き  C=画面の半分の幅・高さ・中心のずれ  F=切り抜き・厚みの色の濃さ・透けた所を捨てる・ふちのぼかし
   const VS = `attribute vec2 a;uniform sampler2D D;uniform vec4 R,S,C;varying vec2 v;
@@ -42,7 +42,7 @@ window.Rem3D = (() => {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); ok = true; cv.addEventListener('webglcontextlost', () => { ok = false; hide(); });
       await Promise.all([need('nf_goldrem.webp', 'nf_goldrem.webp', true), need('d:rem', DEP.rem, false)]);
-      setTimeout(async () => { for (const f of ['cut_oni6000.webp', 'cut_brain6000.webp', 'ci_rem_red.webp', 'ci_rem_gold.webp', 'ci_pete_red.webp', 'ci_pete_gold.webp']) { pic(f); await want[f]; } ['oni6000', 'brain6000', 'c_pete', 'c_rem'].forEach(dep); }, 1500);
+      setTimeout(async () => { for (const f of ['cut_oni6000.webp', 'cut_brain6000.webp', 'ci_rem_red.webp', 'ci_rem_gold.webp', 'ci_pete_red.webp', 'ci_pete_gold.webp', 'wh_kujira.webp', 'wh_3000.webp']) { pic(f); await want[f]; } ['oni6000', 'brain6000', 'c_pete', 'c_rem', 'kujira', 'wh3000'].forEach(dep); }, 1500);
     })().catch((e) => { ok = false; console.warn('Rem3D', e && e.message); });
   }
   const lerp = (a, b, k) => a + (b - a) * k, c01 = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - c01(x), 3), io = (x) => { x = c01(x); return x * x * (3 - 2 * x); };
@@ -108,6 +108,27 @@ window.Rem3D = (() => {
       draw({ z: z + .06, yaw: lerp(.5, 0, e) + .05 * Math.sin(u * 3.2), rol: lerp(.10, 0, e) }, [iw, ih, 0, 0], { flat: true, cut: 1, plain: 1 });     // 顔の形は元の絵のまま（起伏は付けない）
     }, () => box.remove());
   }
-  const st = document.createElement('style'); st.textContent = '.r3-box{position:absolute;inset:0;z-index:58;pointer-events:none;overflow:hidden}.r3-box canvas,.r3-lg canvas,.r3-ci canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}.r3-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3}.r3-off{opacity:0 !important;animation:none !important;transition:none !important}.r3-ci{position:absolute;inset:-12% 0;transform:rotate(7deg) scale(1.14);pointer-events:none}.r3-box i{position:absolute;inset:0;background:#000;opacity:.5;-webkit-mask:linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-size:82.7% 77.8%,100% 100%;-webkit-mask-position:49.7% 63.2%,0 0;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:xor;mask-composite:exclude}'; document.head.appendChild(st);
-  return { init, show, hide, pose, six, cut, pic, dep, get ok() { return ok; } };
+  // ---- 白鯨：奥から枠の外まで飛びかかる → 引いて口を開けたまま待つ → 長押しの間（c.p 0→1）迫る → 撃たれると c.hit からのけぞって奥へ
+  //   r＝盤面の中での絵の置き場所（px。left/top/width/height）、c＝{ p, hit }
+  function whale(host, r, c) {
+    if (!can()) return null; const I = pic('wh_kujira.webp'), D = dep('kujira'); if (!I || !D) return null;
+    const w = host.clientWidth, h = host.clientHeight, q = dpr(), sx = r.width / w, sy = r.height / w, ox = (r.left + r.width / 2) / w * 2 - 1, oy = 1 - (r.top + r.height / 2) / h * 2;
+    const box = document.createElement('div'); box.className = 'r3-wh'; host.appendChild(box); let sp = 0;
+    return play(box, w * q, h * q, (t) => {
+      bind(I, D); view(1, h / w, ox, oy); const u = t / 1000, IN = 300, BK = 760; let o = {}, a = 1; sp += (c.p - sp) * .18;
+      if (t < IN) { const k = c01(t / IN); o = { z: lerp(-7, .95, k * k), yaw: lerp(.9, -.18, k), pit: lerp(-.5, .16, k), rol: lerp(.4, -.06, k) }; }
+      else { const k = out((t - IN) / (BK - IN)), j = sp * .03; o = { z: lerp(.95, .1, k) + .07 * Math.sin(u * 2.2) * k + sp * .62, yaw: lerp(-.18, .20 * Math.sin(u * 1.7), k) + j * Math.sin(u * 61), pit: lerp(.16, .09 * Math.sin(u * 2.3), k) + j * Math.sin(u * 53), rol: lerp(-.06, .03 * Math.sin(u * 1.3), k) }; }
+      if (c.hit) { const k = c01((performance.now() - c.hit) / 620); o.z += .25 * (1 - k) - 5.5 * k * k; o.pit -= .3 * out(k); o.yaw += .5 * k; o.rol += 1.5 * k * k; a = 1 - io((k - .55) / .45); if (k >= 1) return; }
+      light(Math.sin(u * 2.4) * 1.1, .8, .12); draw(o, [sx, sy, .62, 0], { a });
+    }, () => box.remove());
+  }
+  // ---- 3000のロゴ：6000と同じ、厚みのある板が叩きつけられる（画面に合わせて img を置いておく）
+  function slam(im, src, key, col) {
+    if (!can() || !im) return null; const I = pic(src), D = dep(key); if (!I || !D || !im.offsetWidth) return null; const w = im.offsetWidth, h = im.offsetHeight, q = Math.min(dpr(3), 1500 / (w * 1.7)), hh = h / w, box = document.createElement('div');
+    box.className = 'r3-lg'; box.style.cssText = `left:${im.offsetLeft + w / 2}px;top:${im.offsetTop + h / 2}px;width:${w * 1.7}px;height:${h * 2.3}px`; im.after(box); im.classList.add('r3-off');
+    return play(box, w * 1.7 * q, h * 2.3 * q, (t) => { bind(I, D); view(1.7, hh * 2.3); const u = (t - 260) / 1000; let o; if (u < 0) { const e = c01(t / 260), f = 1 - e * e; o = { yaw: .9 * f, pit: -.8 * f, rol: -.35 * f, z: 1.5 * f }; } else o = wob(u, .8);
+      light(Math.sin(u * 2.8 - 1.4) * 1.4, 1, .26); solid(o, 1, hh, .18, col, 12); }, () => { box.remove(); im.classList.remove('r3-off'); });
+  }
+  const st = document.createElement('style'); st.textContent = '.r3-box{position:absolute;inset:0;z-index:58;pointer-events:none;overflow:hidden}.r3-wh{position:absolute;inset:0;pointer-events:none}.r3-box canvas,.r3-wh canvas,.r3-lg canvas,.r3-ci canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}.r3-lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3}.r3-off{opacity:0 !important;animation:none !important;transition:none !important}.r3-ci{position:absolute;inset:-12% 0;transform:rotate(7deg) scale(1.14);pointer-events:none}.r3-box i{position:absolute;inset:0;background:#000;opacity:.5;-webkit-mask:linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-size:82.7% 77.8%,100% 100%;-webkit-mask-position:49.7% 63.2%,0 0;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:xor;mask-composite:exclude}'; document.head.appendChild(st);
+  return { init, show, hide, pose, six, cut, whale, slam, pic, dep, get ok() { return ok; } };
 })();
