@@ -839,21 +839,21 @@ async function resolveNormalReach() {
     hideUniversalBotan();
 
     if (isRush) {
-      // ★v19 復活の割合：鬼がかってますね＝RUSHの1/50、死に戻り＝RUSHの約1/10（赤ボタンを除いた62%の中で引く）
-      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .02 / .62, SNM = .106 / .62;
-      const isRevival = f2c ? /^rev/.test(f2c) : !isRedButton && ru < (F2 ? OKA + SNM : 0.45);
+      // ★v19 復活は「レース → 鬼がかってますね」だけ。RUSHの1/50（赤ボタンを除いた62%の中で引く）
+      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .02 / .62;
+      const isRevival = f2c ? /^rev/.test(f2c) : !isRedButton && ru < (F2 ? OKA : 0.45);
       if (isRevival) {
         if (window.Fx2) Fx2.challengeLose();
         await playGlassShatterFail(tok); if (window.Fx2) Fx2.endChallenge();
         setLcdNiziiroBack(false);      // 本当の失敗ルートと同じく虹背景を消す（背景が残るかどうかでRUSHと分かってしまうのを防ぐ）
-        const useOnigakariRevive = F2 ? (f2c ? f2c === 'rev' : ru < OKA) : Math.random() < 0.62;
+        const useOnigakariRevive = F2 || Math.random() < 0.62;
         const f2r = F2 ? await Fx2.failTotal(tok, useOnigakariRevive) : null;     // ★v19 ここまでは、本当の失敗と全く同じ
         // 鬼がかってますね復活の約10%：いったん「通常1,500 終了」画面まで進み、少しフリーズ→暗転→鬼がかってますね
         const viaNormalEnd = useOnigakariRevive && !f2c && Math.random() < 0.10;
         if (f2r) {
           try {
             if (viaNormalEnd) { f2r.close(); setActiveScene('normal'); setReels(7, 3, 7, { init: true }); await waitFreeze(1500, tok); }
-            if (useOnigakariRevive) await f2r.lace(tok); else await f2r.crash(tok);
+            await f2r.lace(tok);
             await Fx2.rushGet(tok, { short: true, onOpen: f2r.close });
           } finally { f2r.close(); }
           enterOnigakariRush(state.currentSpin, false); return;
