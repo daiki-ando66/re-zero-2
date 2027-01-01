@@ -398,7 +398,7 @@ const Fx2 = (() => {
       triggerYakumonoDrop({ color: 'gold', holdMs: 840, withNiziiroBack: false, skipBurst: true, landOffset: lcdFrame.clientHeight * .19, scaleMul: .86, token: tok }).catch(() => {});
       await wait(1000, tok); ku.remove();
       // 3 金レム
-      white(380); snd('playPokyun', false); shake(12, 380);
+      white(380); snd('playFile', 'ban'); shake(12, 380);
       const rm = el('position:absolute;inset:0;z-index:4;overflow:hidden;will-change:transform', img('nf_goldrem.webp', 'rm'));
       an(rm, [{ transform: 'scale(1.5)' }, { transform: 'scale(1.06)', offset: .28 }, { transform: 'scale(1)' }], 1050);
       await wait(950, tok);
@@ -412,7 +412,7 @@ const Fx2 = (() => {
         await wait(190, tok);
       }
       // 5 RUSH GET
-      bk.remove(); ch.remove(); white(560); snd('playGashan'); snd('playPokyun', true); shake(20, 560);
+      bk.remove(); ch.remove(); white(560); snd('playGashan'); snd('playFile', 'vcon'); shake(20, 560);
       try { vibe([200, 60, 260]); triggerLamp('rainbow', 'RUSH GET!!'); setCabinetGlow('rainbow'); } catch (e) {}
       an(bg, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 3000);
       const a = el('position:absolute;left:0;right:0;top:21%;z-index:7;text-align:center;will-change:transform', img('get_all.webp', 'g1'));

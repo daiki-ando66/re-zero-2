@@ -825,7 +825,7 @@ async function resolveNormalReach() {
     const f2c = TestMode.active ? DevForce.f2chal : null; DevForce.f2chal = null;     // テスト専用：チャレンジの見せ方を指定
     const isRedButton = f2c ? f2c === 'red' : isRush && Math.random() < 0.38;
     if (isRedButton) {
-      StudioAudio.playPokyun(false); setAmbientBg('redbare'); triggerLamp('red', '赤ボタン!!'); 
+      StudioAudio.playFile('slam'); setAmbientBg('redbare'); triggerLamp('red', '赤ボタン!!'); 
       lcdFrame.classList.add('fx-redbare', 'shake-burst'); FxCanvas.spawnRing('#ef4444', 320, 10); FxCanvas.burstFlames(48);
       vibe([70, 35, 110]);
       setTimeout(() => lcdFrame.classList.remove('shake-burst'), 520);
@@ -1343,7 +1343,7 @@ async function afterBonusReserveCheck(prevType) {
           await wait(520, tok);
           const isB6 = hitSlot.bonusType === 'BONUS_6000', isB300 = hitSlot.bonusType === 'BONUS_300';
 
-          StudioAudio.playPokyun(isB6); setAmbientBg('rainbow'); setSunburst(true);
+          StudioAudio.playFile('niji'); setAmbientBg('rainbow'); setSunburst(true);
           triggerLamp('rainbow', `残保${hitSlot.hitIndex}連!!`); FxCanvas.burstRainbow(68);
           const label = isB6 ? '超・鬼がかり 6,000 BONUS!!' : isB300 ? '鬼がかり 300 BONUS!!' : '鬼がかり 1,500 BONUS!!';
           if (isB6) StudioAudio.play6000Fanfare(false);
@@ -1591,7 +1591,7 @@ async function showTrustBadge(txt, { prem = false, cls = '', tok } = {}) {
     : `pointer-events-none absolute top-[44px] left-1/2 -translate-x-1/2 z-[28] px-3 py-0.5 rounded-full text-xs font-black bg-black/95 border shadow-lg pop-in whitespace-nowrap ${cls}`;
   await wait(prem ? 900 : TRUST_PAUSE, tok);                       // 一拍の間
   if (prem) {
-    try { StudioAudio.playPokyun(true); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
+    try { StudioAudio.playFile('ban'); FxCanvas.burstGold(70); FxCanvas.burstRainbow(30); FxCanvas.spawnRing('#fde68a', 320, 9); } catch (e) {}
     if (window.NewFx && NewFx.img('ci77')) { rushTopBadge.classList.add('hidden'); await NewFx.cutin(/^6000/.test(txt) ? 'ci6000' : 'ci77', 1400, tok, txt); }     // ★v16.02 プレビュー：カットイン
     await wait(700, tok);
   }
@@ -2127,7 +2127,7 @@ function finishRush(revivalType = null, kaworu = false) {
           const c = document.createElement('div'); c.className = 'gold-grad-text text-base font-black mt-1';
           c.textContent = on.all === 1 ? '🎊 歴代1位!! おめでとうございます!! 🎊' : `🎉 歴代TOP10入り!! おめでとう!! 🎉`;
           rkEl.appendChild(c);
-          try { FxCanvas.burstRainbow(60); StudioAudio.playPokyun(true); } catch (e) {}
+          try { FxCanvas.burstRainbow(60); StudioAudio.playFile('charin'); } catch (e) {}
         }
         rkEl.classList.remove('hidden');
       };
@@ -3106,7 +3106,7 @@ document.getElementById('btnResetTuner').addEventListener('click', () => {
   document.getElementById('sliderGrit').value = 115; document.getElementById('valGrit').textContent = '115%'; StudioAudio.setGrit(AUDIO_DEFAULTS.grit);
   document.getElementById('sliderVolume').value = 80; document.getElementById('valVolume').textContent = '80%'; StudioAudio.setVolume(AUDIO_DEFAULTS.volume);
   document.getElementById('sliderBgmVolume').value = 65; document.getElementById('valBgmVolume').textContent = '65%'; BgmEngine.setVolume(0.65);
-  StudioAudio.playPokyun(false);
+  StudioAudio.playFile('cutin');
 });
 (() => {     // ★v17.07 自動ボタン ON/OFF（リコリコと共通の設定）
   const b = document.getElementById('btnAutoBtn'); if (!b) return;
@@ -3861,7 +3861,7 @@ window.addEventListener('resize', () => {
 
       await waitWedPress(PRESS, token);
 
-      StudioAudio.playOchiburu(true); StudioAudio.playPokyun(true); WeddingAudio.playBell(1.5);
+      StudioAudio.playOchiburu(true); StudioAudio.playFile('niji'); WeddingAudio.playBell(1.5);
       // ★v12 軽量化：ウェディングの画面は全画面を覆っているので、うしろの虹背景・サンバーストは描かない（見えないのに重い）
       triggerLamp('rainbow', '12,000!!');
       featherHost.innerHTML = buildFeathersHtml(10); featherHost.style.opacity = '1';

@@ -677,13 +677,13 @@ const NewFx = (() => {
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
         im.animate([{ opacity: 0, transform: 'scale(1.18)', ...(light() ? {} : { filter: 'brightness(.2)' }) }, { opacity: 1, transform: 'scale(1.05)', ...(light() ? {} : { filter: 'brightness(.95)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
         await wt(2700, tok);
-        try { StudioAudio.playPokyun(false); StudioAudio.play300Sound(); } catch (e) {}
+        try { StudioAudio.playFile('slam'); StudioAudio.play300Sound(); } catch (e) {}
         fx.set({ sparks: 'rainbow', rate: 1.2 }); setTimeout(() => { try { fx.set({ sparks: 'sakura', rate: .8 }); } catch (e) {} }, 1500);
         im.animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 3000, fill: 'forwards' });
         veil.style.background = 'linear-gradient(180deg, transparent 35%, rgba(0,0,0,.85) 100%)';
         veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
       } else {         // 金：光が弾けてエミリアが全面に
-        try { StudioAudio.playPokyun(false); StudioAudio.playSlash(); } catch (e) {}
+        try { StudioAudio.playFile('slam'); StudioAudio.playSlash(); } catch (e) {}
         const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle,#fff,#fde68a 40%,#b45309);z-index:3'; d.appendChild(fl);
         fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished.then(() => fl.remove());
         im.animate([{ transform: 'scale(1.2)', ...(light() ? {} : { filter: 'brightness(1.5)' }) }, { transform: 'scale(1.04)', ...(light() ? {} : { filter: 'brightness(1)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
