@@ -844,8 +844,17 @@ async function resolveNormalReach() {
         await playGlassShatterFail(tok); if (window.Fx2) Fx2.endChallenge();
         setLcdNiziiroBack(false);      // 本当の失敗ルートと同じく虹背景を消す（背景が残るかどうかでRUSHと分かってしまうのを防ぐ）
         const useOnigakariRevive = Math.random() < 0.62;
+        const f2r = window.Fx2 && Fx2.on() ? await Fx2.failTotal(tok) : null;     // ★v19 ここまでは、本当の失敗と全く同じ
         // 鬼がかってますね復活の約10%：いったん「通常1,500 終了」画面まで進み、少しフリーズ→暗転→鬼がかってますね
         const viaNormalEnd = useOnigakariRevive && Math.random() < 0.10;
+        if (f2r) {
+          try {
+            if (viaNormalEnd) { f2r.close(); setActiveScene('normal'); setReels(7, 3, 7, { init: true }); await waitFreeze(1500, tok); }
+            if (useOnigakariRevive) await f2r.lace(tok); else await f2r.crash(tok);
+            await Fx2.rushGet(tok, { short: true, onOpen: f2r.close });
+          } finally { f2r.close(); }
+          enterOnigakariRush(state.currentSpin, false); return;
+        }
         await runGoldenPromotionSequence({
           normalEndHook: viaNormalEnd ? async () => {
             clearVisualEffects(); setActiveScene('normal'); setReels(...(window.Fx2 && Fx2.on() ? [7, 3, 7, { init: true }] : [sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum]));
@@ -880,7 +889,7 @@ async function resolveNormalReach() {
       bonusMainTitle.textContent = '通常 1,500 BONUS'; bonusMainTitle.className = 'text-lg sm:text-2xl font-black text-slate-200';
       bonusDesc.className = 'text-[10px] sm:text-xs font-bold text-slate-300';
       bonusDesc.textContent = 'RUSH非突入（実質純増 +1,400発獲得）';
-      await wait(1280, tok);
+      if (window.Fx2 && Fx2.on()) { const r = await Fx2.failTotal(tok); setTimeout(r.close, 60); } else await wait(1280, tok);
 
       state.balls += SPEC.NET_1500; LiveSlump.record(true);
       try { Records.noteBonus(SPEC.DISP_1500); } catch (e) {}   // 総獲得出玉・最高出玉に反映（RUSH回数には入れない）
@@ -2052,7 +2061,7 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '', lastRe = fals
       afterBonusReserveCheck('BONUS_300');
     } else {
       if (lastRe && window.Fx2 && Fx2.on()) setActiveScene('bonus');      // 最終回転は、全画面の巻き戻しをもう見せている
-      else { showRushFace('RESTART', rm); await wait(1260, tok); if (window.Fx2 && Fx2.on()) await Fx2.restartGo(tok); }
+      else { showRushFace('RESTART', rm); await wait(window.Fx2 && Fx2.on() ? 900 : 1260, tok); if (window.Fx2 && Fx2.on()) await Fx2.restartGo(tok); }
       setBonusSceneBackdrop(null); lcdFrame.classList.remove('fx-restart');
       state.rushRestartCount++; updateStatsUI();
       afterBonusReserveCheck('RESTART');
