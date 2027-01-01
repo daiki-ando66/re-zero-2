@@ -1,0 +1,266 @@
+// =========================================================================
+// ★v19 大幅アップデート（お試し）：見せ方だけを変える部品。確率・出玉・記録には関与しない
+//   PUBLIC = false の間は、テストモードの中だけで動く（一般の画面は今までどおり）
+//   テストツールの「大幅アップデート」ボタンで、新旧を見比べられる
+// =========================================================================
+const Fx2 = (() => {
+  const PUBLIC = false;
+  let want = true;
+  const $ = (id) => document.getElementById(id);
+  const isTest = () => typeof TestMode !== 'undefined' && TestMode.active;
+  const on = () => want && (PUBLIC || isTest());
+  // 描画の軽い版を使うか。カヲル・綾波（と、ほかのウェディング）の間は今までの描き方のまま
+  let keep = 0;
+  const lite = () => on() && !keep && document.body.dataset.wed !== '1' && !(typeof state !== 'undefined' && state.rushAya);
+  const snd = (k, ...a) => { try { StudioAudio[k](...a); } catch (e) {} };
+  const mk = (cls, html = '', host = lcdFrame) => { const d = document.createElement('div'); d.className = 'f2-layer ' + cls; d.innerHTML = html; host.appendChild(d); return d; };
+  const shake = (px, ms) => { try { NewFx.shake(lcdFrame, px, ms); } catch (e) {} };
+
+  // 鎖：銀の輪を並べた絵（横に繰り返す）
+  const chainSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='76' height='30' viewBox='0 0 76 30'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fff'/><stop offset='.35' stop-color='#a9a4bd'/><stop offset='.6' stop-color='#4b4560'/><stop offset='1' stop-color='#cfc9e2'/></linearGradient></defs><g fill='none'><rect x='5' y='6' width='42' height='18' rx='9' stroke='#08040e' stroke-width='9'/><rect x='5' y='6' width='42' height='18' rx='9' stroke='url(#g)' stroke-width='5'/></g><rect x='38' y='10' width='45' height='10' rx='5' fill='#08040e'/><rect x='40' y='12' width='41' height='6' rx='3' fill='url(#g)'/><rect x='-38' y='10' width='45' height='10' rx='5' fill='#08040e'/><rect x='-36' y='12' width='41' height='6' rx='3' fill='url(#g)'/></svg>`;
+  const chainUrl = `url("data:image/svg+xml,${encodeURIComponent(chainSvg).replace(/'/g, '%27')}")`;
+
+  const css = document.createElement('style');
+  css.textContent = `
+  .f2-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .f2-pz { font-family:'Noto Sans JP',sans-serif; font-weight:900; white-space:nowrap; }
+  /* 鬼がかりチャレンジ */
+  .f2-chal { z-index:44; background:#07030d; }
+  .f2-chal .bg { position:absolute; inset:-6%; background:url(nf_rem.webp) center/cover; filter:brightness(.42) saturate(.9); }
+  .f2-chal .vg { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 52%, rgba(88,28,135,.18) 10%, rgba(6,2,12,.9) 92%); }
+  .f2-chal.red .vg { background:radial-gradient(ellipse at 50% 52%, rgba(190,18,40,.34) 10%, rgba(14,0,4,.92) 92%); }
+  .f2-chal .ch { position:absolute; left:-35%; width:170%; top:50%; height:30px; margin-top:-15px; background:${chainUrl} 0 0/76px 30px repeat-x; will-change:transform; }
+  .f2-chal-ui { background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  .f2-chal-ui #uniBotanLabel { position:relative; top:-16px; font-family:'Noto Sans JP',sans-serif; font-size:clamp(22px,6.9vw,40px); line-height:1.15; letter-spacing:.02em; background:none; -webkit-text-fill-color:#fff; color:#fff; white-space:pre-line; animation:none; filter:none;
+    text-shadow:0 0 3px #12021f,0 0 3px #12021f,2px 2px 0 #12021f,-2px 2px 0 #12021f,2px -2px 0 #12021f,-2px -2px 0 #12021f,0 0 18px #a855f7,0 4px 12px #000; }
+  .f2-chal-ui.red #uniBotanLabel { text-shadow:0 0 3px #2a0006,0 0 3px #2a0006,2px 2px 0 #2a0006,-2px 2px 0 #2a0006,2px -2px 0 #2a0006,-2px -2px 0 #2a0006,0 0 20px #ff2038,0 4px 12px #000; }
+  .f2-chal-ui #uniBotanHint { color:#fff; font-size:13px; text-shadow:0 0 4px #000,0 0 4px #000; }
+  .f2-chal-ui #uniBotanLabel .sm { display:block; font-size:.5em; margin-top:4px; }
+  .f2-swarm { z-index:46; background:#000; }
+  .f2-swarm img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 22%; }
+  /* 初当たりのロゴ */
+  html.fx2 .f2-first #bonusLogoWrap { position:relative; }
+  html.fx2 .f2-first #bonusLogoWrap::before { content:''; position:absolute; left:50%; top:50%; width:125%; height:165%; transform:translate(-50%,-50%); background:radial-gradient(closest-side, rgba(0,0,0,.72), rgba(0,0,0,.4) 55%, transparent); z-index:0; }
+  html.fx2 .f2-first #bonusLogoImg { max-height:min(26dvh,230px); max-width:min(86vw,440px); filter:drop-shadow(0 0 2px #000) drop-shadow(0 7px 9px rgba(0,0,0,.9)); animation:f2Slam .42s cubic-bezier(.2,.9,.25,1) both; }
+  html.fx2 .f2-first .logo-alive-halo { display:none; }
+  @keyframes f2Slam { 0% { transform:scale(3.1); opacity:0; } 42% { transform:scale(.9); opacity:1; } 64% { transform:scale(1.06); } 100% { transform:scale(1); opacity:1; } }
+  html.fx2 #fullscreenOverlay.fs-art .fs-logo-img { animation:f2Slam .46s cubic-bezier(.2,.9,.25,1) .1s both, logoAlivePulse 1.6s ease-in-out .6s infinite; }
+  html.fx2 .bonus-v-big { animation:f2Slam .42s cubic-bezier(.2,.9,.25,1) both, vBigPulse 1.8s ease-in-out .5s infinite; }
+  /* リーチを暗く締める */
+  html.fx2 #lcdFrame.scn-reach #nfNorm img { filter:brightness(.5) saturate(.9); }
+  html.fx2 #lcdFrame.scn-reach #nfNorm::after { background:radial-gradient(ellipse at 50% 52%, var(--f2a,rgba(126,34,206,.3)) 0%, rgba(6,2,12,.42) 52%, rgba(4,1,8,.9) 100%); }
+  .f2-kline { z-index:3; display:flex; align-items:center; justify-content:center; }
+  .f2-kline img { width:92%; opacity:.3; animation:f2K 1.6s ease-in-out infinite alternate; }
+  @keyframes f2K { to { opacity:.5; } }
+  /* Re:ady → GO! */
+  .f2-rg { z-index:47; }
+  .f2-rg .dk { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%, rgba(20,6,34,.84), rgba(4,1,8,.6)); }
+  .f2-rg .t { position:absolute; left:0; right:0; top:50%; text-align:center; font-family:'Noto Sans JP',sans-serif; font-weight:900; font-style:italic; line-height:1; will-change:transform,opacity; white-space:nowrap; }
+  .f2-rg .t span { display:inline-block; padding:.12em .2em; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
+  .f2-rg .rd { font-size:min(21vw,112px); margin-top:-.6em; letter-spacing:-.02em; filter:drop-shadow(0 0 2px #1b0630) drop-shadow(0 0 2px #1b0630) drop-shadow(0 5px 6px #000); }
+  .f2-rg .rd span { background-image:linear-gradient(180deg,#fff 8%,#d7cdf0 34%,#6d4fa3 52%,#efe6ff 60%,#9b7fd0 92%); }
+  .f2-rg.gold .rd span { background-image:linear-gradient(180deg,#fff 8%,#ffe98a 34%,#b36a00 52%,#fff6c4 60%,#f0a91b 92%); }
+  .f2-rg .go { font-size:min(42vw,230px); margin-top:-.62em; filter:drop-shadow(0 0 3px #5a1200) drop-shadow(0 0 3px #5a1200) drop-shadow(0 7px 8px #000); }
+  .f2-rg .go span { background-image:linear-gradient(180deg,#fff 10%,#ffe36a 36%,#ff7a00 54%,#fff3b0 63%,#ff3d00 95%); }
+  .f2-rg .ln { position:absolute; left:-10%; right:-10%; top:50%; height:3px; background:linear-gradient(90deg,transparent,#e9d5ff 30%,#fff 50%,#e9d5ff 70%,transparent); }
+  .f2-rg.gold .ln { background:linear-gradient(90deg,transparent,#fde68a 30%,#fff 50%,#fde68a 70%,transparent); }
+  /* 残り10回転 */
+  .f2-last { z-index:30; box-shadow:inset 0 0 calc(26px + var(--k)*6px) calc(2px + var(--k)*1.6px) rgba(147,51,234,.85); }
+  .f2-last.end { box-shadow:inset 0 0 90px 20px rgba(220,20,60,.9); }
+  .f2-last .pl { position:absolute; right:0; top:9px; padding:3px 10px 4px 20px; background:linear-gradient(270deg,rgba(20,4,36,.96) 74%,transparent); border-right:4px solid #d8b4fe; color:#f3e8ff; font:900 15px/1 'Noto Sans JP',sans-serif; display:flex; align-items:baseline; gap:5px; text-shadow:0 2px 4px #000; }
+  .f2-last .pl b { font-size:28px; line-height:1; color:#fff; font-variant-numeric:tabular-nums; }
+  .f2-last.end .pl { border-color:#ff5a70; background:linear-gradient(270deg,rgba(50,0,8,.96) 74%,transparent); }
+  /* 軽くする：見えない時まで効いていた「色の重ね合わせ」と、絵の上に重なる光の膜をやめる */
+  html.fx2 #premiaFrameOverlay:not(.premia-on) { mix-blend-mode:normal; visibility:hidden; }
+  html.fx2 #oniRushStage:not(.oni-bg-blue) #oniHaikeiTint { mix-blend-mode:normal; visibility:hidden; }
+  html.fx2 .nf-kanji-rb:not(.nf-rbw) { display:none; }
+  html.fx2 #ayaAfterLayer:not(.on) { mix-blend-mode:normal; visibility:hidden; }
+  html.fx2 .sp-burst, html.fx2 .sp-sweep, html.fx2 .oni-pulse, html.fx2 .oni-fx-layer.oni-rays, html.fx2 .nf-cut .nf-lines { mix-blend-mode:normal !important; }
+  html.fx2 .oni-fx-layer.oni-rays-hue { animation:none; }
+  html.fx2 .oni-crack { filter:none; }
+  html.fx2 #lcdFrame.fx-rainbow:not(.aya-bonus)::after { animation:none; }
+  html.fx2 #sunburstLayer { display:none; }
+  html.fx2 .global-rainbow-burst { background:radial-gradient(ellipse at 50% 40%, rgba(255,250,225,.55), rgba(255,255,255,0) 70%); animation-duration:.34s; animation-fill-mode:both; }
+  /* 鉄の扉 */
+  #f2Door { position:fixed; inset:0; z-index:49; overflow:hidden; background:#000; }
+  #f2Door .d { position:absolute; top:0; bottom:0; width:50.2%; background:
+      radial-gradient(circle at 50% 50%, #8d8896 0 3px, #2a272f 4px 6px, transparent 7px) 0 0/46px 46px,
+      linear-gradient(90deg, rgba(255,255,255,.07), transparent 16%, transparent 84%, rgba(0,0,0,.5)),
+      repeating-linear-gradient(0deg, #2b2831 0 122px, #0d0b10 122px 126px, #47424f 126px 128px);
+      box-shadow:inset 0 0 70px #000; will-change:transform; }
+  #f2Door .l { left:0; border-right:5px solid #6f6a78; } #f2Door .r { right:0; border-left:5px solid #6f6a78; }
+  #f2Door .s { position:absolute; left:50%; top:0; bottom:0; width:60px; margin-left:-30px; background:linear-gradient(90deg,transparent,rgba(216,180,254,.9),#fff,rgba(216,180,254,.9),transparent); opacity:0; }
+  html.fx2-door #resultModal { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html.fx2-door #resultModal > div { background:linear-gradient(180deg,rgba(34,18,48,.97),rgba(10,5,16,.98)); border-color:#a78bfa; }
+  html.fx2-door #resultModal.f2-in > div { animation:f2Card .34s cubic-bezier(.2,.9,.3,1.1) .36s both; }
+  @keyframes f2Card { from { transform:translateY(-26px) scale(1.12); opacity:0; } to { transform:none; opacity:1; } }
+  #f2Break { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-bottom:10px; }
+  #f2Break > div { background:rgba(0,0,0,.6); border:1px solid rgba(216,180,254,.5); border-radius:10px; padding:7px 2px; font-weight:900; line-height:1.1; }
+  #f2Break small { display:block; font-size:13px; color:#ddd6fe; } #f2Break b { font-size:22px; color:#fff; } #f2Break .g { border-color:#fde047; } #f2Break .g small, #f2Break .g b { color:#fde68a; }
+  html.fx2-door #res6000Cell, html.fx2-door #res1500Cell { display:none; }
+  /* 6000の一瞬の間 */
+  .f2-hit { z-index:60; } .f2-hit .b, .f2-hit .w { position:absolute; inset:0; background:#000; } .f2-hit .w { background:#fff; opacity:0; }
+  .f2-hit .c { position:absolute; left:-20%; width:140%; top:50%; height:7px; margin-top:-3px; background:linear-gradient(90deg,transparent,#fff 15%,#fff 85%,transparent); box-shadow:0 0 22px 5px #c4b5fd; transform:rotate(-24deg) scaleX(0); }
+  `;
+  document.head.appendChild(css);
+
+  // ---------------- 1. 初当たり → 鬼がかりチャレンジ
+  const CH = [-27, 27];      // 鎖の角度
+  let chal = null, botanSrc = '';
+  function firstHit() { if (on() && scenePanes.bonus) { scenePanes.bonus.classList.add('f2-first'); shake(12, 360); } }
+  async function challengeIn(red, tok) {
+    if (!on()) return;
+    endChallenge();
+    chal = mk('f2-chal' + (red ? ' red' : ''), `<div class="bg"></div><div class="vg"></div>${CH.map(() => '<div class="ch"></div>').join('')}`);
+    try { FxCanvas.clearAll(); setPremiaFrame(false); setSunburst(false); } catch (e) {}     // 虹はここで一度消して、成功した時に戻す
+    chal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, fill: 'both' });
+    chal.querySelectorAll('.ch').forEach((c, i) => c.animate([{ transform: `rotate(${CH[i]}deg) translateX(${i ? 105 : -105}%)` }, { transform: `rotate(${CH[i]}deg) translateX(${i ? -2 : 2}%)`, offset: .8 }, { transform: `rotate(${CH[i]}deg) translateX(0)` }], { duration: 230, delay: 60 + i * 120, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
+    setTimeout(() => snd('playGashan'), 120); setTimeout(() => { snd('playJakin'); shake(8, 220); }, 290);
+    universalBotanOverlay.classList.add('f2-chal-ui'); universalBotanOverlay.classList.toggle('red', !!red);
+    if (!botanSrc) botanSrc = uniBotanImg.src;
+    uniBotanImg.src = 'btn.png';
+    await wait(380, tok);
+  }
+  const challengeLabel = (red) => red ? '鬼がかりチャレンジ!!\n赤ボタン濃厚!!' : '鬼がかりチャレンジ!!\n55%でRUSH';
+  // 成功：レムの鉄球が鎖を砕く → 閃光（このあと虹のRUSH画面）
+  async function challengeWin(tok) {
+    if (!on() || !chal) return;
+    const c = chal;
+    snd('playWhoosh', .2);
+    const s = mk('f2-swarm', '<img src="nf_swarm.webp" alt="">');
+    s.querySelector('img').animate([{ transform: 'scale(1.7) rotate(5deg)' }, { transform: 'scale(1.06) rotate(0deg)' }], { duration: 400, easing: 'cubic-bezier(.15,.85,.3,1)', fill: 'both' });
+    try { NewFx.flash(s, '#fff', 200, 0); } catch (e) {}
+    try {
+      await wait(330, tok); s.remove();
+      snd('playDon'); shake(16, 380);
+      try { FxCanvas.spawnRing('#fff7d6', 340, 12); FxCanvas.burstGold(40); } catch (e) {}
+      c.querySelectorAll('.ch').forEach((el, i) => el.animate([{ transform: `rotate(${CH[i]}deg) scaleY(1)`, opacity: 1 }, { transform: `rotate(${CH[i] * 2.1}deg) translate(${i ? 30 : -30}%,${i ? 170 : -170}px) scaleY(2.4)`, opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }));
+      c.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(5)' }], { duration: 170, fill: 'forwards' });
+      await wait(160, tok);
+    } finally { s.remove(); endChallenge(); }
+  }
+  // 失敗：鎖が締まって暗くなる（復活する時の「いったん失敗」も同じ見た目）
+  function challengeLose() {
+    if (!chal) return; const c = chal;
+    c.querySelectorAll('.ch').forEach((el, i) => el.animate([{ transform: `rotate(${CH[i]}deg) scaleY(1)` }, { transform: `rotate(${CH[i]}deg) scaleY(1.35)` }], { duration: 160, fill: 'forwards' }));
+    c.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.35)' }], { duration: 260, fill: 'forwards' });
+  }
+  function endChallenge() {
+    if (chal) { chal.remove(); chal = null; }
+    universalBotanOverlay.classList.remove('f2-chal-ui', 'red');
+    if (botanSrc) { uniBotanImg.src = botanSrc; botanSrc = ''; }
+    if (scenePanes.bonus) scenePanes.bonus.classList.remove('f2-first');
+  }
+
+  // ---------------- 2. リーチ：先バレの色に合わせた光。「鬼」の線はRUSH確定のSPだけ
+  function reach(sc) {
+    lcdFrame.querySelectorAll('.f2-kline').forEach(e => e.remove());
+    if (!on() || !sc) return;
+    const c = sc.isPremier || sc.isWhale ? 'rgba(217,119,6,.42)' : sc.titleColor === 'gold' ? 'rgba(217,119,6,.36)' : sc.titleColor === 'red' ? 'rgba(190,18,60,.36)' : 'rgba(126,34,206,.32)';
+    lcdFrame.style.setProperty('--f2a', c);
+    if (sc.isPremier) { const k = mk('f2-kline', '<img src="nf_kline.webp" alt="">'); k.style.zIndex = 3; }
+  }
+
+  // ---------------- 3. Re:ady → GO!（合計 約0.8秒）。300・1500のあとは出さない
+  const RG_FROM = ['INIT_1500', 'INIT_3000', 'RESTART', 'BONUS_6000'];
+  function readyGo(from, { gold = false } = {}) {
+    if (!on() || !RG_FROM.includes(from)) return 0;
+    lcdFrame.querySelectorAll('.f2-rg').forEach(e => e.remove());
+    const d = mk('f2-rg' + (gold ? ' gold' : ''), '<div class="dk"></div><div class="ln"></div><div class="t rd"><span>Re:ady</span></div><div class="t go"><span>GO!</span></div>');
+    const rd = d.querySelector('.rd'), go = d.querySelector('.go'), T = 430;
+    snd(gold ? 'playShara' : 'playCursor'); snd('playWhoosh', .36);
+    d.querySelector('.dk').animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .56 }, { opacity: 0 }], { duration: 800, fill: 'both' });
+    d.querySelector('.ln').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)', offset: .6 }, { transform: 'scaleX(1) scaleY(0)' }], { duration: T, easing: 'ease-out', fill: 'both' });
+    rd.animate([{ transform: 'translateX(-46%) skewX(-16deg)', opacity: 0 }, { transform: 'translateX(-1.5%)', opacity: 1, offset: .3 }, { transform: 'translateX(1.5%)', opacity: 1, offset: .88 }, { transform: 'translateX(4%) scale(.84)', opacity: 0 }], { duration: T, fill: 'both' });
+    go.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .24 }, { transform: 'scale(1)', opacity: 1, offset: .55 }, { transform: 'scale(2.5)', opacity: 0 }], { duration: 400, delay: T, easing: 'ease-out', fill: 'both' });
+    setTimeout(() => { if (d.isConnected) { snd('playDon'); snd('playSlash'); shake(10, 240); try { FxCanvas.spawnRing(gold ? '#fde047' : '#ffb347', 320, 9); } catch (e) {} } }, T);
+    setTimeout(() => d.remove(), 860);
+    return 800;
+  }
+
+  // ---------------- 4. 残り10回転：ふちの紫と、右上の小さな札（真ん中の大きな数字は「カウントダウン予告」と紛らわしいので使わない）
+  let last = null;
+  function tension(n) {
+    if (!on() || !(n > 0 && n <= 10)) { if (last) { last.remove(); last = null; } return; }
+    if (!last || !last.isConnected) last = mk('f2-last', '<div class="pl"></div>');
+    last.style.setProperty('--k', 10 - n); last.classList.toggle('end', n === 1);
+    const pl = last.querySelector('.pl'); pl.innerHTML = n === 1 ? '<b>LAST</b>' : `あと<b>${n}</b>`;
+    pl.animate([{ transform: 'translateX(14px)' }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+  }
+
+  // ---------------- 5. RUSH終了：鉄の扉が閉まり、その上に結果
+  function door() {
+    if (!on()) return;
+    closeDoor(); tension(0);
+    const d = document.createElement('div'); d.id = 'f2Door'; d.innerHTML = '<div class="d l"></div><div class="d r"></div><div class="s"></div>';
+    d.style.background = 'transparent'; document.body.appendChild(d);
+    document.documentElement.classList.add('fx2-door'); resultModal.classList.add('f2-in');
+    const E = { duration: 250, easing: 'cubic-bezier(.6,.02,.9,.5)', fill: 'both' };
+    d.querySelector('.l').animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], E);
+    d.querySelector('.r').animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], E);
+    d.querySelector('.s').animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 320, delay: 240, fill: 'both' });
+    setTimeout(() => {
+      if (!d.isConnected) return; d.style.background = '#000'; snd('playGashan'); snd('playDon');
+      d.animate([0, 9, -7, 5, -3, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 260 }); try { vibe([60]); } catch (e) {}
+    }, 245);
+    // 内訳：合計と合うように並べる（3000直行で始まった分は 3000 として出す）
+    const S = state, n6 = S.rush6000Count || 0, n15 = S.rush1500Count || 0, n3 = S.rush300Count || 0;
+    const rest = Math.round((S.rushDisp - n6 * SPEC.DISP_6000 - n15 * SPEC.DISP_1500 - n3 * SPEC.DISP_300) / SPEC.DISP_3000);
+    const rows = [['6000', n6, 'g'], ...(rest > 0 ? [['3000', rest, 'g']] : []), ['1500', n15, ''], ['300', n3, '']];
+    let b = $('f2Break'); if (!b) { b = document.createElement('div'); b.id = 'f2Break'; const g = $('resNet').closest('.grid'); g.parentNode.insertBefore(b, g.nextSibling); }
+    b.innerHTML = rows.map(([k, n, c]) => `<div class="${c}"><small>${k}</small><b>×${n}</b></div>`).join('');
+  }
+  function closeDoor() {
+    const d = $('f2Door'); if (d) d.remove(); const b = $('f2Break'); if (b) b.remove();
+    document.documentElement.classList.remove('fx2-door'); resultModal.classList.remove('f2-in');
+  }
+  new MutationObserver(() => { if (resultModal.classList.contains('hidden') && document.documentElement.classList.contains('fx2-door')) closeDoor(); }).observe(resultModal, { attributes: true, attributeFilter: ['class'] });
+  ['6000', '1500'].forEach(k => { const e = $('res' + k); if (e && e.parentNode) e.parentNode.id = `res${k}Cell`; });
+
+  // ---------------- 6. 6000の着地：一瞬の暗転 → 切り裂く光 → ロゴがドンと落ちる（待ち時間は増やさない）
+  function hit6000() {
+    if (!on()) return;
+    lcdFrame.querySelectorAll('.f2-hit').forEach(e => e.remove());
+    const d = mk('f2-hit', '<div class="b"></div><div class="c"></div><div class="w"></div>');
+    d.querySelector('.b').animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 210, fill: 'both' });
+    d.querySelector('.c').animate([{ transform: 'rotate(-24deg) scaleX(0)' }, { transform: 'rotate(-24deg) scaleX(1)', offset: .5 }, { transform: 'rotate(-24deg) scaleX(1) scaleY(0)' }], { duration: 260, fill: 'both' });
+    d.querySelector('.w').animate([{ opacity: 0 }, { opacity: .8 }, { opacity: 0 }], { duration: 220, delay: 110, fill: 'both' });
+    setTimeout(() => shake(18, 420), 190); setTimeout(() => d.remove(), 420);
+  }
+
+  function clear() { endChallenge(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
+  function sync() {
+    document.documentElement.classList.toggle('fx2', on()); if (!on()) { clear(); closeDoor(); }
+    const b = $('btnFx2Toggle'); if (b) b.textContent = want ? '🆕 大幅アップデート：ON（押すと今の画面と見比べ）' : '大幅アップデート：OFF（今の画面）';
+  }
+  function setOn(v) { want = !!v; sync(); }
+  if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; try { return await org(...a); } finally { keep--; } }; }
+  let pre = false;
+  function preload() { if (pre || !on()) return; pre = true; ['nf_swarm.webp', 'nf_rem.webp', 'nf_kline.webp', 'btn.png'].forEach(f => { const i = new Image(); i.src = f; }); }
+
+  // ---------------- テストツールのボタン
+  const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
+  const TEST = {
+    f2_toggle: () => { setOn(!want); showToast(want ? '🆕 大幅アップデート ON' : '大幅アップデート OFF（今の画面）', 1700); },
+    f2_win: () => { DevForce.f2chal = 'win'; direct('1500_RUSH'); },
+    f2_red: () => { DevForce.f2chal = 'red'; direct('1500_RUSH'); },
+    f2_rev: () => { DevForce.f2chal = 'rev'; direct('1500_RUSH'); },
+    f2_lose: () => direct('1500_NORM'),
+    f2_reach: () => reachTest({ titleColor: 'red', cutinColor: 'red' }),
+    f2_sp: () => reachTest({ isPremier: true, titleColor: 'gold', cutinColor: 'gold', badge: '鬼がかってますね予告', category: '鬼がかったやり方SP', title: 'vs ウルガルム', sub: 'レム覚醒!! 運命の一撃!!', hesoType: '1500_RUSH' }),
+    f2_go: () => runRushFxTest({ setup: () => { const t = setInterval(() => { clearInterval(t); readyGo('INIT_1500'); }, 950); } }),
+    f2_gogold: () => runRushFxTest({ setup: () => { setTimeout(() => readyGo('BONUS_6000', { gold: true }), 950); } }),
+    f2_last10: () => runRushFxTest({ setup: () => { state.stRemaining = 11; for (let i = 0; i < 16; i++) state.stLookaheadQueue.push({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }); updateStatsUI(); } }),
+    f2_door: () => runRushFxTest({ setup: () => { state.rushDisp = 24300; state.rushNet = 22600; state.rushChains = 7; state.rush6000Count = 3; state.rush1500Count = 4; state.rush300Count = 1; setTimeout(() => { if (state.phase === 'RUSH') { stopAuto(); finishRush(null, false); } }, 600); } }),
+    f2_6000: () => runRushFxTest({ hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi'; } })
+  };
+  function direct(heso) {      // リーチを飛ばして、当たりの瞬間から見る
+    const c = DevForce.f2chal; devReturnToNormal(); DevForce.f2chal = c;
+    const sc = buildNormalScenario({ isHit: true, hesoType: heso, bareType: 'red' }); Object.assign(sc, { isPremier: false, isWhale: false });
+    setActiveScene('reach'); state.phase = 'REACH'; setControlMode('BUSY'); state.pendingReach = sc; resolveNormalReach();
+  }
+  function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
+
+  return { on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, readyGo, tension, door, hit6000, clear, test };
+})();
+window.Fx2 = Fx2; Fx2.sync();
