@@ -61,7 +61,7 @@ const Fx2 = (() => {
   @keyframes f2Walk { from { transform:scale(1); } to { transform:scale(1.14); } }
   html.fx2 #scene-normal { gap:0; }
   html.fx2 #scene-normal > div:first-child { gap:0; margin-top:3cqh; }
-  html.fx2 #scene-normal .reel-box { width:min(31cqw,170px); height:min(40cqw,220px); background:none; border:0; box-shadow:none !important; border-radius:0; overflow:visible; }
+  html.fx2 #scene-normal .reel-box { width:min(31cqw,200px); height:min(41cqw,260px); background:none; border:0; box-shadow:none !important; border-radius:0; overflow:visible; }
   html.fx2 #scene-normal .normal-digit-img { width:104%; height:104%; max-width:none; filter:drop-shadow(0 0 2px #000) drop-shadow(0 6px 7px rgba(0,0,0,.85)); }
   html.fx2 #scene-normal .reel-tenpai .normal-digit-img { filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ffd24a); }
   html.fx2 #scene-normal > div:last-child { display:none; }
@@ -134,12 +134,26 @@ const Fx2 = (() => {
   html.fx2 #reachTitle:not(.f2-tl):not(.f2-kp) { visibility:hidden; }
   .f2-lastshow { display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); z-index:44; }
   .f2-lastshow img { width:80%; margin-top:-16%; filter:drop-shadow(0 6px 12px rgba(0,0,0,.85)); }
+  /* ---- 筐体：枠の絵（窓は 横8.59〜91.3%・縦14.04〜91.8%）。ランプは色ごとの絵を重ねて、不透明度だけで切り替える */
+  #f2Cab { display:none; }
+  html.fx2 #cabinetShell { --fh:clamp(430px, calc(100dvh - 158px), 940px); --fw:min(100vw, 680px, calc(var(--fh) * .78)); width:var(--fw); max-width:none; height:min(var(--fh), calc(var(--fw) * 1.401)); margin:0 0 0 calc(50% - var(--fw) / 2); display:block; border:0; border-radius:0; background:#000; box-shadow:none; }
+  html.fx2 #f2Cab { display:block; position:absolute; inset:0; z-index:36; pointer-events:none; } #f2Cab img { position:absolute; inset:0; width:100%; height:100%; } #f2Cab .l { opacity:0; transition:opacity .16s; }
+  html.fx2 #yakumonoRail { position:absolute; inset:0 0 auto 0; height:13%; background:none; border:0; z-index:40; } html.fx2 #yakumonoLogoImg { width:calc(var(--fw) * .47); height:calc(var(--fw) * .235); } html.fx2 #logoPocketShadow { display:none; } html.fx2 #yakumonoRail::before { display:none; }
+  html.fx2 #lcdBox { position:absolute; left:8.59%; top:14.04%; width:82.7%; height:77.8%; container-type:size; border:0; border-radius:0; } html.fx2 #lcdFrame { border-radius:0; }
+  html.fx2 #lcdBox::before, html.fx2 #lcdBox::after { display:none; }
+  html.fx2 #reserveBar { position:absolute; z-index:41; left:27.3%; width:45.3%; top:93.7%; height:5.2%; padding:0; background:none; border:0; } html.fx2 #reserveLabel, html.fx2 #lampStatusText { display:none; }
+  html.fx2 #railHud { top:132%; right:10.4%; transform:none; }
+  html.fx2 #cabinetShell.cabinet-red-glow #f2Cab .red, html.fx2 #cabinetShell.cabinet-gold-glow #f2Cab .gold, html.fx2 #cabinetShell.cabinet-rem-glow #f2Cab .blue { opacity:1; }
+  html.fx2 #cabinetShell.cabinet-rainbow-glow #f2Cab .rb { opacity:1; animation:f2Lamp .7s ease-in-out infinite alternate; } @keyframes f2Lamp { from { opacity:.72; } to { opacity:1; } }
+  html.fx2 #cabinetShell:has(.f2-chal) #f2Cab .l { opacity:0; animation:none; } html.fx2 #cabinetShell:has(.f2-chal:not(.red)) #f2Cab .purple, html.fx2 #cabinetShell:has(.f2-chal.red) #f2Cab .red { opacity:1; }     /* 虹は当たった時だけ */
+  html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
   /* 余計な文字を出さない：絵・色・図柄・音だけで分かるようにする（押す合図と、操作の案内だけ残す） */
   html.fx2 #reachYokokuBadge, html.fx2 #reachStepBadge, html.fx2 #reachSpCategory, html.fx2 #reachSub, html.fx2 #pushHintText, html.fx2 #normalTitle, html.fx2 #normalSub:not(.f2-keep), html.fx2 #subtleWhisperSlot,
   html.fx2 #lcdFrame:not(.aya-bonus) #bonusSubLabel, html.fx2 #lcdFrame:not(.aya-bonus) #bonusDesc, html.fx2 #lcdFrame:not(.aya-bonus) #fsSub, html.fx2 #lcdFrame:not(.aya-bonus) #fsExtra, html.fx2 .f2-chal-ui #uniBotanLabel { display:none !important; }
   html.fx2 #uniBotanHint:not(.hidden) { font-size:0; text-shadow:none; } html.fx2 #uniBotanHint::before { content:'PUSH!!'; font:italic 900 34px/1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 1px #3a0a00) drop-shadow(0 0 2px #3a0a00) drop-shadow(0 3px 3px #000); }
   /* RUSH中のV画面：個数も数字の絵で。300は銀、1500は金、上乗せで止まらない時だけ虹（昇格前も本物と同じ色） */
   html.fx2 #lcdFrame:not(.aya-bonus) .v-art > #bonusMainTitle { display:block; position:relative; z-index:6; } html.fx2 #lcdFrame:not(.aya-bonus) .v-art::after { display:none; }
+  html.fx2 .v-art > #bonusLogoWrap .bonus-v-big { max-height:57cqh; }
   html.fx2 .v-art[data-pay^="300"] .f2-dg { filter:grayscale(1) brightness(1.25); } html.fx2 .v-art[data-pay^="1,500"] .f2-dg { filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.08); }
   html.fx2 #bonusMainTitle .f2-dg img { filter:drop-shadow(0 4px 5px rgba(0,0,0,.8)); }
   html.fx2-door #res6000Cell, html.fx2-door #res1500Cell { display:none; }
@@ -350,7 +364,10 @@ const Fx2 = (() => {
   new MutationObserver(stage).observe($('dashTotalSpin'), { childList: true, characterData: true, subtree: true });
 
   function clear() { endChallenge(); artOff(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
+  { const d = document.createElement('div'); d.id = 'f2Cab'; $('cabinetShell').appendChild(d); }
+  const cab = () => { const d = $('f2Cab'); if (on() && !d.firstChild) d.innerHTML = '<img src="waku.webp" alt="">' + ['purple', 'red', 'gold', 'blue', 'rb'].map(k => `<img class="l ${k}" src="waku_${k}.webp" alt="">`).join(''); };
   function sync() {
+    cab();
     document.documentElement.classList.toggle('fx2', on()); if (!on()) { clear(); closeDoor(); }
     const b = $('btnFx2Toggle'); if (b) b.textContent = want ? '🆕 大幅アップデート：ON（押すと今の画面と見比べ）' : '大幅アップデート：OFF（今の画面）';
   }
