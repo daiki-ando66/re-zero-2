@@ -678,7 +678,7 @@ const StageBg = (() => {
     if (document.hidden) { rafId = null; return; }
     if (lcdCovered() || stageHidden()) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 120); return; }   // 覆われている間は描かない
     // ★v18.01 レム告知の背景は1枚描いたら止める（後ろで流れる光の筋・かけらの動きは飾りなので省く）
-    const remKey = (FxLite.on && remStageOn()) ? `${cv.width}x${cv.height}${fk()}` : '';
+    const remKey = (FxLite.on && remStageOn()) ? `${cv.width}x${cv.height}${fk()}` : window.Fx2 && Fx2.lite() ? `${cv.width}x${cv.height}${state.phase}${state.activeScene}${state.rushMode}` : '';     // お試し中は、どの場面も1枚描いたら止める
     if (remKey && remKey === remDrawn) { rafId = null; setTimeout(() => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick); }, 120); return; }
     const fi = FxLite.on ? 48 : 30;   // 軽量版は約20コマ／秒（背景はゆっくり動くだけなので見た目はほぼ同じ。動きの量は時間で補正）
     if (ts && ts - lastT < fi) { rafId = requestAnimationFrame(tick); return; }
@@ -890,10 +890,11 @@ const FxCanvas = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function clearAll() { particles.length = 0; rings.length = 0; bolts.length = 0; cracks.length = 0; glassBreakState = null; ctx.clearRect(0, 0, w, h); }
-  function pushParticle(p) { if (particles.length < (lite() && !p.amb ? 60 : 180)) particles.push(p); wakeNow(); }
-  function spawnRing(color = '#ef4444', maxR = 280, lw = 8) { if (lite()) { rings.length = 0; lw *= .7; } rings.push({ x: w / 2, y: h / 2, r: 12, maxR, color, lw, alpha: 1 }); }
+  // ★v19 お試し中は、粒・輪・稲妻・漂う火の粉を描かない（ガラス割れと、ウェディングの羽根だけ残す）
+  function pushParticle(p) { if (lite() && p.type !== 'feather') return; if (particles.length < (lite() && !p.amb ? 60 : 180)) particles.push(p); wakeNow(); }
+  function spawnRing(color = '#ef4444', maxR = 280, lw = 8) { if (lite()) return; rings.push({ x: w / 2, y: h / 2, r: 12, maxR, color, lw, alpha: 1 }); }
   function spawnLightning(color = '#fde047', count = 5) {
-    if (lite()) count = Math.min(count, 2);
+    if (lite()) return;
     for (let n = 0; n < count; n++) {
       const pts = []; let x = Math.random() * w, y = 0; pts.push({ x, y });
       for (let i = 1; i <= 7; i++) { x += (Math.random() - 0.5) * 86; y = (h / 7) * i; pts.push({ x, y }); }
@@ -993,10 +994,11 @@ const FxCanvas = (() => {
     const idle = FxLite.on && !rings.length && !bolts.length && !cracks.length && !glassBreakState && !particles.some(p => !p.amb);
     if (idle && ts && ts - lastT < 45) { rafId = requestAnimationFrame(tick); return; }   // ★v17.08 待機中は約22コマ／秒（動きは時間で補正）
     const K = idle ? (lastT && ts ? Math.min(4, (ts - lastT) / 16.7) : 2) : 1; lastT = ts || 0;
-    if (ambientMode === 'none' && !particles.length && !rings.length && !bolts.length && !cracks.length && !glassBreakState) { ctx.clearRect(0, 0, w, h); rafId = null; empty = true; return; }
+    const amb = ambientMode === 'ember' && lite() ? 'none' : ambientMode;
+    if (amb === 'none' && !particles.length && !rings.length && !bolts.length && !cracks.length && !glassBreakState) { ctx.clearRect(0, 0, w, h); rafId = null; empty = true; return; }
     ctx.clearRect(0, 0, w, h);
 
-    if (ambientMode === 'ember' && particles.length < 22 && Math.random() < 0.34 * K) {
+    if (amb === 'ember' && particles.length < 22 && Math.random() < 0.34 * K) {
       pushParticle({ amb: 1, type: 'spark', x: Math.random() * w, y: h + 8, vx: (Math.random() - 0.5) * 0.5, vy: -(0.7 + Math.random() * 1.3), size: 1.6 + Math.random() * 2.2, color: Math.random() < 0.55 ? '#facc15' : '#fb923c', alpha: 0.65, decay: 0.008 });
     } else if (ambientMode === 'wedding' && particles.length < 44 && Math.random() < 0.36 * K) {
       spawnFeathers(1); if (particles.length) particles[particles.length - 1].amb = 1;
@@ -1224,7 +1226,7 @@ const Yakumono = (() => {
     const lcdCy = lcdBox.offsetTop + lcdBox.offsetHeight / 2;
     const imgW = (yakumonoLogoImg && yakumonoLogoImg.offsetWidth) || 108;
     geo.dy = Math.max(60, lcdCy - logoCy);
-    geo.scale = Math.max(1.0, Math.min(3.2, (lcdBox.offsetWidth * 0.68) / imgW));
+    geo.scale = Math.max(1.0, Math.min(3.2, (lcdBox.offsetWidth * (window.Fx2 && Fx2.on() ? 1.0 : 0.68)) / imgW));
   }
   function dropFrames(g = geo) {
     const { dy, scale } = g;
@@ -1245,7 +1247,7 @@ const Yakumono = (() => {
     flash.style.cssText = `position:absolute;inset:0;z-index:33;pointer-events:none;background:rgb(${col});opacity:0`;
     const ring = document.createElement('div');
     ring.style.cssText = `position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;z-index:33;pointer-events:none;border-radius:50%;border:5px solid rgba(${col},.95);opacity:0`;
-    lcdBox.appendChild(flash); lcdBox.appendChild(ring);
+    lcdBox.appendChild(flash); if (!(window.Fx2 && Fx2.lite())) lcdBox.appendChild(ring);
     flash.animate([{ opacity: 0.34 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' }).onfinish = () => flash.remove();
     ring.animate([{ transform: 'scale(.3)', opacity: 0.95 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 580, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => ring.remove();
     if (cabinetShell) cabinetShell.animate([
@@ -1446,18 +1448,19 @@ function clampDigit08(v) {
 function renderDigitIntoEl(containerEl, val, imgClass, fallbackCls) {
   if (!containerEl) return;
   const n = clampDigit08(val);
-  const url = Assets.getDigit(n);
+  const url = (imgClass === 'normal-digit-img' && window.Fx2 && Fx2.on() && Fx2.digit(n)) || Assets.getDigit(n);     // 通常時は数字だけの図柄
   if (url) {
     let img = containerEl.querySelector('img');
     if (!img) { containerEl.textContent = ''; img = document.createElement('img'); img.className = imgClass; containerEl.appendChild(img); }
-    if (img.src !== url) img.src = url;
+    if (img.getAttribute('src') !== url) img.src = url;
     img.alt = String(n);
   } else {
     containerEl.innerHTML = `<span class="${fallbackCls}">${n}</span>`;
   }
 }
 
-function setReels(a, b, c, { spinning = [false, false, false], tenpai = false } = {}) {
+function setReels(a, b, c, { spinning = [false, false, false], tenpai = false, init = false, chara = false } = {}) {
+  if (window.Fx2) Fx2.face(init ? 'init' : chara ? 'seven' : '');
   lastNormalVals = [a, b, c];
   [a, b, c].forEach((v, i) => {
     const fb = `text-4xl sm:text-5xl font-black ${v % 2 === 1 ? 'gold-grad-text' : 'crimson-grad-text'}`;
@@ -1542,7 +1545,7 @@ function pick6000Plan({ allowDirect = true } = {}) {
 }
 
 function refreshAllDigitDisplays() {
-  setReels(...lastNormalVals); setOniReels(...lastOniVals); setRemReels(...lastRemVals); setBrainReels(...lastBrainVals);
+  setReels(...lastNormalVals, { init: !!(window.Fx2 && Fx2.isInit()) }); setOniReels(...lastOniVals); setRemReels(...lastRemVals); setBrainReels(...lastBrainVals);
 }
 
 function pickRushRuleDigit(bonusType, hadNotice = false) {

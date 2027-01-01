@@ -538,7 +538,10 @@ function buildNormalScenario(res) {
   // 『鬼がかってますねSP』＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約2%のまま
   const isPremier = (fx && fx.premier) ? true : !is3000 && hesoType === '1500_RUSH' && Math.random() < (0.0045 / (SPEC.RUSH_ENTRY - SPEC.H_3000_RUSH));   // SP＝RUSH確定。6000獲得回数の約1%（初当たりの約0.45%）
   // コードだけの短いプレミア予告＝RUSH確定。RUSH突入する当選(1500_RUSH)だけに出す（ハズレ・通常1500では出さない）。当選全体に対する出現率は約1.0%（3種合計）
+  // ★v19 テンパイの数字が見えるようになったので、数字だけで当たり外れ・RUSHが分からないようにする（奇数はチャンス。7は3000だけ）
+  const oddP = !isHit ? 0.3 : hesoType === '1500_RUSH' ? 0.65 : 0.4;
   const tenpaiNum = is3000 ? 7
+    : window.Fx2 && Fx2.on() ? (Math.random() < oddP ? [1, 3, 5][Math.floor(Math.random() * 3)] : [2, 4, 6, 8][Math.floor(Math.random() * 4)])
     : hesoType === '1500_RUSH' ? [1, 3, 5][Math.floor(Math.random() * 3)]
     : [2, 4, 6, 8][Math.floor(Math.random() * 4)];
 
@@ -637,12 +640,13 @@ async function startNormalReach(res) {
     await wait(700, tok);
     lcdFrame.classList.remove('shake-burst');
     BgmEngine.resume('reach');
+    { const w = window.Fx2 ? Fx2.reachWait(sc) : 0; if (w) await wait(w, tok); }     // ★v19 先バレの後：左右のキャラ図柄が止まるまで
 
     if (sc.doGiji && !sc.isWhale) {
       reachSpCategory.textContent = '疑似連'; reachTitle.textContent = '継続 ×2'; reachTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in';
-      FxCanvas.spawnRing('#facc15', 220, 6); await wait(380, tok);
+      if (window.Fx2) Fx2.again(380); FxCanvas.spawnRing('#facc15', 220, 6); await wait(380, tok);
       reachTitle.textContent = '鬼がかり継続 ×3!!'; reachTitle.className = 'reach-long text-xl sm:text-3xl font-black crimson-grad-text cutin-slam';
-      FxCanvas.burstFlames(36); await wait(440, tok);
+      if (window.Fx2) Fx2.again(420); FxCanvas.burstFlames(36); await wait(440, tok);
     }
 
     if (sc.isWhale) {
@@ -778,7 +782,7 @@ async function resolveNormalReach() {
       await wait(1100, tok);
       try { StudioAudio.playOchiburu(true); vibe([90, 40, 160]); } catch (e) {}
       try { if (window.NewFx) { NewFx.flash(lcdFrame, '#fff', 520, 60); NewFx.shake(lcdFrame, 16, 520); } } catch (e) {}
-      setReels(7, 7, 7); setPremiaFrame(true); triggerLamp('gold', '3,000!!'); FxCanvas.burstGold(70); FxCanvas.spawnRing('#fde68a', 320, 9);
+      setReels(7, 7, 7, { chara: true }); setPremiaFrame(true); triggerLamp('gold', '3,000!!'); FxCanvas.burstGold(70); FxCanvas.spawnRing('#fde68a', 320, 9);
       normalTitle.textContent = '3,000 BONUS!!'; normalTitle.className = 'text-2xl sm:text-4xl font-black gold-grad-text cutin-slam'; normalSub.textContent = '7図柄に昇格!! 鬼がかりRUSH直行!!';
       await wait(1800, tok);
       enterOnigakariRush(state.currentSpin, true);
@@ -2154,7 +2158,7 @@ function stopHandleHold(lockUntilRelease = false) {
   if (handleLoop) { clearInterval(handleLoop); handleLoop = null; }
   if (lockUntilRelease) handleLocked = true;
   setHandleVisual(false);
-  if (state.phase === 'NORMAL' && !state.autoMode) randomMissReels();
+  if (state.phase === 'NORMAL' && !state.autoMode && !(window.Fx2 && Fx2.isInit())) randomMissReels();
   else if (state.phase === 'RUSH' && !state.autoMode) {
     if (state.rushMode === 'onigakari') randomOniMissReels(false);
     else if (state.rushMode === 'rem') randomRemMissReels(false);
@@ -2279,7 +2283,7 @@ function devReturnToNormal() {
   if (rushStatusBar) rushStatusBar.classList.add('hidden');
   if (rushTopBadge) rushTopBadge.classList.add('hidden');
   pushButtonArea.classList.add('hidden');
-  setVStockBadge(false); setActiveScene('normal'); setReels(7, 3, 7);
+  setVStockBadge(false); setActiveScene('normal'); setReels(7, 3, 7, { init: true });
   normalTitle.textContent = 'STANDBY'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
   normalSub.textContent = 'ハンドルで開始';
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI();
@@ -2851,7 +2855,7 @@ function resetPlayData() {
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
   });
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember');
-  updateReserveSlots('NORMAL'); setActiveScene('normal'); setReels(7, 3, 7);
+  updateReserveSlots('NORMAL'); setActiveScene('normal'); setReels(7, 3, 7, { init: true });
   normalTitle.textContent = 'STANDBY'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
   normalSub.textContent = 'リセットしました';
   try { Records.lifeRebase(); } catch (e) {}
@@ -3933,7 +3937,7 @@ window.addEventListener('resize', () => {
 LiveSlump.mount();
 LiveSlump.draw();
 setActiveScene('normal');
-setReels(7, 3, 7);
+setReels(7, 3, 7, { init: true });
 updateStatsUI();
 
 // iPhone：長押しの文字選択・メニュー表示を抑止（入力欄だけは除く）
