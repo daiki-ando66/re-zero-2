@@ -231,6 +231,8 @@ const Fx2 = (() => {
   html.fx2 #rushHudPlate .n { top:9.5cqw; } html.fx2 #rushHudPlate .n::before { content:''; width:5cqw; aspect-ratio:1; margin-right:1px; background:url(hd_x.webp) center/contain no-repeat; }
   html.fx2 #rushHudPlate .d { top:19cqw; font-size:0; } html.fx2 #rushHudPlate .d::after { content:''; width:5.6cqw; aspect-ratio:69/90; margin:1cqw 0 0 .5cqw; background:url(hd_pt.webp) center/contain no-repeat; }
   /* 数字は1枚の帯の絵をずらして出す：絵の入れ替えが無いので、消えない・横にずれない */
+  html.fx2 #fullscreenOverlay.fs-art #fsIwakanAns { top:73% !important; }
+  .f2-rvn { display:inline-flex; filter:drop-shadow(0 4px 8px rgba(0,0,0,.7)); } html.fx2 #cabinetShell:has(.f2-gen) #rushMetaHud { visibility:hidden; }
   .f2-sp1 { display:inline-block; flex:none; height:var(--h); width:calc(var(--h) * var(--r)); margin:0 calc(var(--h) * -.035); background-size:1000% 100%; background-position:calc(var(--n) * 100% / 9) 0; background-repeat:no-repeat; }
   .f2-sp1.pd { --r:.87; margin:0 calc(var(--h) * -.07); background-image:url(sp_pd.webp); }
   html.fx2.f2-br #rushHudPlate .n::before { background-image:url(hd_x_p.webp); } html.fx2.f2-br #rushHudPlate .d::after { width:7.6cqw; aspect-ratio:117/90; background-image:url(hd_pt_p.webp); } html.f2-br .f2n:is(.red, .cyan) { filter:none; }
@@ -259,7 +261,7 @@ const Fx2 = (() => {
   .sp-full div:has(> img.sp-feather) { width:100%; height:100%; } .sp-full img.sp-feather { width:100%; height:100%; max-height:none !important; object-fit:cover; object-position:50% 100%; filter:none !important; -webkit-mask-image:none; mask-image:none; }
   .sp-full > :not(:has(img.sp-feather)) { display:none !important; }      /* 絵の中に光も虹もあるので、上に重ねていたキラキラと枠は出さない */
   html.fx2 #cabinetShell:has(.f2-seven) #premiaFrameOverlay, html.fx2 #cabinetShell:has(.sp-full, .f2-get) :is(#premiaFrameOverlay, #railHud, #rushHudPlate), .sp-full .sp-imgstars { display:none !important; }
-  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
+  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p, .f2-gen) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
   html.fx2 #lcdFrame:has(#fullscreenOverlay:not(.hidden) .art-hero) .f2-cnt { display:none !important; }
   html.fx2 #lcdFrame:has(.sp-full) div:has(> .sp-btn-img) { bottom:1.5% !important; width:35% !important; }
   /* 鬼がかってますね：液晶いっぱい */

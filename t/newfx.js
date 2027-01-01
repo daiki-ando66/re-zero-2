@@ -677,13 +677,13 @@ const NewFx = (() => {
 
   // 土壇場1500（金）／300だけどね（暗転）：絵だけを全画面でじっくり → 死に戻り復活・ロゴ・説明
   async function revival(type, tok) {
-    const is300 = type === '300', src = img(is300 ? 's300' : 'last1500');
+    const is300 = type === '300', src = img(is300 ? 's300' : 'last1500'), f2 = window.Fx2 && Fx2.on();
     if (!src) return false;
     await ready([src], light() ? 6000 : 2500);
     const d = fullOpen(); if (!d) return false;
     const logoK = is300 ? 'rezeroPurple' : 'rezeroChain';
     let logo = null; try { logo = Assets.getLogo(logoK); } catch (e) {}
-    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}${is300 ? `<div class="nf-fst">${pz('おめでとう!!', 'gold')}</div>` : ''}<div class="nf-fst f2-off">${pz('ST最終回転', 'red')}</div>${is300 ? `<div class="nf-fbig nf-row">${pz('300', 'rb')}<span class="nf-dake">${pz('だけどね', 'wht')}</span></div>` : `<div class="nf-fbig">${pz('1,500!!', 'gold')}</div>`}<div class="nf-fext f2-off"></div></div>`;
+    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}${is300 ? `<div class="nf-fst">${pz('おめでとう!!', 'gold')}</div>` : ''}<div class="nf-fst f2-off">${pz('ST最終回転', 'red')}</div>${is300 ? `<div class="nf-fbig nf-row">${f2 ? `<span class="f2-rvn">${Fx2.nums('300', 'gd', 'clamp(76px,24vw,130px)')}</span>` : pz('300', 'rb')}<span class="nf-dake">${pz('だけどね', 'wht')}</span></div>` : `<div class="nf-fbig">${f2 ? `<span class="f2-rvn">${Fx2.nums('1500', 'gd', 'clamp(86px,28vw,150px)')}</span>` : pz('1,500!!', 'gold')}</div>`}<div class="nf-fext f2-off"></div></div>`;
     d.querySelector('.nf-fext').textContent = is300 ? '払出は300個…でも ST144回 復活!!' : '絶望からの逆転!!　ST144回 復活!!';
     const im = d.querySelector('.nf-fimg'), veil = d.querySelector('.nf-fveil'), tx = d.querySelector('.nf-ftxt');
     tx.style.zIndex = '8';
