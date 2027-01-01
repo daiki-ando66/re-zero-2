@@ -32,12 +32,12 @@ const Fx2 = (() => {
   .f2-chal.red .vg { background:radial-gradient(ellipse at 50% 74%, rgba(255,255,255,.35), rgba(255,40,40,0) 46%); }
   @keyframes f2Red { from { transform:scale(1); } to { transform:scale(1.06); } }
   .f2-chal .ch { position:absolute; left:-35%; width:170%; top:50%; height:30px; margin-top:-15px; background:${chainUrl} 0 0/76px 30px repeat-x; will-change:transform; }
-  .f2-chal .lg { position:absolute; left:50%; top:12%; height:36%; max-width:96%; object-fit:contain; transform:translateX(-50%); }
-  #universalBotanOverlay.f2-chal-ui { padding-top:36cqh; }
-  #lcdFrame #reachTitle.f2-tl { line-height:0; filter:none !important; background:none !important; } #reachTitle.f2-tl img { display:block; margin:0 auto; width:98cqw; max-width:none; max-height:42cqh; object-fit:contain; }
+  .f2-chal .lg { position:absolute; left:55%; top:12%; height:36%; max-width:96%; object-fit:contain; transform:translateX(-50%); }
+  #universalBotanOverlay.f2-chal-ui { padding-top:36cqh; padding-left:10cqw; }
+  #lcdFrame #reachTitle.f2-tl { line-height:0; filter:none !important; background:none !important; } #reachTitle.f2-tl img { display:block; margin:0 auto; width:91cqw; max-width:none; max-height:42cqh; object-fit:contain; }
   #reachTitle.f2-tl img[src*=aragae] { max-height:50cqh; } html.fx2, html.fx2 body { overflow-x:clip; }
-  html.fx2 #scene-reach { position:absolute; inset:0; padding:0; } html.fx2 #lcdFrame.f2-sp #reachTitleBox { padding:0 !important; margin-top:9cqh; }
-  html.fx2 #btnOniPush { width:46cqw; max-width:230px; } html.fx2 #reachBotanText { font-size:24px; } html.fx2 #lcdFrame.f2-sp #pushButtonArea { margin-top:auto; margin-bottom:4cqh; }
+  html.fx2 #scene-reach { position:absolute; inset:0; padding:0; } html.fx2 #lcdFrame.f2-sp #reachTitleBox { padding:0 !important; margin:9cqh 0 0 9cqw; }
+  html.fx2 #btnOniPush { width:46cqw; max-width:230px; } html.fx2 #reachBotanText { font-size:24px; } html.fx2 #lcdFrame.f2-sp #pushButtonArea { margin:auto 0 4cqh 6cqw; }
   html.fx2 #btnUniBotanTap { width:46cqw; max-width:230px; }
   #reachTitleBox:has(.f2-tl)::before { opacity:.55; }
   .f2-chal-ui { background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
@@ -60,9 +60,9 @@ const Fx2 = (() => {
   html.fx2 #nfNorm img { display:none; }
 #nfNorm .f2-bgl { display:none; } html.fx2 #nfNorm .f2-bgl { display:block; position:absolute; inset:-1%; background:50% 42%/cover no-repeat; } html.fx2 .nf-fire.f2 { animation:none !important; }
   html.fx2 #nfNorm::after { background:linear-gradient(180deg, rgba(5,2,14,.5), transparent 26%, transparent 62%, rgba(5,2,14,.72)); }
-  html.fx2 #scene-normal { gap:0; }
+  html.fx2 #scene-normal { gap:0; padding-left:12cqw; }
   html.fx2 #scene-normal > div:first-child { gap:0; margin-top:3cqh; }
-  html.fx2 #scene-normal .reel-box { flex:none; width:38cqw; height:42cqw; margin:0 -2.9cqw; background:none; border:0; box-shadow:none !important; border-radius:0; overflow:visible; }
+  html.fx2 #scene-normal .reel-box { flex:none; width:35cqw; height:39cqw; margin:0 -2.9cqw; background:none; border:0; box-shadow:none !important; border-radius:0; overflow:visible; }
   html.fx2 #scene-normal .normal-digit-img { width:104%; height:104%; max-width:none; filter:drop-shadow(0 0 2px #000) drop-shadow(0 6px 7px rgba(0,0,0,.85)); }
   html.fx2 #scene-normal .reel-tenpai .normal-digit-img { filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ffd24a); }
   html.fx2 #scene-normal > div:last-child { display:none; }
@@ -78,24 +78,24 @@ const Fx2 = (() => {
   html.fx2 #lcdFrame.scn-reach.f2-sp #scene-reach { justify-content:flex-start; } html.fx2 #lcdFrame.f2-sp #reachSpCategory { display:none; }
   html.fx2 #lcdFrame.scn-reach.f2-sp #reachSub { margin-top:auto; font-size:12px; }
   html.fx2 #lcdFrame.scn-reach:is(.f2-sp, .f2-uzu) #nfNorm::after { background:none; }
-  .f2-mini { z-index:17; inset:auto auto 5px 7px !important; width:27%; height:auto !important; display:flex; overflow:visible !important; } .f2-mini img { width:33.3%; aspect-ratio:3/4; object-fit:contain; filter:drop-shadow(0 2px 2px #000); }
-  .f2-mini { transition:transform .26s cubic-bezier(.3,.8,.3,1); transform-origin:0 100%; }
-  .f2-mini.big { transform:translate(calc(50cqw - 7px - 46cqw), -27cqh) scale(3.41); }
+  .f2-mini { z-index:17; inset:auto 5px 5px auto !important; width:22%; height:auto !important; display:flex; overflow:visible !important; } .f2-mini img { width:33.3%; aspect-ratio:3/4; object-fit:contain; filter:drop-shadow(0 2px 2px #000); }
+  .f2-mini { transition:transform .26s cubic-bezier(.3,.8,.3,1); transform-origin:100% 100%; }
+  .f2-mini.big { transform:translate(0, -27cqh) scale(3.95); }
   html.fx2 #lcdFrame.scn-reach:has(.f2-mini.big) #scene-reach { padding-top:44cqh; }
   #lcdFrame:not(.scn-reach) .f2-mini, #lcdFrame:not(.scn-reach) .f2-rl { display:none; }
   /* 先バレの後：左右のキャラ図柄がルーレットのように回って、テンパイ */
-  .f2-rl { z-index:17; --cw:53cqw; --ch:46.3cqw; transition:opacity .16s; }
+  .f2-rl { z-index:17; --cw:48cqw; --ch:42cqw; transition:opacity .16s; }
   .f2-rl.off { opacity:0; }
-  .f2-rl .col { position:absolute; top:50%; width:var(--cw); height:0; } .f2-rl .col.l { left:-2cqw; } .f2-rl .col.r { right:-2cqw; }
+  .f2-rl .col { position:absolute; top:50%; width:var(--cw); height:0; } .f2-rl .col.l { left:8.5cqw; } .f2-rl .col.r { right:-1.5cqw; }
   .f2-rl .st { position:absolute; left:0; top:calc(var(--ch) * -1.5); width:100%; will-change:transform; }
   .f2-rl .st img { display:block; width:100%; height:var(--ch); object-fit:contain; transition:opacity .2s; }
   .f2-rl .ok img:not(.hit) { opacity:0; }
-  .f2-rl .mid { position:absolute; left:50%; top:50%; width:23cqw; height:25cqw; margin:-46cqw 0 0 -11.5cqw; object-fit:contain; filter:drop-shadow(0 0 2px #000) drop-shadow(0 3px 4px #000); }
+  .f2-rl .mid { position:absolute; left:55%; top:50%; width:23cqw; height:25cqw; margin:-43cqw 0 0 -11.5cqw; object-fit:contain; filter:drop-shadow(0 0 2px #000) drop-shadow(0 3px 4px #000); }
   /* 初期画面（レム3・7・ラム5）と、7に昇格した時のエミリア */
   #f2Face { display:none; } html.fx2 #scene-normal:is(.f2-init, .f2-seven) #f2Face { display:block; position:absolute; inset:0; pointer-events:none; } html.fx2 #scene-normal:is(.f2-init, .f2-seven) .reel-box { visibility:hidden; }
-  #f2Face img { position:absolute; object-fit:contain; } #f2Face .a { left:-5cqw; } #f2Face .b { right:-5cqw; }
-  .f2-init #f2Face :is(.a, .b) { width:59cqw; top:50%; transform:translateY(-47%); } .f2-init #f2Face .c { width:30cqw; left:35cqw; top:50%; transform:translateY(-58%); }
-  .f2-seven #f2Face :is(.a, .b) { width:56cqw; top:50%; transform:translateY(-32%); } .f2-seven #f2Face .c { width:42cqw; left:29cqw; top:50%; transform:translateY(-118%); }
+  #f2Face img { position:absolute; object-fit:contain; } #f2Face .a { left:8cqw; } #f2Face .b { right:-4cqw; }
+  .f2-init #f2Face :is(.a, .b) { width:52cqw; top:50%; transform:translateY(-47%); } .f2-init #f2Face .c { width:27cqw; left:42cqw; top:50%; transform:translateY(-58%); }
+  .f2-seven #f2Face :is(.a, .b) { width:49cqw; top:50%; transform:translateY(-32%); } .f2-seven #f2Face .c { width:38cqw; left:36cqw; top:50%; transform:translateY(-118%); }
   /* リーチを暗く締める */
   html.fx2 #lcdFrame.scn-reach #nfNorm::after { background:radial-gradient(ellipse at 50% 52%, var(--f2a,rgba(126,34,206,.3)) 0%, rgba(6,2,12,.42) 52%, rgba(4,1,8,.9) 100%); }
   .f2-kline { z-index:3; display:flex; align-items:center; justify-content:center; }
@@ -162,6 +162,30 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell.cabinet-rainbow-glow #f2Cab .rb { opacity:1; animation:f2Lamp .7s ease-in-out infinite alternate; } @keyframes f2Lamp { from { opacity:.72; } to { opacity:1; } }
   html.fx2 #cabinetShell:has(.f2-chal) #f2Cab .l { opacity:0; animation:none; } html.fx2 #cabinetShell:has(.f2-chal:not(.red)) #f2Cab .purple, html.fx2 #cabinetShell:has(.f2-chal.red) #f2Cab .red { opacity:1; }     /* 虹は当たった時だけ */
   html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
+  /* ---- レムの役物：液晶の左にいつも居る。ふだんは少し引っ込み、光る・揺れる合図の時に身を乗り出す */
+  html.fx2 #cabinetShell #railRem { --in:-20%; left:max(0px, calc((var(--fw) - 100vw) / 2)); top:25%; bottom:auto; height:68%; width:auto; aspect-ratio:268/1150; z-index:42; opacity:1 !important; translate:var(--in) 0; transform-origin:0 100%; filter:drop-shadow(3px 2px 5px rgba(0,0,0,.6)); }
+  @media (min-width:481px) { html.fx2 #cabinetShell #railRem { --in:0%; } }
+  html.fx2 #railRemSlot { -webkit-mask-image:none; mask-image:none; overflow:visible; } html.fx2 #railRemSlot #railRemImg { display:none; } #railRemSlot .f2y { display:none; } html.fx2 #railRemSlot .f2y { display:block; width:100%; height:100%; }
+  html.fx2 #cabinetRemGlow { inset:0; z-index:1; border-radius:0; filter:none; animation:none; opacity:0; mix-blend-mode:color; background:none; transition:opacity .16s; -webkit-mask:url(rem_yaku.webp) 0 0/100% 100% no-repeat; mask:url(rem_yaku.webp) 0 0/100% 100% no-repeat; }
+  /* 実機と同じく、筐体のランプと同じ色に光る */
+  html.fx2 #cabinetShell.cabinet-gold-glow #cabinetRemGlow { opacity:.38; background:#ffc62e; } html.fx2 #cabinetShell.cabinet-red-glow #cabinetRemGlow { opacity:.62; background:#ff1f3a; } html.fx2 #cabinetShell.cabinet-rem-glow #cabinetRemGlow { opacity:.6; background:#35c6ff; }
+  html.fx2 #cabinetShell.cabinet-rainbow-glow #cabinetRemGlow { opacity:.8; background:linear-gradient(172deg,#3de08a,#27c9d8 26%,#4a8cff 46%,#c05cf0 66%,#ffb03a 88%); }
+  html.fx2 #cabinetShell:has(.rem-glow-strobe) #railRem .f2y { animation:f2Blink .36s steps(2) infinite; } @keyframes f2Blink { from { filter:brightness(1); } to { filter:brightness(1.45); } }
+  html.fx2 #cabinetShell:is(.iwakan-rempuru, :has(.rem-glow-strobe)) #railRem { animation:f2Pop 1.1s cubic-bezier(.3,.9,.3,1) both; }
+  @keyframes f2Pop { 0%,100% { translate:var(--in) 0; } 14% { translate:4% 0; } 20%,76% { translate:0% 0; } }
+  html.fx2 #cabinetShell.rail-rem-off #railRem { filter:brightness(0) drop-shadow(0 0 5px #7fd4ff); } html.fx2 #cabinetShell.cabinet-blackout #railRem { filter:brightness(.2); }
+  html.fx2.f2-norem #cabinetShell #railRem, html.fx2 body:is([data-wed="1"], [data-nffs="1"]) #cabinetShell #railRem { opacity:0 !important; }
+  /* ---- RUSH中の表示：左上 RUSH×、右上 残りと RUSH TIME、左下 出玉（実機と同じ数字） */
+  .f2n { display:none; } html.fx2 .f2n { display:inline-flex; } html.fx2 :is(#rhN, #rhD, #rushHudPlate small) { display:none; }
+  html.fx2 #rushHudPlate { inset:0; padding:0; background:none; border:0; box-shadow:none; border-radius:0; }
+  html.fx2 #rushHudPlate .t { position:absolute; left:6px; top:5px; letter-spacing:0; font:italic 900 15px/1 'Noto Sans JP',sans-serif; color:#ffd54a; -webkit-text-stroke:4px #3a0a00; paint-order:stroke fill; }
+  html.fx2 #rushHudPlate .n { position:absolute; left:6px; top:20px; display:flex; align-items:center; font:900 20px/1 'Noto Sans JP',sans-serif; color:#ffd54a; text-shadow:0 0 3px #3a0a00,0 0 3px #3a0a00; } html.fx2 #rushHudPlate .n::before { content:'×'; }
+  html.fx2 #rushHudPlate .d { position:absolute; left:15cqw; bottom:5px; margin:0; display:flex; align-items:flex-end; font:900 15px/1.3 'Noto Sans JP',sans-serif; color:#fff; -webkit-text-stroke:4px #2a0a00; paint-order:stroke fill; } #rushHudPlate .f2-dg img { filter:drop-shadow(0 2px 3px #000); }
+  html.fx2 .lamp-ripple { display:none; } html.fx2 #oniRushStage > .relative { translate:0 -7%; }
+  html.fx2 #railHud { max-width:none; margin-top:22px; } html.fx2 #railHud .rush-meta-pill { background:none; border:0; box-shadow:none; padding:0; align-items:center; gap:3px; } html.fx2 #railHud .rush-meta-pill > span:not(.f2n) { font-size:12px; color:#f0dcff; -webkit-text-stroke:3px #1b0630; paint-order:stroke fill; }
+  html.fx2 #hudRushRemain { display:none; } .f2n.fade { opacity:0; transition:opacity .2s; } .f2n.red { filter:hue-rotate(115deg) saturate(1.5); } .f2n.cyan { filter:hue-rotate(-50deg) brightness(1.3); }
+  #f2Time { display:none; } html.fx2 #f2Time { display:flex; align-items:center; gap:4px; font:900 8px/1.05 'Noto Sans JP',sans-serif; color:#a5c8ff; text-align:center; text-shadow:0 0 3px #000,0 0 3px #000; }
+  .f2-cnt { z-index:61; inset:auto 0 3% 12% !important; height:auto !important; display:flex; align-items:flex-end; justify-content:center; overflow:visible !important; } .f2-cnt i { font:italic 900 40px/1 'Noto Sans JP',sans-serif; color:#ffe066; -webkit-text-stroke:5px #3a0a00; paint-order:stroke fill; margin:0 2px; }
   /* 余計な文字を出さない：絵・色・図柄・音だけで分かるようにする（押す合図と、操作の案内だけ残す） */
   html.fx2 #reachYokokuBadge, html.fx2 #reachStepBadge, html.fx2 #reachSpCategory, html.fx2 #reachSub, html.fx2 #pushHintText, html.fx2 #normalTitle, html.fx2 #normalSub:not(.f2-keep), html.fx2 #subtleWhisperSlot,
   html.fx2 #lcdFrame:not(.aya-bonus) #bonusSubLabel, html.fx2 #lcdFrame:not(.aya-bonus) #bonusDesc, html.fx2 #lcdFrame:not(.aya-bonus) #fsSub, html.fx2 #lcdFrame:not(.aya-bonus) #fsExtra, html.fx2 .f2-chal-ui #uniBotanLabel { display:none !important; }
@@ -177,7 +201,7 @@ const Fx2 = (() => {
   html.fx2-res #resultModal > div > :not(#f2Break):not(#resRank):not(#resSummaryText):not(#btnCloseResult) { display:none; }
   html.fx2-res #f2Break { display:block; margin:0 0 8px; font-family:'Noto Sans JP',sans-serif; color:#fff; font-weight:900; }
   html.fx2-res #f2Break > div { background:none; border:0; padding:0; }
-  html.fx2-res #f2Break .tt { font-size:22px; letter-spacing:.06em; text-align:left; padding-left:8px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; color:#d8b4fe; }
+  html.fx2-res #f2Break .tt { font-size:22px; letter-spacing:.06em; text-align:left; padding-left:8px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; color:#d8b4fe; } html.fx2-res #f2Break .tt img { height:46px; display:block; }
   .f2-dg { display:inline-flex; align-items:flex-end; justify-content:center; } .f2-dg img { height:var(--h); width:auto; margin:0 -.5px; } .f2-dg em { font-style:normal; font-size:calc(var(--h)*.3); margin-left:4px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; }
   html.fx2-res #f2Break .tm { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0 8px; font-size:30px; line-height:1; font-variant-numeric:tabular-nums; -webkit-text-stroke:5px #0b0612; paint-order:stroke fill; }
   html.fx2-res #f2Break .tm span { font-size:13px; line-height:1.05; color:#a5c8ff; text-align:center; }
@@ -378,7 +402,7 @@ const Fx2 = (() => {
     document.documentElement.classList.add('fx2-res');
     const sec = Math.max(0, Math.round((Date.now() - (window.__rushT0 || Date.now())) / 1000)), p2 = (n) => String(n).padStart(2, '0');
     const L = (k) => Assets.getLogo(k) || `cut_${k}.webp`, brain = S.rushMode === 'brain';
-    b.innerHTML = `<div class="tt">TOTAL</div>${(S.rushWeddingCount > 0 && typeof DiaNum !== 'undefined' && DiaNum.html(S.rushDisp, 'min(14vw,68px)', '個')) || digits(S.rushDisp, 'min(17.5vw,84px)', '個', S.rushDisp >= BIG ? 'rd' : 'gd')}
+    b.innerHTML = `<div class="tt"><img src="gd_total.webp" alt="TOTAL"></div>${(S.rushWeddingCount > 0 && typeof DiaNum !== 'undefined' && DiaNum.html(S.rushDisp, 'min(14vw,68px)', '個')) || digits(S.rushDisp, 'min(17.5vw,84px)', '個', S.rushDisp >= BIG ? 'rd' : 'gd')}
       <div class="tm"><span>RUSH<br>TIME</span>${gt(`${p2(Math.floor(sec / 3600))}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)}`, '32px')}</div>
       <div class="rw"><img src="${L(brain ? 'brainRush' : 'oniRush')}" alt="RUSH"><u>×</u>${digits(p2(S.rushChains || 0), '50px')}</div>
       <div class="rw"><img src="${L(brain ? 'brain6000' : 'oni6000')}" alt="6000"><u>×</u>${digits(p2(n6), '50px')}</div>
@@ -403,8 +427,34 @@ const Fx2 = (() => {
     d.querySelector('.b').animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 210, fill: 'both' });
     d.querySelector('.c').animate([{ transform: 'rotate(-24deg) scaleX(0)' }, { transform: 'rotate(-24deg) scaleX(1)', offset: .5 }, { transform: 'rotate(-24deg) scaleX(1) scaleY(0)' }], { duration: 260, fill: 'both' });
     d.querySelector('.w').animate([{ opacity: 0 }, { opacity: .8 }, { opacity: 0 }], { duration: 220, delay: 110, fill: 'both' });
-    setTimeout(() => shake(18, 420), 190); setTimeout(() => d.remove(), 420);
+    setTimeout(() => shake(18, 420), 190); setTimeout(() => d.remove(), 420); count6000();
   }
+
+  // 6000：取れた数を「○○/6000」で数え上げる（画面が変わったら消す。待ち時間は増やさない）
+  let cnt = 0;
+  function count6000() {
+    clearInterval(cnt); lcdFrame.querySelectorAll('.f2-cnt').forEach(e => e.remove());
+    const d = mk('f2-cnt', `<span></span><i>/</i>${digits(6000, '30px', '', 'rd')}`), sp = d.firstChild, t0 = performance.now() + 260; let seen = false;
+    cnt = setInterval(() => {
+      const open = !fullscreenOverlay.classList.contains('hidden'), t = performance.now() - t0; seen = seen || open;
+      if (!d.isConnected || (seen && !open) || t > 3600) { clearInterval(cnt); d.remove(); return; }
+      if (t > 1700) return; const v = Math.min(6000, Math.round(6000 * Math.max(0, t) / 1500 / 15) * 15); sp.innerHTML = digits(v, '46px');
+    }, 60);
+  }
+  // RUSH中の数字を絵にする。元の文字はそのまま残し、変わったら写す（違和感の演出は元の文字を書き換えるので、それも写る）
+  const sib = (e, cls) => { let n = e.nextElementSibling; if (!n || !n.classList.contains('f2n')) { n = document.createElement('span'); n.className = 'f2n'; e.after(n); } return n; };
+  const paint = (e, html) => { const n = sib(e); if (n.dataset.v !== html) { n.dataset.v = html; n.innerHTML = html; } return n; };
+  function hud() {
+    const r = $('hudRushRemain'), n = $('rhN'), d = $('rhD'); if (!on()) return;
+    if (r) { const c = r.className, v = r.textContent.replace(/\D/g, ''), x = paint(r, v ? digits(v, '27px', '', /rainbow/.test(c) ? 'rd' : 'gb') : ''); x.className = 'f2n' + (/crimson/.test(c) ? ' red' : /cyan/.test(c) ? ' cyan' : '') + (/fade-remain/.test(c) ? ' fade' : ''); }
+    if (n) paint(n, digits(n.textContent.padStart(2, '0'), '30px')); if (d) paint(d, digits(d.textContent.replace(/\D/g, '') || '0', '34px'));
+  }
+  new MutationObserver(hud).observe($('hudRushRemain'), { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+  { const t = setInterval(() => { if (!$('rhN')) return; clearInterval(t); const m = new MutationObserver(hud), o = { childList: true, characterData: true, subtree: true }; m.observe($('rhN'), o); m.observe($('rhD'), o); hud(); }, 300); }
+  { const t = document.createElement('div'); t.id = 'f2Time'; $('rushMetaHud').insertBefore(t, $('rushMetaHud').children[1]);
+    const p2 = (x) => String(x).padStart(2, '0'); let last = '';
+    setInterval(() => { if (!on() || document.hidden || state.phase === 'NORMAL' || !window.__rushT0 || $('rushMetaHud').classList.contains('hidden')) return;
+      const s = Math.max(0, Math.round((Date.now() - window.__rushT0) / 1000)), v = `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`; if (v !== last) { last = v; t.innerHTML = '<span>RUSH<br>TIME</span>' + gt(v, '14px'); } }, 500); }
 
   // ボーナスの個数は、文字ではなく虹の数字で
   new MutationObserver(() => { const e = $('bonusMainTitle'); if (!on() || e.querySelector('.f2-dg') || lcdFrame.classList.contains('aya-bonus')) return; const m = e.textContent.match(/([\d,]+)\s*BONUS/); if (m) e.innerHTML = digits(m[1].replace(/,/g, ''), 'min(21vw,96px)', '', /^(1,?500|3,?000)$/.test(m[1]) ? 'gd' : 'rd'); }).observe($('bonusMainTitle'), { childList: true, characterData: true, subtree: true });
@@ -431,17 +481,23 @@ const Fx2 = (() => {
 
   function clear() { endChallenge(); artOff(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
   { const d = document.createElement('div'); d.id = 'f2Cab'; $('cabinetShell').appendChild(d); }
+  // 左のレム：お試し中は筐体の前に出す。綾波・カヲル・ウェディングの間は出さない（今までの見え方のまま）
+  const rem = () => { const e = $('railRem'), s = $('railRemSlot'), host = on() ? $('cabinetShell') : $('lcdBox'); if (!e || !s) return;
+    if (!s.querySelector('.f2y')) s.insertAdjacentHTML('beforeend', '<img class="f2y" src="rem_yaku.webp" alt="">');
+    if (e.parentNode !== host) host.prepend(e); noRem(); };
+  const noRem = () => document.documentElement.classList.toggle('f2-norem', !!(keep || lcdFrame.classList.contains('aya-bonus') || (typeof state !== 'undefined' && state.rushAya)));
+  new MutationObserver(noRem).observe(lcdFrame, { attributes: true, attributeFilter: ['class'] });
   const cab = () => { const d = $('f2Cab'); if (on() && !d.firstChild) d.innerHTML = '<img src="waku.webp" alt="">' + ['purple', 'red', 'gold', 'blue', 'rb'].map(k => `<img class="l ${k}" src="waku_${k}.webp" alt="">`).join(''); };
   function sync() {
-    cab(); stage();
+    cab(); stage(); rem(); hud();
     document.documentElement.classList.toggle('fx2', on()); if (!on()) { clear(); closeDoor(); }
     if (typeof refreshAllDigitDisplays === 'function') refreshAllDigitDisplays();
     const b = $('btnFx2Toggle'); if (b) b.textContent = want ? '🆕 大幅アップデート：ON（押すと今の画面と見比べ）' : '大幅アップデート：OFF（今の画面）';
   }
   function setOn(v) { want = !!v; sync(); }
-  if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; try { return await org(...a); } finally { keep--; } }; }
+  if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['bg_uzu.webp', 'zp_3.webp', 'zp_5.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zc_${n}.webp`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp`, `gt_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', 'bg_uzu.webp', 'zp_3.webp', 'zp_5.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zc_${n}.webp`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
