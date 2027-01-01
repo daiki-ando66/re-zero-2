@@ -2827,7 +2827,8 @@ function firePhysicalSplitSlash() {
 async function playGlassShatterFail(token) {
   BgmEngine.cut();
   StudioAudio.playGlassBreak();
-  FxCanvas.triggerGlassShatter();
+  const hb = window.Fx2 && Fx2.hibi(lcdFrame, { hold: 300 });
+  if (!hb) FxCanvas.triggerGlassShatter();
   lcdFrame.classList.add('shake-burst');
   await wait(760, token);
   lcdFrame.classList.remove('shake-burst');
@@ -3908,15 +3909,17 @@ async function runReRewind(token) {
     <div class="rw-num" style="position:relative;font-weight:900;font-size:clamp(46px,15vw,96px);line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(196,181,253,.9),0 2px 0 #000">0</div>
     <div class="rw-lab" style="position:relative;font-weight:900;font-size:clamp(11px,2.8vw,15px);color:#fde68a;margin-top:4px">ST 回転数</div>`;
   const nfRe = window.NewFx && NewFx.img('re');     // ★プレビュー：暗転の全画面（上のロゴまで覆う）。白黒のエミリアと時計 → 「Re:」でカラーに
+  const f2Re = !!(window.Fx2 && Fx2.on());     // ★v19 白黒は、その場で変換せず作り済みの絵を使う
   let rwBg = null, fullHost = null;
   let rwFx = null;
   if (nfRe) {
-    try { await NewFx.ready([nfRe]); } catch (e) {}
+    try { await NewFx.ready(f2Re ? [nfRe, 'nf_re_g.webp'] : [nfRe], f2Re ? 6000 : 2500); } catch (e) {}
     const sv = ov.querySelector('svg'); if (sv) sv.style.display = 'none';
     fullHost = NewFx.fullOpen();
     ov.style.background = '#000'; ov.style.zIndex = '1';
     rwBg = document.createElement('div');
-    rwBg.style.cssText = `position:absolute;inset:0;background:url(${nfRe}) center/cover;filter:grayscale(1) brightness(.55) contrast(1.1);transition:filter .5s ease`;
+    rwBg.style.cssText = `position:absolute;inset:0;background:url(${nfRe}) center/cover;${f2Re ? '' : 'filter:grayscale(1) brightness(.55) contrast(1.1);transition:filter .5s ease'}`;
+    if (f2Re) rwBg.innerHTML = '<div style="position:absolute;inset:0;background:url(nf_re_g.webp) center/cover;transition:opacity .5s ease"></div>';
     const rwShade = document.createElement('div'); rwShade.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.55),rgba(0,0,0,.15) 60%,rgba(0,0,0,.5))';
     ov.insertBefore(rwShade, ov.firstChild); ov.insertBefore(rwBg, ov.firstChild);
     rwBg.animate([{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 4200, easing: 'ease-out', fill: 'forwards' });
@@ -3928,7 +3931,7 @@ async function runReRewind(token) {
   const oldF = host.style.filter;
   try {
     BgmEngine.cut(); StudioAudio.playPuchun(); FxCanvas.setAmbient('none');
-    host.style.transition = 'filter .25s'; host.style.filter = 'grayscale(1) contrast(1.15)';
+    if (!f2Re) { host.style.transition = 'filter .25s'; host.style.filter = 'grayscale(1) contrast(1.15)'; }
     const m = ov.querySelector('.rw-m'), hh = ov.querySelector('.rw-h'), num = ov.querySelector('.rw-num'), lab = ov.querySelector('.rw-lab');
     m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
@@ -3961,7 +3964,7 @@ async function runReRewind(token) {
     host.style.filter = oldF || '';
     try { StudioAudio.playDon(); StudioAudio.playReStart(); vibe([90, 40, 160]); } catch (e) {}
     try { FxCanvas.burstRainbow(70); FxCanvas.spawnRing('#c4b5fd', 320, 9); } catch (e) {}
-    if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
+    if (rwBg && f2Re) rwBg.firstChild.style.opacity = '0'; else if (rwBg) rwBg.style.filter = 'none'; else ov.style.background = 'radial-gradient(circle at 50% 45%,rgba(91,33,182,.96),rgba(8,0,20,.98))';
     if (rwBg) {     // ★「ST最終回転 Re:Start!!」を大きく。閃光・衝撃波・揺れ・光の粒
       if (stTag) stTag.remove();
       try { NewFx.flash(ov, '#fff', 520, 9); NewFx.shake(fullHost, 16, 520); rwFx.set({ sparks: 'rainbow', rate: 1.6 }); rwFx.burst(110, 'rainbow'); rwFx.shock('#e9d5ff'); setTimeout(() => { try { rwFx.shock('#ffffff'); NewFx.shake(fullHost, 8, 300); } catch (e) {} }, 400); const rr = NewFx.rays(ov, 'rgba(230,210,255,.45)', 1, 12); rr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); } catch (e) {}
@@ -4940,7 +4943,8 @@ async function playLonginusIntro(token) {
 
     // ── 予兆：止まる・BGMが切れる・赤いノイズ・地鳴り
     try { BgmEngine.cut(); StudioAudio.playPuchun(); } catch (e) {}
-    const noise = spDiv(wrap, 'position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,30,.22) 0 2px,transparent 2px 5px);mix-blend-mode:screen;');
+    const f2n = !!(window.Fx2 && Fx2.on()), bl = (n) => f2n ? {} : { filter: `blur(${n}px)` };
+    const noise = spDiv(wrap, (f2n ? 'display:none;' : '') + 'position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,30,.22) 0 2px,transparent 2px 5px);mix-blend-mode:screen;');
     // まず画面全体をじわっと暗く（槍だけがはっきり見えるように）
     const dark = spDiv(wrap, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(20,0,0,.78),rgba(0,0,0,.94));opacity:0;');
     dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1300, easing: 'ease-in', fill: 'forwards' });
@@ -4962,9 +4966,9 @@ async function playLonginusIntro(token) {
     const hit = `translate(-50%,0) translate(0px,0px) rotate(${ang}deg) scale(1)`;
     lp.style.transform = far; lp.style.opacity = '0';
     try { StudioAudio.playWhoosh(1.47); } catch (e) {}     // ★v15 風切りが強くなって、刺さる瞬間で切れる
-    lp.animate([{ transform: far, opacity: 0, filter: 'blur(3px)' }, { transform: mid, opacity: 1, filter: 'blur(1px)' }], { duration: 1300, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+    lp.animate([{ transform: far, opacity: 0, ...bl(3) }, { transform: mid, opacity: 1, ...bl(1) }], { duration: 1300, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
     await wait(1300, token);
-    lp.animate([{ transform: mid, opacity: 1, filter: 'blur(1px)' }, { transform: hit, opacity: 1, filter: 'blur(0)' }], { duration: 170, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' });
+    lp.animate([{ transform: mid, opacity: 1, ...bl(1) }, { transform: hit, opacity: 1, ...bl(0) }], { duration: 170, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' });
     await wait(170, token);
 
     // ── 刺さる瞬間
@@ -4972,11 +4976,12 @@ async function playLonginusIntro(token) {
     vibe([80, 40, 260, 60, 120]);
     const flash = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:20;');
     flash.animate([{ opacity: 1, background: '#fff' }, { opacity: 1, background: '#e0f2fe', offset: .12 }, { opacity: .85, background: '#ff1030', offset: .3 }, { opacity: 0, background: '#600010' }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+    const f2L = window.Fx2 ? Fx2.hibi(wrap, { x: ix, y: iy, z: 2, hold: 0 }) : null;     // ★v19 ひびは絵を1枚貼る（線・輪・破片・稲妻は描かない）
     // 赤い光の柱
-    const pillar = spDiv(wrap, `position:absolute;left:${ix}px;top:0;bottom:0;width:${Math.min(W * .34, 220)}px;transform:translateX(-50%) scaleX(.1);z-index:3;mix-blend-mode:screen;background:linear-gradient(90deg,transparent,rgba(255,20,40,.55) 30%,rgba(255,235,235,.95) 50%,rgba(255,20,40,.55) 70%,transparent);filter:blur(4px);`);
+    const pillar = spDiv(wrap, `position:absolute;left:${ix}px;top:0;bottom:0;width:${Math.min(W * .34, 220)}px;transform:translateX(-50%) scaleX(.1);z-index:3;${f2L ? '' : 'mix-blend-mode:screen;'}background:linear-gradient(90deg,transparent,rgba(255,20,40,.55) 30%,rgba(255,235,235,.95) 50%,rgba(255,20,40,.55) 70%,transparent);filter:blur(4px);`);
     pillar.animate([{ transform: 'translateX(-50%) scaleX(.05)', opacity: 0 }, { transform: 'translateX(-50%) scaleX(1.2)', opacity: 1, offset: .12 }, { transform: 'translateX(-50%) scaleX(.8)', opacity: .85, offset: .5 }, { transform: 'translateX(-50%) scaleX(.15)', opacity: 0 }], { duration: 2300, easing: 'ease-out', fill: 'forwards' });
     // 衝撃波の輪（3重）
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (f2L ? 0 : 3); i++) {
       const ring = spDiv(wrap, `position:absolute;left:${ix}px;top:${iy}px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:${6 - i}px solid rgba(255,${40 + i * 60},${50 + i * 40},.95);box-shadow:0 0 18px rgba(255,30,40,.9),inset 0 0 12px rgba(255,80,80,.8);z-index:4;`);
       ring.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: `scale(${(Math.max(W, H) / 20) * (1 - i * .12)})`, opacity: 0 }], { duration: 1000 + i * 220, delay: i * 140, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
     }
@@ -4985,7 +4990,7 @@ async function playLonginusIntro(token) {
     const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.style.cssText = 'position:absolute;inset:0;z-index:2;filter:drop-shadow(0 0 3px rgba(255,255,255,.9));';
     const R = Math.max(W, H);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < (f2L ? 0 : 16); i++) {
       const a0 = (i / 16) * Math.PI * 2 + Math.random() * .3; let x = ix, y = iy, d = 'M' + x + ' ' + y;
       const len = R * (.35 + Math.random() * .5); let a = a0;
       for (let s = 0; s < 7; s++) { a += (Math.random() - .5) * .5; x += Math.cos(a) * len / 7; y += Math.sin(a) * len / 7; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
@@ -4994,13 +4999,13 @@ async function playLonginusIntro(token) {
       svg.appendChild(pth);
       pth.animate([{ strokeDashoffset: 4000 }, { strokeDashoffset: 0 }], { duration: 380, delay: Math.random() * 120, easing: 'ease-out', fill: 'forwards' });
     }
-    for (let k = 1; k <= 3; k++) {     // 同心円状のひび
+    for (let k = 1; k <= (f2L ? 0 : 3); k++) {     // 同心円状のひび
       const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('cx', ix); c.setAttribute('cy', iy); c.setAttribute('r', 28 * k * k); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'rgba(255,255,255,.55)'); c.setAttribute('stroke-width', '1.4'); c.setAttribute('stroke-dasharray', '18 10 6 14');
       svg.appendChild(c);
     }
-    wrap.appendChild(svg);
+    if (!f2L) wrap.appendChild(svg);
     // 破片
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < (f2L ? 0 : 22); i++) {
       const sz = 10 + Math.random() * 34, a = Math.random() * Math.PI * 2, dist = R * (.3 + Math.random() * .6);
       const sh = spDiv(wrap, `width:${sz}px;height:${sz * (.6 + Math.random())}px;z-index:6;clip-path:polygon(${Math.random() * 40}% 0,100% ${Math.random() * 50}%,${50 + Math.random() * 50}% 100%,0 ${50 + Math.random() * 50}%);`, 'lance-shard');
       sh.animate([{ transform: `translate(${ix}px,${iy}px) rotate(0deg)`, opacity: 1 }, { transform: `translate(${ix + Math.cos(a) * dist}px,${iy + Math.sin(a) * dist + 120}px) rotate(${(Math.random() - .5) * 900}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.1,.6,.4,1)', fill: 'forwards' });
@@ -5021,6 +5026,7 @@ async function playLonginusIntro(token) {
       out.push([d, w]);
     };
     const thunder = (count) => {
+      if (f2L) { if (count < 9) f2L.pulse(); return; }     // ひびの絵が、もう一度走るように光る
       const sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('width', W); sv.setAttribute('height', H);
       sv.style.cssText = 'position:absolute;inset:0;z-index:7;pointer-events:none;mix-blend-mode:screen;filter:drop-shadow(0 0 6px #7dd3fc) drop-shadow(0 0 18px #38bdf8);';
       const segs = [];
@@ -5043,11 +5049,12 @@ async function playLonginusIntro(token) {
 
     // ── 余韻：無音で約2秒。槍がゆっくり赤く脈打つ
     const img = lp.firstChild;
-    if (img && img.animate) img.animate([{ filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }, { filter: 'drop-shadow(0 0 26px rgba(255,20,20,1)) brightness(1.35)' }, { filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
+    if (!f2L && img && img.animate) img.animate([{ filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }, { filter: 'drop-shadow(0 0 26px rgba(255,20,20,1)) brightness(1.35)' }, { filter: 'drop-shadow(0 0 6px rgba(255,30,30,.6)) brightness(1)' }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
     const glow = spDiv(wrap, `position:absolute;left:${ix}px;top:${iy}px;width:${Math.min(W, 420)}px;height:${Math.min(W, 420)}px;transform:translate(-50%,-50%);border-radius:50%;z-index:1;background:radial-gradient(circle,rgba(255,30,40,.45),transparent 65%);`);
     glow.animate([{ opacity: .4 }, { opacity: 1 }, { opacity: .4 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
     await wait(2100, token);
 
+    if (f2L) { try { StudioAudio.playGlassBreak(); } catch (e) {} f2L.shatter(); }     // 最後に、画面ごと割れ落ちて黒へ
     // ── 暗転（黒のまま返す）
     const blk = spDiv(wrap, 'position:absolute;inset:0;background:#000;z-index:30;opacity:0;');
     blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
