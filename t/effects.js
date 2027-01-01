@@ -1987,7 +1987,7 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
     fsExtra.className = 'relative z-10 mt-2 text-xs text-slate-400';
   }
 
-  fsSub.textContent = sub;
+  fsSub.textContent = window.Fx2 && Fx2.on() && /6000$/.test(logoKey || '') ? '' : sub;
   fsMain.textContent = logoUrl && (main.includes('BONUS') || main.includes('6,000') || main.includes('12,000') || main.includes('RUSH')) ? '' : main;
   // ★v18.04 6000の画面：背景は入り方で変え、文字は大きく1行に
   const is6 = logoKey === 'oni6000' || logoKey === 'brain6000';
@@ -2002,10 +2002,10 @@ function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra =
 
 // 6000の背景：鬼がかり＝炎／脳が震える＝紫の手／レム告知＝紫の結晶／超プレミア＝金のレム。ほか（RUSH突入など）は赤い集中線
 const ART_HERO = ['虹色のレム', 'もう引っ込められませんよ？', 'PUSH', '超プレミア', '諦め注意'];
-function artHero(sub) { return ART_HERO.includes(sub) && window.NewFx && NewFx.isOn(); }
+function artHero(sub) { return !(window.Fx2 && Fx2.on()) && ART_HERO.includes(sub) && window.NewFx && NewFx.isOn(); }
 function artFor(logoKey, sub) {
   const rm = typeof state !== 'undefined' ? state.rushMode : '';
-  if (window.Fx2 && Fx2.on() && /6000$/.test(logoKey || '')) return rainbowBg() + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');     // ★v19 6000は、いつも画面いっぱいの虹
+  if (window.Fx2 && Fx2.on() && /6000$/.test(logoKey || '')) return rainbowBg();     // ★v19 6000は、いつも画面いっぱいの虹とロゴだけ
   if (logoKey === 'oni6000' && artHero(sub)) return artBg('gold_bg.jpg', { rim: true }) + '<img src="nf_goldrem.webp" class="art-hero" alt="">';
   if (logoKey === 'brain6000') return artBg(artHero(sub) ? 'gold_bg.jpg' : 'nf_brain.webp', { rim: true }) + (artHero(sub) ? '<img src="nf_goldrem.webp" class="art-hero" alt="">' : '');
   if (logoKey === 'oni6000') return artBg(rm === 'rem' ? 'nf_rem.webp' : (Assets.getVStock('oniHaikei') || Assets.getVStock('bg1500')), { rim: true });
