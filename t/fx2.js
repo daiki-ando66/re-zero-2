@@ -179,15 +179,20 @@ const Fx2 = (() => {
   /* ---- RUSH中の表示：左上 RUSH×、右上 残りと RUSH TIME、左下 出玉（実機と同じ数字） */
   .f2n { display:none; } html.fx2 .f2n { display:inline-flex; } html.fx2 :is(#rhN, #rhD, #rushHudPlate small) { display:none; }
   html.fx2 #rushHudPlate { inset:0; padding:0; background:none; border:0; box-shadow:none; border-radius:0; }
-  html.fx2 #rushHudPlate .t { position:absolute; left:6px; top:5px; letter-spacing:0; font:italic 900 15px/1 'Noto Sans JP',sans-serif; color:#ffd54a; -webkit-text-stroke:4px #3a0a00; paint-order:stroke fill; }
-  html.fx2 #rushHudPlate .n { position:absolute; left:6px; top:20px; display:flex; align-items:center; font:900 20px/1 'Noto Sans JP',sans-serif; color:#ffd54a; text-shadow:0 0 3px #3a0a00,0 0 3px #3a0a00; } html.fx2 #rushHudPlate .n::before { content:'×'; }
-  html.fx2 #rushHudPlate .d { position:absolute; left:11cqw; bottom:5px; margin:0; display:flex; align-items:flex-end; font:900 15px/1.3 'Noto Sans JP',sans-serif; color:#fff; -webkit-text-stroke:4px #2a0a00; paint-order:stroke fill; } #rushHudPlate .f2-dg img { filter:drop-shadow(0 2px 3px #000); }
-  html.fx2 .lamp-ripple { display:none; } html.fx2 #oniRushStage > .relative { translate:0 -7%; }
-  html.fx2 #lcdFrame:has(#scene-bonus:not(.hidden)) #rushHudPlate .d { visibility:hidden; }
+  html.fx2 #rushHudPlate > div { position:absolute; left:3cqw; margin:0; display:flex; align-items:center; filter:drop-shadow(0 1px 2px #000); }
+  html.fx2 #rushHudPlate .t { left:1cqw; top:1cqw; width:21cqw; aspect-ratio:211/84; font-size:0; background:url(hd_rush.webp) center/contain no-repeat; }
+  html.fx2 #rushHudPlate .n { top:9.5cqw; } html.fx2 #rushHudPlate .n::before { content:''; width:5cqw; aspect-ratio:1; margin-right:1px; background:url(hd_x.webp) center/contain no-repeat; }
+  html.fx2 #rushHudPlate .d { top:19cqw; font-size:0; } html.fx2 #rushHudPlate .d::after { content:''; width:5.6cqw; aspect-ratio:69/90; margin:1cqw 0 0 .5cqw; background:url(hd_pt.webp) center/contain no-repeat; }
+  /* 数字は1枚の帯の絵をずらして出す：絵の入れ替えが無いので、消えない・横にずれない */
+  .f2-sp1 { display:inline-block; flex:none; height:var(--h); width:calc(var(--h) * var(--r)); margin:0 calc(var(--h) * -.035); background-size:1000% 100%; background-position:calc(var(--n) * 100% / 9) 0; background-repeat:no-repeat; }
+  .f2-sp1.gt { --r:.703; background-image:url(sp_gt.webp); } .f2-sp1.gb { --r:.922; margin:0 calc(var(--h) * -.08); background-image:url(sp_gb.webp); } .f2-sp1.gd { --r:.781; margin:0 calc(var(--h) * -.07); background-image:url(sp_gd.webp); } .f2-sp1.rd { --r:.797; background-image:url(sp_rd.webp); }
+  /* 保留：中身の無い丸は出さない。意味のある時（先バレ・違和感）だけ光る */
+  html.fx2 #reserveBar [data-off], html.fx2 #rushMetaHud > [title^="残保留"] { display:none; }
+  html.fx2 .lamp-ripple { display:none; } html.fx2 #oniRushStage > .relative { translate:0 -4%; }
   html.fx2 #railHud { max-width:none; margin-top:22px; } html.fx2 #railHud .rush-meta-pill { background:none; border:0; box-shadow:none; padding:0; align-items:center; gap:3px; } html.fx2 #railHud .rush-meta-pill > span:not(.f2n) { font-size:12px; color:#f0dcff; -webkit-text-stroke:3px #1b0630; paint-order:stroke fill; }
   html.fx2 #hudRushRemain { display:none; } .f2n.fade { opacity:0; transition:opacity .2s; } .f2n.red { filter:hue-rotate(115deg) saturate(1.5); } .f2n.cyan { filter:hue-rotate(-50deg) brightness(1.3); }
-  #f2Time { display:none; } html.fx2 #f2Time { display:flex; align-items:center; gap:4px; font:900 8px/1.05 'Noto Sans JP',sans-serif; color:#a5c8ff; text-align:center; text-shadow:0 0 3px #000,0 0 3px #000; }
-  .f2-cnt { z-index:61; inset:auto 0 3% 0 !important; height:auto !important; display:flex; align-items:flex-end; justify-content:center; overflow:visible !important; } .f2-cnt i { font:italic 900 40px/1 'Noto Sans JP',sans-serif; color:#ffe066; -webkit-text-stroke:5px #3a0a00; paint-order:stroke fill; margin:0 2px; }
+  #f2Time { display:none; } html.fx2 #f2Time { display:flex; align-items:center; filter:drop-shadow(0 1px 2px #000); } #f2Time .lb { height:17px; margin-right:4px; } #f2Time .cl { height:14px; margin:0 -1px; } #f2Time > span { display:inline-flex; }
+  .f2-cnt span { display:inline-flex; } .f2-cnt { z-index:61; inset:auto 0 3% 0 !important; height:auto !important; display:flex; align-items:flex-end; justify-content:center; overflow:visible !important; } .f2-cnt i { font:italic 900 40px/1 'Noto Sans JP',sans-serif; color:#ffe066; -webkit-text-stroke:5px #3a0a00; paint-order:stroke fill; margin:0 2px; }
   /* 余計な文字を出さない：絵・色・図柄・音だけで分かるようにする（押す合図と、操作の案内だけ残す） */
   html.fx2 #reachYokokuBadge, html.fx2 #reachStepBadge, html.fx2 #reachSpCategory, html.fx2 #reachSub, html.fx2 #pushHintText, html.fx2 #normalTitle, html.fx2 #normalSub:not(.f2-keep), html.fx2 #subtleWhisperSlot,
   html.fx2 #lcdFrame:not(.aya-bonus) #bonusSubLabel, html.fx2 #lcdFrame:not(.aya-bonus) #bonusDesc, html.fx2 #lcdFrame:not(.aya-bonus) #fsSub, html.fx2 #lcdFrame:not(.aya-bonus) #fsExtra, html.fx2 .f2-chal-ui #uniBotanLabel { display:none !important; }
@@ -445,23 +450,34 @@ const Fx2 = (() => {
     cnt = setInterval(() => {
       const open = !fullscreenOverlay.classList.contains('hidden'), t = performance.now() - t0; seen = seen || open;
       if (!d.isConnected || (seen && !open) || t > 3600) { clearInterval(cnt); d.remove(); return; }
-      if (t > 1700) return; const v = Math.min(6000, Math.round(6000 * Math.max(0, t) / 1500 / 15) * 15); sp.innerHTML = digits(v, '46px');
+      if (t > 1700) return; const v = Math.min(6000, Math.round(6000 * Math.max(0, t) / 1500 / 15) * 15); strip(sp, v, 'gd', '46px');
     }, 60);
   }
   // RUSH中の数字を絵にする。元の文字はそのまま残し、変わったら写す（違和感の演出は元の文字を書き換えるので、それも写る）
   const sib = (e, cls) => { let n = e.nextElementSibling; if (!n || !n.classList.contains('f2n')) { n = document.createElement('span'); n.className = 'f2n'; e.after(n); } return n; };
-  const paint = (e, html) => { const n = sib(e); if (n.dataset.v !== html) { n.dataset.v = html; n.innerHTML = html; } return n; };
+  const strip = (el, v, set, h) => {      // 変わった桁だけ、絵の位置をずらす
+    v = String(v); if (el.dataset.s !== set + v.length) { el.dataset.s = set + v.length; el.innerHTML = [...v].map(() => `<b class="f2-sp1 ${set}" style="--h:${h}"></b>`).join(''); }
+    [...v].forEach((c, i) => { const b = el.children[i]; if (b.dataset.n !== c) { b.dataset.n = c; b.style.setProperty('--n', c); } });
+  };
   function hud() {
     const r = $('hudRushRemain'), n = $('rhN'), d = $('rhD'); if (!on()) return;
-    if (r) { const c = r.className, v = r.textContent.replace(/\D/g, ''), x = paint(r, v ? digits(v, '27px', '', /rainbow/.test(c) ? 'rd' : 'gb') : ''); x.className = 'f2n' + (/crimson/.test(c) ? ' red' : /cyan/.test(c) ? ' cyan' : '') + (/fade-remain/.test(c) ? ' fade' : ''); }
-    if (n) paint(n, digits(n.textContent.padStart(2, '0'), '30px')); if (d) paint(d, digits(d.textContent.replace(/\D/g, '') || '0', '34px'));
+    if (r) { const c = r.className, v = r.textContent.replace(/\D/g, ''), x = sib(r); strip(x, v, /rainbow/.test(c) ? 'rd' : 'gb', '27px'); x.className = 'f2n' + (/crimson/.test(c) ? ' red' : /cyan/.test(c) ? ' cyan' : '') + (/fade-remain/.test(c) ? ' fade' : ''); }
+    if (n) strip(sib(n), n.textContent.padStart(2, '0'), 'gd', '8.8cqw'); if (d) strip(sib(d), d.textContent.replace(/\D/g, '') || '0', 'gd', '6.6cqw');
   }
   new MutationObserver(hud).observe($('hudRushRemain'), { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
   { const t = setInterval(() => { if (!$('rhN')) return; clearInterval(t); const m = new MutationObserver(hud), o = { childList: true, characterData: true, subtree: true }; m.observe($('rhN'), o); m.observe($('rhD'), o); hud(); }, 300); }
   { const t = document.createElement('div'); t.id = 'f2Time'; $('rushMetaHud').insertBefore(t, $('rushMetaHud').children[1]);
-    const p2 = (x) => String(x).padStart(2, '0'); let last = '';
-    setInterval(() => { if (!on() || document.hidden || state.phase === 'NORMAL' || !window.__rushT0 || $('rushMetaHud').classList.contains('hidden')) return;
-      const s = Math.max(0, Math.round((Date.now() - window.__rushT0) / 1000)), v = `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`; if (v !== last) { last = v; t.innerHTML = '<span>RUSH<br>TIME</span>' + gt(v, '14px'); } }, 500); }
+    t.innerHTML = '<img class="lb" src="hd_time.webp" alt="RUSH TIME"><span></span><img class="cl" src="gt_c.webp" alt=":"><span></span><img class="cl" src="gt_c.webp" alt=":"><span></span>';
+    const p2 = (x) => String(x).padStart(2, '0'), sp = t.querySelectorAll('span');
+    const tick = () => {      // 1秒ちょうどの所で進める（間隔がばらつかない）
+      let w = 500;
+      if (on() && !document.hidden && state.phase !== 'NORMAL' && window.__rushT0 && !$('rushMetaHud').classList.contains('hidden')) {
+        const e = Math.max(0, Date.now() - window.__rushT0), s = Math.floor(e / 1000); w = 1010 - e % 1000;
+        [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].forEach((x, i) => strip(sp[i], p2(x), 'gt', '14px'));
+      }
+      setTimeout(tick, w);
+    };
+    tick(); }
 
   // ボーナスの個数は、文字ではなく虹の数字で
   new MutationObserver(() => { const e = $('bonusMainTitle'); if (!on() || e.querySelector('.f2-dg') || lcdFrame.classList.contains('aya-bonus')) return; const m = e.textContent.match(/([\d,]+)\s*BONUS/); if (m) e.innerHTML = digits(m[1].replace(/,/g, ''), 'min(21vw,96px)', '', /^(300|1,?500|3,?000)$/.test(m[1]) ? 'gd' : 'rd'); }).observe($('bonusMainTitle'), { childList: true, characterData: true, subtree: true });
@@ -504,7 +520,7 @@ const Fx2 = (() => {
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', 'bg_uzu.webp', 'zp_3.webp', 'zp_5.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zc_${n}.webp`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['gd_total.webp', ...['gt', 'gb', 'gd', 'rd'].map(x => `sp_${x}.webp`), 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zp_3.webp', 'zp_5.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zc_${n}.webp`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
