@@ -76,6 +76,9 @@ const Fx2 = (() => {
   html.fx2 #lcdFrame.scn-reach.f2-sp #reachSub { margin-top:auto; font-size:12px; }
   html.fx2 #lcdFrame.scn-reach.f2-sp #nfNorm::after { background:none; }
   .f2-mini { z-index:17; inset:auto auto 5px 7px !important; width:27%; height:auto !important; display:flex; overflow:visible !important; } .f2-mini img { width:33.3%; aspect-ratio:3/4; object-fit:contain; filter:drop-shadow(0 2px 2px #000); }
+  .f2-mini { transition:transform .26s cubic-bezier(.3,.8,.3,1); transform-origin:0 100%; }
+  .f2-mini.big { transform:translate(calc(50cqw - 7px - 46cqw), -27cqh) scale(3.41); }
+  html.fx2 #lcdFrame.scn-reach:has(.f2-mini.big) #scene-reach { padding-top:44cqh; }
   #lcdFrame:not(.scn-reach) .f2-mini { display:none; }
   /* リーチを暗く締める */
   html.fx2 #lcdFrame.scn-reach #nfNorm::after { background:radial-gradient(ellipse at 50% 52%, var(--f2a,rgba(126,34,206,.3)) 0%, rgba(6,2,12,.42) 52%, rgba(4,1,8,.9) 100%); }
@@ -99,9 +102,6 @@ const Fx2 = (() => {
   /* 残り10回転 */
   .f2-last { z-index:30; box-shadow:inset 0 0 calc(26px + var(--k)*6px) calc(2px + var(--k)*1.6px) rgba(147,51,234,.85); }
   .f2-last.end { box-shadow:inset 0 0 90px 20px rgba(220,20,60,.9); }
-  .f2-last .pl { position:absolute; right:0; top:9px; padding:3px 10px 4px 20px; background:linear-gradient(270deg,rgba(20,4,36,.96) 74%,transparent); border-right:4px solid #d8b4fe; color:#f3e8ff; font:900 15px/1 'Noto Sans JP',sans-serif; display:flex; align-items:baseline; gap:5px; text-shadow:0 2px 4px #000; }
-  .f2-last .pl b { font-size:28px; line-height:1; color:#fff; font-variant-numeric:tabular-nums; }
-  .f2-last.end .pl { border-color:#ff5a70; background:linear-gradient(270deg,rgba(50,0,8,.96) 74%,transparent); }
   /* 軽くする：見えない時まで効いていた「色の重ね合わせ」と、絵の上に重なる光の膜をやめる */
   html.fx2 #premiaFrameOverlay:not(.premia-on) { mix-blend-mode:normal; visibility:hidden; }
   html.fx2 #oniRushStage:not(.oni-bg-blue) #oniHaikeiTint { mix-blend-mode:normal; visibility:hidden; }
@@ -128,6 +128,16 @@ const Fx2 = (() => {
   #f2Break { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-bottom:10px; }
   #f2Break > div { background:rgba(0,0,0,.6); border:1px solid rgba(216,180,254,.5); border-radius:10px; padding:7px 2px; font-weight:900; line-height:1.1; }
   #f2Break small { display:block; font-size:13px; color:#ddd6fe; } #f2Break b { font-size:22px; color:#fff; } #f2Break .g { border-color:#fde047; } #f2Break .g small, #f2Break .g b { color:#fde68a; }
+  #reachTitle.f2-tl img { transition:opacity .16s; } html.fx2:has(#yakumonoLogoWrap.yakumono-dropped) #reachTitle.f2-tl img { opacity:0; }   /* 役物のロゴが降りている間は、題名を重ねない */
+  html.fx2 .f2-off, html.fx2 .rw-sub { display:none !important; }
+  html.fx2 #reachTitle:not(.f2-tl):not(.f2-kp) { visibility:hidden; }
+  .f2-lastshow { display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); z-index:44; }
+  .f2-lastshow img { width:80%; margin-top:-16%; filter:drop-shadow(0 6px 12px rgba(0,0,0,.85)); }
+  /* 余計な文字を出さない：絵・色・図柄・音だけで分かるようにする（押す合図と、操作の案内だけ残す） */
+  html.fx2 #reachYokokuBadge, html.fx2 #reachStepBadge, html.fx2 #reachSpCategory, html.fx2 #reachSub, html.fx2 #pushHintText, html.fx2 #normalTitle, html.fx2 #normalSub:not(.f2-keep), html.fx2 #subtleWhisperSlot,
+  html.fx2 #lcdFrame:not(.aya-bonus) #bonusSubLabel, html.fx2 #lcdFrame:not(.aya-bonus) #bonusDesc, html.fx2 #lcdFrame:not(.aya-bonus) #fsSub, html.fx2 #lcdFrame:not(.aya-bonus) #fsExtra, html.fx2 .f2-chal-ui #uniBotanLabel { display:none !important; }
+  html.fx2 #uniBotanHint:not(.hidden) { font-size:0; text-shadow:none; } html.fx2 #uniBotanHint::before { content:'PUSH!!'; font:italic 900 34px/1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 1px #3a0a00) drop-shadow(0 0 2px #3a0a00) drop-shadow(0 3px 3px #000); }
+  html.fx2 #bonusMainTitle .f2-dg img { filter:drop-shadow(0 4px 5px rgba(0,0,0,.8)); }
   html.fx2-door #res6000Cell, html.fx2-door #res1500Cell { display:none; }
   /* 終了画面：実機と同じ並び（TOTAL → RUSH TIME → RUSH × 回数 → 6000 × 回数） */
   html.fx2-res #resultModal > div { background:radial-gradient(ellipse at 50% 42%,rgba(4,2,10,.5),rgba(4,2,10,.12) 75%); border-color:transparent; box-shadow:none; padding:8px 4px; max-width:440px; }
@@ -197,7 +207,8 @@ const Fx2 = (() => {
     lcdFrame.querySelectorAll('.f2-kline').forEach(e => e.remove()); artOff();
     if (!on() || !sc) return;
     const c = sc.isPremier || sc.isWhale ? 'rgba(217,119,6,.42)' : sc.titleColor === 'gold' ? 'rgba(217,119,6,.36)' : sc.titleColor === 'red' ? 'rgba(190,18,60,.36)' : 'rgba(126,34,206,.32)';
-    lcdFrame.style.setProperty('--f2a', c);
+    lcdFrame.style.setProperty('--f2a', c); $('reachTitle').classList.remove('f2-tl', 'f2-kp');
+    if (!sc.nfPass) reels(sc);
   }
 
   // SPのタイトルをロゴの絵にする（金の「鬼がかったやり方」はRUSH確定のSPだけ。期待度の色は上の札と背景の光で見せる）
@@ -209,19 +220,24 @@ const Fx2 = (() => {
     a.style.setProperty('--pt', `url(${gold ? 'wd_pt2' : 'wd_pt4'}.webp)`);
     a.style.backgroundImage = w === 'pete' ? 'radial-gradient(ellipse at 50% 70%, #3b0f52, #07030d 75%)' : `linear-gradient(rgba(8,2,14,.3),rgba(8,2,14,.3)), url(${w || red || gold ? '1500.jpg' : '300.jpg'})`;
     lcdFrame.classList.add('f2-sp');
+  }
+  function reels(sc) {
     const t = sc.tenpaiNum || 7, src = (n) => Assets.getDigit(n);
-    const m = mk('f2-mini', [t, 1, t].map(n => `<img src="${src(n)}" alt="">`).join('')), mid = m.children[1]; let n = 1;
+    const m = mk('f2-mini big', [t, 1, t].map(n => `<img src="${src(n)}" alt="">`).join('')), mid = m.children[1]; let n = 1;
     clearInterval(mini); mini = setInterval(() => { if (!m.isConnected) return clearInterval(mini); n = n % 8 + 1; mid.src = src(n); }, 130);
   }
   function artOff() { clearInterval(mini); const a = $('f2Art'); if (a) a.className = ''; lcdFrame.classList.remove('f2-sp'); lcdFrame.querySelectorAll('.f2-mini').forEach(e => e.remove()); }
   // カットインの帯：元からあるアニメの絵（レム・ペテルギウス）に、色つきの放射を敷いたもの
   const cutin = (color) => on() ? `ci_${who(state.pendingReach || { title: '' }) || 'rem'}_${color}.webp` : null;
   function title(sc) {
-    const e = $('reachTitle'); if (!e) return; e.classList.remove('f2-tl'); if (!on() || !sc) return;
-    if (sc.nfPass || sc.isWhale) return;
+    const e = $('reachTitle'); if (!e) return; e.classList.remove('f2-tl', 'f2-kp'); if (!on() || !sc) return;
+    if (sc.nfPass || sc.isWhale) e.classList.add('f2-kp');
+    if (sc.nfPass) return;
+    lcdFrame.querySelectorAll('.f2-mini').forEach(x => x.classList.remove('big'));
+    if (sc.isWhale) return;
     art(sc);
     const f = sc.isPremier && /鬼がかった/.test(sc.category) ? 'oniyari' : /ペテルギウス/.test(sc.title) ? 'pete' : /エルザ/.test(sc.title) ? 'elsa' : /抗え/.test(sc.title) ? 'aragae' : /ウルガルム/.test(sc.title) ? 'urga' : '';
-    if (!f) return;
+    if (!f) { e.classList.add('f2-kp'); return; }
     e.innerHTML = `<img src="lg_${f}.webp" alt="${sc.title}">`; e.classList.add('f2-tl');
   }
 
@@ -247,10 +263,27 @@ const Fx2 = (() => {
   let last = null;
   function tension(n) {
     if (!on() || !(n > 0 && n <= 10)) { if (last) { last.remove(); last = null; } return; }
-    if (!last || !last.isConnected) last = mk('f2-last', '<div class="pl"></div>');
+    if (!last || !last.isConnected) last = mk('f2-last', '');
     last.style.setProperty('--k', 10 - n); last.classList.toggle('end', n === 1);
-    const pl = last.querySelector('.pl'); pl.innerHTML = n === 1 ? '<b>LAST</b>' : `あと<b>${n}</b>`;
-    pl.animate([{ transform: 'translateX(14px)' }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+  }
+
+  // ---------------- 4.5 最終回転：毎回 LAST（リコリコと同じ流れ）。結果がどうなっても、ここまでの見た目と長さは同じ
+  const lastReels = () => state.rushMode === 'brain' ? brainReels : state.rushMode === 'rem' ? remReels : oniReels;
+  async function lastSpin(tok) {
+    tension(1); BgmEngine.cut();
+    (state.rushMode === 'brain' ? randomBrainMissReels : state.rushMode === 'rem' ? randomRemMissReels : randomOniMissReels)(true);
+    const d = mk('f2-lastshow', '<img src="lg_last.webp" alt="LAST">'), im = d.firstChild;
+    d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: 'both' });
+    im.animate([{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .5 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-in', fill: 'both' });
+    setTimeout(() => { if (d.isConnected) { snd('playDon'); shake(8, 220); try { vibe([40]); } catch (e) {} } }, 150); setTimeout(() => { if (d.isConnected) snd('playSoftHeartbeat'); }, 620);
+    try {
+      await wait(1100, tok);
+      await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'both' }).finished;
+    } finally { d.remove(); }
+  }
+  async function lastStop(tok) {      // 左・右・中の順に止まって、ハズレの目
+    const R = lastReels();
+    for (const [i, t] of [[0, 130], [2, 190], [1, 420]]) { if (R[i]) R[i].classList.remove('oni-reel-spin'); snd('playCursor'); await wait(t, tok); }
   }
 
   // ---------------- 5. RUSH終了：鉄の扉が閉まり、その上に結果
@@ -271,7 +304,7 @@ const Fx2 = (() => {
     }, 245);
     // 内訳：合計と合うように並べる（3000直行で始まった分は 3000 として出す）
     const S = state, n6 = S.rush6000Count || 0, n15 = S.rush1500Count || 0, n3 = S.rush300Count || 0;
-    const rest = Math.round((S.rushDisp - (S.rushWeddingCount || 0) * 12000 - n6 * SPEC.DISP_6000 - n15 * SPEC.DISP_1500 - n3 * SPEC.DISP_300) / SPEC.DISP_3000);
+    const rest = Math.round((S.rushDisp - n6 * SPEC.DISP_6000 - n15 * SPEC.DISP_1500 - n3 * SPEC.DISP_300) / SPEC.DISP_3000);
     let b = $('f2Break'); if (!b) { b = document.createElement('div'); b.id = 'f2Break'; const g = $('resNet').closest('.grid'); g.parentNode.insertBefore(b, g.nextSibling); }
     document.documentElement.classList.add('fx2-res');
     const sec = Math.max(0, Math.round((Date.now() - (window.__rushT0 || Date.now())) / 1000)), p2 = (n) => String(n).padStart(2, '0');
@@ -302,6 +335,10 @@ const Fx2 = (() => {
     setTimeout(() => shake(18, 420), 190); setTimeout(() => d.remove(), 420);
   }
 
+  // ボーナスの個数は、文字ではなく虹の数字で
+  new MutationObserver(() => { const e = $('bonusMainTitle'); if (!on() || e.querySelector('.f2-dg') || lcdFrame.classList.contains('aya-bonus')) return; const m = e.textContent.match(/([\d,]+)\s*BONUS/); if (m) e.innerHTML = digits(m[1].replace(/,/g, ''), 'min(21vw,96px)'); }).observe($('bonusMainTitle'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { const e = $('normalSub'); e.classList.toggle('f2-keep', /精算|リセット/.test(e.textContent)); }).observe($('normalSub'), { childList: true, characterData: true, subtree: true });
+
   function clear() { endChallenge(); artOff(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
   function sync() {
     document.documentElement.classList.toggle('fx2', on()); if (!on()) { clear(); closeDoor(); }
@@ -310,10 +347,12 @@ const Fx2 = (() => {
   function setOn(v) { want = !!v; sync(); }
   if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; try { return await org(...a); } finally { keep--; } }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; ['nf_rem.webp', 'bg_castle.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].map(n => `rd_${n}.webp`), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; ['nf_rem.webp', 'bg_castle.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].map(n => `rd_${n}.webp`), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
+  const lastTest = (bt) => runRushFxTest({ setup: () => { state.stRemaining = 4; if (bt && bt !== 'RESTART') DevForce.f2rev = true;
+    const m = { isReserve: false, remSakibare: false, remPat: 'NORMAL' }; state.stLookaheadQueue = [0, 1, 2, 3].map(i => ({ ...m, hit: i === 3 && !!bt, bonusType: i === 3 && bt ? bt : null })); updateStatsUI(); } });
   const TEST = {
     f2_toggle: () => { setOn(!want); showToast(want ? '🆕 大幅アップデート ON' : '大幅アップデート OFF（今の画面）', 1700); },
     f2_win: () => { DevForce.f2chal = 'win'; direct('1500_RUSH'); },
@@ -329,6 +368,7 @@ const Fx2 = (() => {
     f2_go: () => runRushFxTest({ setup: () => { const t = setInterval(() => { clearInterval(t); readyGo('INIT_1500'); }, 950); } }),
     f2_gogold: () => runRushFxTest({ setup: () => { setTimeout(() => readyGo('BONUS_6000', { gold: true }), 950); } }),
     f2_last10: () => runRushFxTest({ setup: () => { state.stRemaining = 11; for (let i = 0; i < 16; i++) state.stLookaheadQueue.push({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }); updateStatsUI(); } }),
+    f2_last: () => lastTest(false), f2_last15: () => lastTest('BONUS_1500'), f2_last3: () => lastTest('BONUS_300'), f2_lastre: () => lastTest('RESTART'),
     f2_door: () => runRushFxTest({ setup: () => { window.__rushT0 = Date.now() - 2537000; state.rushDisp = 24300; state.rushNet = 22600; state.rushChains = 7; state.rush6000Count = 3; state.rush1500Count = 4; state.rush300Count = 1; setTimeout(() => { if (state.phase === 'RUSH') { stopAuto(); finishRush(null, false); } }, 600); } }),
     f2_6000: () => runRushFxTest({ hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi'; } })
   };
@@ -339,7 +379,7 @@ const Fx2 = (() => {
   }
   function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
 
-  return { on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, cutin, readyGo, tension, door, hit6000, clear, test };
+  return { on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<i></i>'; n.appendChild(k); }; put(); }

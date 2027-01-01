@@ -3931,7 +3931,8 @@ async function runReRewind(token) {
     m.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2160deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     hh.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-180deg)' }], { duration: 3600, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
     let stTag = null;
-    if (rwBg) {     // ★プレビュー：まず「ST最終回転」を大きく（オート中は回転数を見ていないため）
+    if (rwBg && !(window.Fx2 && Fx2.on())) {     // （★v19 は先に LAST を出しているので省く）
+      // ★プレビュー：まず「ST最終回転」を大きく（オート中は回転数を見ていないため）
       num.style.opacity = '0'; lab.style.opacity = '0'; ov.querySelector('.rw-sub').style.opacity = '0';
       stTag = document.createElement('div');
       stTag.style.cssText = 'position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(44px,14vw,84px);z-index:8';
