@@ -17,7 +17,6 @@ const SPEC = {
   WEDDING_WINDOW: 10,   // ウェディング判定窓：6000獲得直後だけ10保留連分を判定（残保留4個＋先の6回転）
   WEDDING_WINDOW_SIM: 10,
   KAWORU_LAST: 10,      // 最後のシ者：ST残り10回転以内の6000で発動
-  CURTAIN_LAST: 12, CURTAIN_RATE: 0.62,      // ★v19 カーテン復活：ST残り12回転以内の300／1500のうち62%を隠し、リザルトのカーテンのあとで復活させる（諦め注意と合わせて、カーテンの約1/20）
   AKIRAME_LAST: 3,      // 諦め注意：ST残り3回転以内（ラスト3回転）の6000で発動（最後のシ者が優先）
   KAWORU_DISP: 25000,   // 最後のシ者：RUSH累計払出がこの値以上で発動（RUSHあたり約1/530）
   ST_DENSA: 140,
@@ -131,7 +130,7 @@ const state = {
   pendingReach: null,
   pendingRushHit: null,
   pendingResultRevival: false,
-  kaworuHidden: null, pendingHead: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null, longSb: null, skipping: false, skipResume: false, rushAya: false, rushKwDone: false,
+  kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, cmStreak: null, longSb: null, skipping: false, skipResume: false, rushAya: false, rushKwDone: false,
   hasVStock: false,
   hasVStockRed: false,
   vStockBlue6000: false, vPromoNow: false,
@@ -855,8 +854,8 @@ async function resolveNormalReach() {
     hideUniversalBotan();
 
     if (isRush) {
-      // ★v19 復活は「レース → 鬼がかってますね」だけ。RUSHの1/50（赤ボタンを除いた62%の中で引く）
-      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .02 / .62;
+      // ★v19 復活は「レース → 鬼がかってますね」だけ。RUSHの1/20（赤ボタンを除いた62%の中で引く）
+      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .05 / .62;
       const isRevival = f2c ? /^rev/.test(f2c) : !isRedButton && ru < (F2 ? OKA : 0.45);
       if (isRevival) {
         if (window.Fx2) Fx2.challengeLose();
@@ -939,7 +938,7 @@ function tryLongSb() {
   const q = state.stLookaheadQueue, i = q.findIndex(s => s.hit);
   if (i < (forced ? 1 : 5) || i > 15) return null;
   const s = q[i];
-  if (s.curtain || s.longRolled || s.bonusType === 'RESTART' || (!infiniteRushMode && i >= state.stRemaining - SPEC.KAWORU_LAST)) return null;
+  if (s.longRolled || s.bonusType === 'RESTART' || (!infiniteRushMode && i >= state.stRemaining - SPEC.KAWORU_LAST)) return null;
   s.longRolled = true;
   let kind = null;
   if (state.rushMode === 'rem') { if (s.remDefer && (forced || Math.random() < 0.5)) kind = 'remlamp'; }
@@ -1002,11 +1001,7 @@ function fillStLookaheadQueue(spare = 0) {
     const slot = { hit: isHit, bonusType, isReserve: false, remSakibare: false, remPat: 'NORMAL' };
     state.stLookaheadQueue.push(slot);
 
-    if (isHit && (bonusType === 'BONUS_1500' || bonusType === 'BONUS_300') && !infiniteRushMode && window.Fx2 && Fx2.on() && !(TestMode.active && DevForce.nextRushHit)) {
-      const k = state.stRemaining + spare - state.stLookaheadQueue.length;     // 当たる回転での残り回数
-      if (k >= 0 && k < SPEC.CURTAIN_LAST && Math.random() < SPEC.CURTAIN_RATE) slot.curtain = true;
-    }
-    if (isHit && !slot.curtain && bonusType !== 'RESTART' && state.rushMode === 'rem' && !state.remSakibareActive && !state.rushCustNoNotice) {
+    if (isHit && bonusType !== 'RESTART' && state.rushMode === 'rem' && !state.remSakibareActive && !state.rushCustNoNotice) {
       const spinsAhead = state.stLookaheadQueue.length - 1;
       if (spinsAhead >= 1 && (infiniteRushMode || spinsAhead < state.stRemaining - 1 + spare) && Math.random() < 0.85) {
         const is6 = bonusType === 'BONUS_6000';
@@ -1294,7 +1289,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   window.__rushT0 = Date.now();
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingHead = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
   state.rushAya = false; state.rushKwDone = false;
 
   if (rushMetaHud) rushMetaHud.classList.remove('hidden');
@@ -1313,7 +1308,7 @@ async function afterBonusReserveCheck(prevType) {
   const tok = ++seqToken;
   // 「最後のシ者」で先に抽選済みの頭があれば使う（skip＝潜伏中に消化済みの回転数。内部確率は変わらない）
   let head = null, skip = 0;
-  if (state.preHead && (prevType === 'BONUS_6000' || state.preHead.rv)) { head = state.preHead; skip = state.preSkip || 0; }
+  if (prevType === 'BONUS_6000' && state.preHead) { head = state.preHead; skip = state.preSkip || 0; }
   state.preHead = null; state.preSkip = 0;
   if (!head) head = drawNewStHead(prevType);
   const slots = head.slots;
@@ -1455,7 +1450,7 @@ function spinRushOnce() {
 
   // ★最後のシ者：当たりを潜伏中。ここで消化している回転は、実は「次のSTの最初の数回転」（ハズレ）。見た目はST残りの消化
   if (state.kaworuHidden) {
-    if (!infiniteRushMode && state.stRemaining <= 0) return state.kaworuHidden.rv ? { type: 'ST_END', curtain: true, revival: state.kaworuHidden.rv } : { type: 'ST_END', kaworu: true, akirame: !!state.kaworuHidden.akirame, revival: 'BONUS_6000' };
+    if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END', kaworu: true, akirame: !!state.kaworuHidden.akirame, revival: 'BONUS_6000' };
     return { type: 'MISS', teaser: null };
   }
   let slot = null;
@@ -1505,17 +1500,6 @@ function spinRushOnce() {
       return { type: 'MISS', teaser: null };
     }
     state.preHead = head; state.preSkip = 0;
-  } else if (slot && slot.hit && slot.curtain && !infiniteRushMode && state.stRemaining > 0 && !state.longSb && !state.cmStreak && !litRem) {
-    // ★v19 カーテン復活：300／1500を隠して、そのままハズレに見せる（最後のシ者と同じ仕組み・内部確率は不変）。隠している回転は「次のSTの最初のk回転」なので、先に抽選しておく
-    const head = drawNewStHead(slot.bonusType), k = state.stRemaining; head.rv = true;
-    for (let i = SPEC.ST_RESERVE; i < k && !head.hitSlot && !head.extSlots.some(x => x.hit); i++) { const h = Math.random() < SPEC.ST_PROB; head.extSlots.push({ hit: h, bonusType: h ? drawRushBonusType() : null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }); }
-    const first = head.slots.concat(head.extSlots).findIndex(x => x.hit);
-    if (first < 0 || first >= k) {
-      state.kaworuHidden = { head, k, rv: slot.bonusType };
-      state.stLookaheadQueue = []; state.reserveQueue = []; state.remSakibareActive = false;
-      return { type: 'MISS', teaser: null };
-    }
-    state.preHead = head; state.preSkip = 0;     // 次のSTのすぐ先に当たりがある時は隠さず、抽選済みの頭をそのまま使う
   }
 
   // ★v10 遠い所で決めたレム点灯：遠い先バレに回らなかったものは、いつも通り4回転以内に入ったら点灯
@@ -1539,7 +1523,7 @@ function spinRushOnce() {
       state.kaworuHidden = { head: state.preHead || drawNewStHead('BONUS_6000'), k: 0, akirame: true }; state.preHead = null; state.preSkip = 0;
       return { type: 'ST_END', kaworu: true, akirame: true, revival: 'BONUS_6000' };
     }
-    return { type: 'ST_END', revival: slot.bonusType, curtain: !!slot.curtain };
+    return { type: 'ST_END', revival: slot.bonusType };
   }
 
   if (slot && slot.hit) {
@@ -1568,7 +1552,7 @@ function spinRushOnce() {
     if (state.cmStreak) return { type: 'MISS', teaser: 'ONI_CM_STREAK' };
     const q = state.stLookaheadQueue;
     if (state.reserveQueue.length === 0 && state.stRemaining > 12 && q[0] && !q[0].hit && q[1]) {
-      if (q[1].hit && q[1].bonusType !== 'RESTART' && !q[1].cmRolled && !q[1].curtain) {
+      if (q[1].hit && q[1].bonusType !== 'RESTART' && !q[1].cmRolled) {
         q[1].cmRolled = true;
         const is6 = q[1].bonusType === 'BONUS_6000', r = Math.random();
         const kind = (is6 && r < 0.03) ? '6000' : (r2 => r2 < 0.03 ? 'bronze' : r2 < 0.055 ? 'silver' : r2 < 0.07 ? 'gold' : null)(Math.random());
@@ -1967,7 +1951,7 @@ function handleRushEvent(ev, { fromAuto = false } = {}) {
   const useLast = !!(window.Fx2 && Fx2.on()) && !infiniteRushMode && (ev.type === 'ST_END' || !!ev.lastRe);     // ★v19 最終回転は毎回 LAST
   try { if (ev.type === 'ST_END') PlayLog.add('E', { rev: ev.revival || null, kw: ev.kaworu ? 1 : 0 }); else PlayLog.add('R', { bt: ev.type, st: infiniteRushMode ? null : SPEC.ST_TOTAL - state.stRemaining, ch: state.rushChains + 1, mode: state.rushMode, sak: ev.fromRemSakibare ? 1 : 0, pat: ev.remPat || null }); } catch (e) {}
   if (ev.type === 'ST_END') state.autoResume = false;     // ★v17.07 リザルトで止める
-  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu && !(ev.curtain && state.kaworuHidden)) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); if (useLast) runLastSpin(ev); else finishRush(ev.revival || null, !!ev.kaworu); return; }
+  if (ev.type === 'ST_END') { if (ev.revival && !infiniteRushMode) { try { Records.noteRushHit(ev.revival); } catch (e) {} } if (ev.revival && !infiniteRushMode && !ev.kaworu) pmNote({ BONUS_300: 'last300', BONUS_1500: 'last1500', BONUS_6000: 'last6000', RESTART: 'lastRestart' }[ev.revival] || 'lastRestart'); if (useLast) runLastSpin(ev); else finishRush(ev.revival || null, !!ev.kaworu); return; }
   if (!infiniteRushMode) { try { Records.noteRushHit(ev.type); } catch (e) {} }     // ★v16 6000・Re:Start・300 の連続
   if (useLast) { runLastSpin(ev); return; }
   handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: !!ev.lastRe });
@@ -1981,7 +1965,7 @@ async function runLastSpin(ev) {
     if (ev.lastRe) { Fx2.tension(0); handleRushHitSequence(ev.type, { fromRemSakibare: !!ev.fromRemSakibare, remPat: ev.remPat || null, cmSudden: ev.cmSudden || null, lastRe: true }); return; }
     await Fx2.lastStop(tok);
   } catch (e) { return; }
-  const now = ev.revival && !ev.kaworu && !ev.curtain && (DevForce.f2rev || Math.random() < 0.5); DevForce.f2rev = false;
+  const now = ev.revival && !ev.kaworu && (DevForce.f2rev || Math.random() < 0.5); DevForce.f2rev = false;
   if (now) { Fx2.tension(0); state.pendingKaworu = null; state.pendingResultRevival = ev.revival; document.getElementById('btnCloseResult').click(); return; }
   finishRush(ev.revival || null, !!ev.kaworu);
 }
@@ -2117,7 +2101,7 @@ function finishRush(revivalType = null, kaworu = false) {
   state.pendingResultRevival = revivalType || false;
   state.pendingKaworu = null;
   if (kaworu && state.kaworuHidden) { state.pendingKaworu = state.kaworuHidden; }
-  state.pendingHead = state.kaworuHidden && state.kaworuHidden.rv ? state.kaworuHidden : null; state.kaworuHidden = null;
+  state.kaworuHidden = null;
   try { const cb = document.getElementById('btnCloseResult'); if (cb) cb.classList.toggle('kaworu-rainbow', !!(state.pendingKaworu && !state.pendingKaworu.akirame)); } catch (e) {}   // 最後のシ者：ボタンの輪郭だけが虹色に
   try { PlayLog.add('F', { kw: state.pendingKaworu ? 1 : 0, ch: state.rushChains, n6000: state.rush6000Count, wed: state.rushWeddingCount, disp: state.rushDisp, net: state.rushNet, mode: state.rushMode, rev: revivalType || null, notes: state.rushIwakanNotes.slice(0, 12) }); } catch (e) {}
 
@@ -2302,7 +2286,7 @@ function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
-  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingHead', 'pendingKaworu', 'preHead', 'preSkip', 'rushAya', 'rushKwDone', 'hasVStock', 'hasVStockRed',
+  'totalInvestYen', 'balls', 'unspentFrac', 'spentBalls', 'rushOpen', 'pendingReach', 'pendingRushHit', 'pendingResultRevival', 'kaworuHidden', 'pendingKaworu', 'preHead', 'preSkip', 'rushAya', 'rushKwDone', 'hasVStock', 'hasVStockRed',
   'reserveQueue', 'stLookaheadQueue', 'remSakibareActive', 'stRemaining', 'rushChains', 'rushDisp', 'rushNet', 'rush6000Count',
   'rushWeddingCount', 'rushHoryurenCount', 'rushRestartCount', 'rush1500Count', 'rush300Count', 'rushIwakanNotes', 'rushStartSpin', 'sessionGraphPoints',
   'sessionMaxChains', 'sessionMaxOneShot', '_spinsSinceGraphSample', 'history', 'sitBalls'
@@ -2326,7 +2310,7 @@ function devReturnToNormal() {
   seqToken++; stopAuto(); stopHandleHold(false); resetDevForce();
   hideFullscreenOverlay(); resultModal.classList.add('hidden');
   state.phase = 'NORMAL'; state.pendingReach = null; state.pendingRushHit = null; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingHead = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
   state.reserveQueue = []; state.stLookaheadQueue = []; state.remSakibareActive = false; state.hasVStock = false; state.hasVStockRed = false; state.stRemaining = 0;
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL');
   if (rushMetaHud) rushMetaHud.classList.add('hidden');
@@ -2823,7 +2807,6 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
         const is1500 = rvType === 'BONUS_1500';
         state.rushChains++; if (is1500) state.rush1500Count++; else state.rush300Count++; state.rushDisp += is1500 ? SPEC.DISP_1500 : SPEC.DISP_300; state.rushNet += is1500 ? SPEC.NET_1500 : SPEC.NET_300; state.balls += is1500 ? SPEC.NET_1500 : SPEC.NET_300;
         updateSessionBest(); LiveSlump.record(true); updateStatsUI();
-        if (state.pendingHead) { state.preHead = state.pendingHead.head; state.preSkip = state.pendingHead.k; state.pendingHead = null; }     // ★v19 隠している間に回した分を引き継ぐ
         afterBonusReserveCheck(rvType);
       }
       return;
@@ -2901,7 +2884,7 @@ function resetPlayData() {
   state.dayBase = { diff: 0, inv: 0, spins: 0, mc: 0, top: 0 };
   Object.assign(state, {
     phase: 'NORMAL', currentSpin: 0, totalNormalSpins: 0, firstHits: 0, rushHits: 0, sakibareTotal: 0, sakibareWins: 0,
-    totalInvestYen: 0, balls: 0, sitBalls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingHead: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
+    totalInvestYen: 0, balls: 0, sitBalls: 0, unspentFrac: 0, spentBalls: 0, rushOpen: false, pendingReach: null, pendingRushHit: null, pendingResultRevival: false, kaworuHidden: null, pendingKaworu: null, preHead: null, preSkip: 0, longSb: null, skipResume: false, rushAya: false, rushKwDone: false,
     hasVStock: false, hasVStockRed: false, reserveQueue: [], stLookaheadQueue: [], remSakibareActive: false, stRemaining: 0,
     rushChains: 0, rushDisp: 0, rushNet: 0, rush6000Count: 0, rushWeddingCount: 0, rushHoryurenCount: 0, rushRestartCount: 0, rush1500Count: 0, rush300Count: 0,
     rushIwakanNotes: [], sessionGraphPoints: [0], sessionMaxChains: 0, sessionMaxOneShot: 0, _spinsSinceGraphSample: 0, history: []
