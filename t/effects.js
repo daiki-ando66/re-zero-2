@@ -3067,7 +3067,7 @@ async function playRemTougaiBurst({ is6000, bonusType, fromSakibare = false, for
   const rainbowOk = plan && is6000 ? plan.kind === 'direct' : is6000;      // 6000濃厚の虹演出は「そのまま6000」のときだけ
 
   if (fromSakibare) {
-    setRemLampVisual(is6000 ? 'rainbow' : 'lit', { bringFront: true });
+    setRemLampVisual(rainbowOk ? 'rainbow' : 'lit', { bringFront: true });
     setRemReels(winDig, winDig, winDig, { hitLock: true });
     if (winDig === 0 || rainbowOk) { setPremiaFrame(true); setAmbientBg('rainbow');   /* 先バレ音は入賞時に鳴らし済み：当該保留の消化では再度鳴らさない */ setSunburst(true); FxCanvas.burstRainbow(64); }
     else { if (winDig !== 0 && winDig % 2 === 0) StudioAudio.play300Sound(); else StudioAudio.playJakin(); FxCanvas.spawnRing('#38bdf8', 280, 8); FxCanvas.burstGold(44); }
@@ -3411,7 +3411,7 @@ async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDi
   oniRushStage.classList.add('oni-bg-dark');
   oniRushStage.classList.add('oni-counting');      // カウント中は横の図柄を隠す（カウント数字がテンパイ図柄と同じになって「揃って見える→割れる」のを防ぐ）
   try {
-    const small = isHit && is6000 && !premium && (cdF === 'small' || (!cdF && Math.random() < 0.3));   // ★v9.30 文字が小さい＝6000濃厚
+    const small = isHit && is6000 && !premium && (cdF === 'small' || (!cdF && (fixedDig === null || [0, 3, 7].includes(fixedDig)) && Math.random() < 0.3));   // ★v9.30 文字が小さい＝6000濃厚
     if (small) note = 'カウントダウン(文字が小さい)';
     if (premium) await OniFx.premiumCount(token);
     else if (isHit) await OniFx.countHit(winDig === 0, token, winDig, { small });
@@ -3794,21 +3794,10 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
   try {
     BgmEngine.cut();
     setActiveScene('bonus'); hideIwakanAnswer();
-    const th = applyBonusModeTheme(rushMode, { isDespair: false });
-    setBonusSceneBackdrop('1500');
-    StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(48);
-
-    setBonusLogo(Assets.getVStock('v1500') ? 'v1500' : (rushMode === 'brain' ? 'rezeroPurple' : 'rezeroChain'));
-    bonusSubLabel.className = th.subCls;
-    bonusSubLabel.textContent = rushMode === 'brain' ? '脳が震えるRUSH' : rushMode === 'rem' ? 'レム告知モード' : '鬼がかりRUSH';
-    bonusMainTitle.className = th.titleCls; bonusMainTitle.textContent = '';
-    bonusCountNum.classList.remove('hidden');
-    bonusCountNum.className = 'text-4xl sm:text-5xl font-black gold-grad-text tracking-tight leading-none pop-in num-fixed';
-    bonusCountNum.textContent = '1,500';
-    bonusDesc.textContent = '払出 1,500個…';
+    showRushFace('BONUS_1500', rushMode);
     if (iwakanAnswer) showIwakanAnswer(iwakanAnswer, false);
 
-    const waitRes = await waitInterruptible(1150, token);
+    const waitRes = await waitInterruptible(1280, token);
     if (waitRes === 'OK_INTERRUPT') { await runSuddenOchiburu6000({ sub: '限界突破!!', rushMode, token }); return; }
 
     StudioAudio.playSoftHeartbeat(); lcdFrame.classList.add('shake-mid');
@@ -3819,8 +3808,8 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
       { val: '4,500', snd: () => StudioAudio.playPokyun(true), desc: 'さらに上乗せ 4,500!!', color: '#7dd3fc' }
     ]) {
       st.snd();
-      bonusCountNum.className = 'text-4xl sm:text-5xl font-black rainbow-grad-text tracking-tight leading-none count-break-pop num-fixed';
-      bonusCountNum.textContent = st.val; bonusDesc.textContent = st.desc;
+      bonusMainTitle.className = 'text-3xl sm:text-4xl font-black rainbow-grad-text count-break-pop num-fixed';
+      scenePanes.bonus.dataset.pay = `${st.val}個 獲得`; bonusMainTitle.textContent = `${st.val} BONUS!!`; bonusDesc.textContent = st.desc;
       FxCanvas.spawnRing(st.color, 300, 9); FxCanvas.burstRainbow(52);
       await wait(680, token);
     }
@@ -4067,23 +4056,9 @@ async function runGoldenPromotionSequence({
     setActiveScene('bonus'); hideIwakanAnswer();
 
     if (fakeRestart || fakeSound === 'restart') {
-      StudioAudio.playReStart(); setBonusLogo(null); setBonusSceneBackdrop('restart');
-      bonusSubLabel.textContent = ''; bonusMainTitle.textContent = ''; bonusDesc.textContent = '';
-    } else if (fakeSound === '300' && fakeIsRush) {
-      StudioAudio.playVImpact(false); StudioAudio.play300Sound();
-      const th = applyBonusModeTheme(rushMode, { isDespair: true });
-      setBonusSceneBackdrop('300');
-      setBonusLogo(Assets.getVStock('v300') ? 'v300' : 'rezeroPurple');
-      bonusSubLabel.className = th.subCls; bonusMainTitle.className = th.titleCls;
-      bonusSubLabel.textContent = fakeSub; bonusMainTitle.textContent = fakeTitle; bonusDesc.textContent = fakeDesc;
-    } else if (fakeSound === '1500' && fakeIsRush) {
-      StudioAudio.playVImpact(true); StudioAudio.play1500Jackpot(true);
-      const th = applyBonusModeTheme(rushMode, { isDespair: false });
-      setBonusSceneBackdrop('1500');
-      setBonusLogo(Assets.getVStock('v1500') ? 'v1500' : 'rezeroChain');
-      bonusSubLabel.className = th.subCls; bonusMainTitle.className = th.titleCls;
-      bonusSubLabel.textContent = fakeSub; bonusMainTitle.textContent = fakeTitle; bonusDesc.textContent = fakeDesc;
-      if (fakeBurstGold) FxCanvas.burstGold(44);
+      showRushFace('RESTART', rushMode);
+    } else if ((fakeSound === '300' || fakeSound === '1500') && fakeIsRush) {
+      showRushFace(fakeSound === '300' ? 'BONUS_300' : 'BONUS_1500', rushMode);
     } else {
       if (fakeSound === 'fail') StudioAudio.playFail();
       else StudioAudio.play1500Jackpot(fakeIsRush);
