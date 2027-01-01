@@ -1462,12 +1462,14 @@ function renderDigitIntoEl(containerEl, val, imgClass, fallbackCls) {
 function setReels(a, b, c, { spinning = [false, false, false], tenpai = false, init = false, chara = false } = {}) {
   if (window.Fx2) Fx2.face(init ? 'init' : chara ? 'seven' : '');
   lastNormalVals = [a, b, c];
+  if (window.Fx2 && spinning[0] && Fx2.roll([a, b, c])) return;     // 連続回転：1つずつ、見える速さで図柄を送る
   [a, b, c].forEach((v, i) => {
     const fb = `text-4xl sm:text-5xl font-black ${v % 2 === 1 ? 'gold-grad-text' : 'crimson-grad-text'}`;
     renderDigitIntoEl(reelNums[i], v, 'normal-digit-img', fb);
     reelNums[i].className = `w-full h-full flex items-center justify-center${spinning[i] ? ' reel-spinning' : ''}`;
     reelBoxes[i].classList.toggle('reel-tenpai', tenpai && (i === 0 || i === 2));
   });
+  if (window.Fx2 && !init && !chara) Fx2.slideAll();
 }
 function randomMissReels() {
   const a = Math.floor(Math.random() * 8) + 1, b = Math.floor(Math.random() * 8) + 1;
