@@ -1903,7 +1903,7 @@ function showFsIwakanAnswer(text) {
   if (!fullscreenOverlay || !text) return;
   let el = document.getElementById('fsIwakanAns');
   if (!el) { el = document.createElement('div'); el.id = 'fsIwakanAns'; fullscreenOverlay.appendChild(el); }
-  el.style.cssText = 'position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;z-index:30;max-width:92%;padding:5px 12px;border-radius:8px;background:rgba(0,0,0,.9);border:1px solid rgba(251,191,36,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);';
+  el.style.cssText = 'position:absolute;top:' + (window.Fx2 && Fx2.on() ? '71%' : '17%') + ';left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;z-index:30;max-width:92%;padding:5px 12px;border-radius:8px;background:rgba(0,0,0,.9);border:1px solid rgba(251,191,36,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);';
   el.innerHTML = '<div style="font-size:10px;font-weight:900;color:#fbbf24;letter-spacing:.12em;line-height:1.2">違和感の正体</div><div class="font-mincho" style="font-size:14px;font-weight:900;color:#fef3c7;letter-spacing:.06em;line-height:1.35;text-shadow:0 1px 3px #000"></div>';
   el.lastChild.textContent = text;
   el.animate([{ opacity: 0, marginTop: '-6px' }, { opacity: 1, marginTop: '0px' }], { duration: 320, easing: 'ease-out' });
@@ -3883,7 +3883,7 @@ async function runResultRevivalSequence(token, bonusType = 'BONUS_6000') {
 
     StudioAudio.playSoftHeartbeat();
     FxCanvas.spawnPurpleHands(34);
-    showFullscreenOverlay({ mode: 'blackout', sub: 'RETURN BY DEATH', main: '……まだ、終わっていない', extra: '', scanlines: true });
+    if (!(window.Fx2 && Fx2.on())) showFullscreenOverlay({ mode: 'blackout', sub: 'RETURN BY DEATH', main: '……まだ、終わっていない', extra: '', scanlines: true });     // ★v19 大幅アップデート：鼓動と紫の手だけ（文字なし）
     await waitFreeze(1150, token);
     hideFullscreenOverlay();
 
@@ -4648,20 +4648,21 @@ async function playOchiburuAttack(token) {
 async function playGensituYokoku(token) {
   if (!lcdFrame) return '';
   const bride = SpImg.get('gensitu_bride.jpg'), txt = SpImg.get('gensitu_text.webp');
-  const wrap = v9Layer(49);
+  const wrap = v9Layer(49), f2 = window.Fx2 && Fx2.on(); wrap.classList.add('f2-gen');
   const W = lcdFrame.clientWidth || 360;
   try {
     try { BgmEngine.cut(); } catch (e) {}
     spBackground(wrap, 'gold', 0);
     spSunburst(wrap, { tint: '253,224,71', speed: 9000, alpha: .25, z: 1 });
     spDiv(wrap, 'z-index:2;', 'sp-sparkle');
-    const box = v10Box(wrap, 576 / 1024, 4, .98);
+    const box = v10Box(wrap, 576 / 1024, 4, f2 ? 1.27 : .98);
+    if (f2) box.style.marginTop = ((lcdFrame.clientHeight || 300) / 2 - box.offsetHeight) + 'px';     // ★v19 絵の中のロゴは盤面のロゴと重なるので、上を切って大きく
     if (bride) v9Img(box, bride, 'v9-abs', 'left:0;top:0;width:100%;height:100%;border-radius:6px;box-shadow:0 0 26px rgba(253,224,71,.85);');
     box.animate([{ transform: 'scale(1.25)', opacity: 0, filter: 'brightness(2.2)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     try { StudioAudio.playShara(); FxCanvas.burstGold(50); } catch (e) {}
     v9Flash(wrap, 380);
     await wait(950, token);
-    const tw = Math.round(Math.min(W * 0.96, 560));
+    const tw = Math.round(Math.min(W * (f2 ? .84 : .96), 560));
     const tb = spDiv(wrap, `position:absolute;left:50%;top:66%;width:${tw}px;margin-left:${-tw / 2}px;z-index:6;`);
     if (txt) v9Img(tb, txt, '', 'width:100%;height:auto;display:block;max-width:none;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 12px rgba(0,0,0,.85));');
     else tb.innerHTML = `<div class="gold-line" style="font-size:${Math.round(W * 0.06)}px;text-align:center;">言質、取りました<br>もう引っ込められませんよ？</div>`;

@@ -1035,7 +1035,7 @@ const RushHud = (() => {
     nEl = plate.querySelector('#rhN'); dEl = plate.querySelector('#rhD');
   }
   function stamp(n) {
-    if (!lcdFrame || stampBusy > performance.now()) return;
+    if (!lcdFrame || stampBusy > performance.now() || (window.Fx2 && Fx2.on())) return;     // ★v19 回数は左上に出ているので、図柄の上には出さない
     stampBusy = performance.now() + 700;
     let el = document.getElementById('rushHudStamp');
     if (!el) { el = document.createElement('div'); el.id = 'rushHudStamp'; lcdFrame.appendChild(el); }
