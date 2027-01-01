@@ -556,7 +556,7 @@ const SoftSparkle = (() => {
   const cv = document.getElementById('softSparkleCanvas');
   const ctx = cv.getContext('2d');
   let w = window.innerWidth, h = window.innerHeight, running = false, rafId = null;
-  const motes = [];
+  const motes = []; let skip = false;
   const PALETTE = ['#ffffff', '#fef9c3', '#e0f2fe', '#fef3c7', '#fae8ff'];
 
   function resize() {
@@ -567,7 +567,7 @@ const SoftSparkle = (() => {
   }
   function initMotes() {
     motes.length = 0;
-    for (let i = 0; i < 44; i++) {      // ★v10.01 軽量化（88→44）
+    for (let i = 0; i < (window.Fx2 && Fx2.on() ? 24 : 44); i++) {      // ★v10.01 軽量化（88→44）★v19 24
       motes.push({
         x: Math.random() * w, y: Math.random() * h,
         vx: (Math.random() - 0.5) * 0.24, vy: -(0.14 + Math.random() * 0.36),
@@ -579,6 +579,7 @@ const SoftSparkle = (() => {
   }
   function draw() {
     if (!running || document.hidden) { rafId = null; return; }
+    if (window.Fx2 && Fx2.on() && (skip = !skip)) { rafId = requestAnimationFrame(draw); return; }     // ★v19 1秒30回で足りる
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < motes.length; i++) {
       const m = motes[i];
@@ -1749,7 +1750,7 @@ function hideGlobalCutin() {
   globalCutinOverlay.classList.add('hidden'); globalCutinOverlay.innerHTML = '';
   if (lcdOnigakariOverlay) { lcdOnigakariOverlay.classList.add('hidden'); lcdOnigakariOverlay.innerHTML = ''; }
 }
-function setPageMegaShake(on) { pageShakeTargets.forEach(el => el.classList.toggle('page-mega-shake', on)); }
+function setPageMegaShake(on) { if (on && window.Fx2 && Fx2.on()) return;     /* ★v19 揺らすのは液晶だけ */ pageShakeTargets.forEach(el => el.classList.toggle('page-mega-shake', on)); }
 
 function fireGlobalRainbowFlash() {
   globalRainbowFlash.className = 'fixed inset-0 z-[998] pointer-events-none global-rainbow-burst';
@@ -1887,8 +1888,21 @@ function clearGlobalChaosEffects() {
   slashHost.innerHTML = '';
 }
 
+// ★v19 画面に出す時だけ、ふつうの言葉に直す（記録や称号に使う名前は変えない）
+const IWA_SAY = { '役物全消灯': '役物がすべて消えていた', '液晶モノクロ化': '画面が白黒になっていた', '残り回数消失': '残り回数が消えていた', '背景静止(時が止まる)': '時が止まっていた', '背景が青く変色': '背景が青くなっていた', '炎が消えて鬼だけ残る': '炎が消えていた',
+  '図柄上下反転': '図柄がさかさまだった', '中図柄巨大化': '真ん中の図柄が大きかった', '保留すべて「鬼」変化': '保留がすべて「鬼」だった', '液晶わずかに傾き': '画面が傾いていた', 'BGM無音停止': '音楽が止まっていた', '残り回数巻き戻り(+1)': '残り回数が1つ戻っていた', '残り回数「202」(レム誕生日)': '残り回数が「202」だった',
+  '残り回数「77」変化': '残り回数が「77」だった', '残り回数「6000」変化': '残り回数が「6000」だった', '累計払出「77,777個」変化': '獲得数が「77,777」だった', 'レムぷる': 'レムがふるえていた', '中図柄だけ変動が遅れる': '真ん中の図柄だけ遅れていた', 'ロゴ小揺れ': 'ロゴがゆれていた', 'ロゴ落下フェイント': 'ロゴが落ちかけた', '心音ドクン': '心臓の音がした',
+  '画面のひび': '画面にひびが入っていた', '無音＋ロゴ一瞬点灯': '音が消えてロゴが光った', '残り回数が逆に流れる': '残り回数が増えていた', '画面モザイク': '画面が乱れていた', '映像ノイズ停止': '映像が乱れていた', 'ひょっこり隠れレム': 'レムが隠れていた', '極小ポキュン音': 'かすかなポキュン音がした', 'レム＆役物一瞬虹発光': 'レムが一瞬虹色に光った',
+  '突発落ちブル警報': '突発の落ちブル', '液晶暗転フリーズ': '暗転フリーズ', '出玉カウントアップ突破': '出玉のカウントアップ', 'レム先バレ点灯（遠い先読み）': 'レムが先に光っていた' };
+const iwaSay = (t) => IWA_SAY[t] || String(t || '').replace(/（遠い先読み）/, '');
+const iwaHead = (t) => (t in IWA_SAY && !/^(突発落ちブル|液晶暗転|出玉カウント)/.test(t)) || /^(レムが|レムの|鬼の文字)/.test(t) || /遠い先読み/.test(t) ? '違和感の正体' : '出ていた予告';
 function showIwakanAnswer(text, isBrainWhisper = false) {
   if (!text) { hideIwakanAnswer(); return; }
+  if (window.Fx2 && Fx2.on()) {     // ★v19 当たりの画面が短いので、RUSHに戻っても読み終わるまで残す（6000の画面が来たら、そちらの札に替わる）
+    document.querySelectorAll('.f2-ans').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'f2-ans font-mincho'; d.textContent = iwaSay(text); lcdFrame.appendChild(d);
+    d.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' }); setTimeout(() => { if (d.isConnected) d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).onfinish = () => d.remove(); }, 2700);
+    return;
+  }
   subtleWhisperText.textContent = text;
   // 違和感解説と「これから脳が震える…」は同じ見た目（小さくても読める濃さ・太さ）に揃える
   subtleWhisperSlot.className = 'absolute top-1 right-1 px-3 py-1 rounded-md bg-black/95 border border-amber-400/85 shadow-lg max-w-[90%] z-20';
@@ -1904,8 +1918,8 @@ function showFsIwakanAnswer(text) {
   let el = document.getElementById('fsIwakanAns');
   if (!el) { el = document.createElement('div'); el.id = 'fsIwakanAns'; fullscreenOverlay.appendChild(el); }
   el.style.cssText = 'position:absolute;top:' + (window.Fx2 && Fx2.on() ? '71%' : '17%') + ';left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;z-index:30;max-width:92%;padding:5px 12px;border-radius:8px;background:rgba(0,0,0,.9);border:1px solid rgba(251,191,36,.85);box-shadow:0 4px 14px rgba(0,0,0,.6);';
-  el.innerHTML = '<div style="font-size:10px;font-weight:900;color:#fbbf24;letter-spacing:.12em;line-height:1.2">違和感の正体</div><div class="font-mincho" style="font-size:14px;font-weight:900;color:#fef3c7;letter-spacing:.06em;line-height:1.35;text-shadow:0 1px 3px #000"></div>';
-  el.lastChild.textContent = text;
+  el.innerHTML = '<div style="font-size:10px;font-weight:900;color:#fbbf24;letter-spacing:.12em;line-height:1.2">' + iwaHead(text) + '</div><div class="font-mincho" style="font-size:14px;font-weight:900;color:#fef3c7;letter-spacing:.06em;line-height:1.35;text-shadow:0 1px 3px #000"></div>';
+  el.lastChild.textContent = iwaSay(text);
   el.animate([{ opacity: 0, marginTop: '-6px' }, { opacity: 1, marginTop: '0px' }], { duration: 320, easing: 'ease-out' });
 }
 function hideFsIwakanAnswer() { const el = document.getElementById('fsIwakanAns'); if (el) el.remove(); }
@@ -1937,6 +1951,8 @@ function ensureFsNiziiroLayer() {
 }
 
 function showFullscreenOverlay({ mode = 'blackout', sub = '', main = '', extra = '', logoKey = null, scanlines = false, premia = false }) {
+  document.querySelectorAll('.f2-ans').forEach(x => x.remove());
+  if (mode === 'rainbow' && /6000/.test(logoKey || '') && window.__iwAns) { const t = window.__iwAns; setTimeout(() => { if (!fullscreenOverlay.classList.contains('hidden')) showFsIwakanAnswer(t); }, 0); }     // ★v19 どの道から6000に来ても、答え合わせを出す
   oniRushStage.classList.add('hidden');
   brainRushStage.classList.add('hidden');
   remRushStage.classList.add('hidden');
@@ -2056,6 +2072,7 @@ function updateReserveSlots(mode = 'NORMAL', special = null, targetSlotIdx = 0) 
     else { el.textContent = '○'; el.className = 'w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-amber-900/80 bg-black/75 flex items-center justify-center text-[10px] font-black text-amber-200/60'; }
     el.toggleAttribute('data-off', el.textContent === '○');
   }
+  { const b = document.getElementById('reserveBar'); if (b) b.toggleAttribute('data-pos', special === 'REM_CYAN'); }     // レムの先バレは、何回転先かが分かるように場所を詰めない
   // 保留アイコンの発光（CSS側：data-glow。色つきの鬼玉だけが脈打つ）
   for (let i = 0; i < 4; i++) {
     const g = (special === 'ALL_ONI') ? 'GOLD' : (i === idx && special) ? special : '';
@@ -2081,6 +2098,7 @@ function clearIwakanEffects() {
   rushNoiseVeil.classList.add('hidden');
   rushTopBadge.classList.add('hidden');
   try { OniFx.clearAll(); } catch (e) {}      // 文字なしカウントダウン／テンパイの残骸を必ず消す
+  try { if (state.phase !== 'NORMAL' && state.phase !== 'REACH') updateReserveSlots(state.rushMode === 'brain' ? 'BRAIN' : 'NORMAL'); } catch (e) {}     // ★v19 点滅などの保留も、当たりの画面に残さない
 }
 
 function clearVisualEffects() {
@@ -2176,8 +2194,8 @@ const SpImg = (() => {
   // ★v18.00 開いた直後には読まない。通常時に出る絵は段2、RUSH・プレミアの絵は段3。読む前に出番が来たら、その場ですぐ読む
   ['gold_bg.jpg', 'btn.png', 'btn_gold.png', 'akirame.jpg'].forEach(f => LoadQ.add(2, f));
   ['sel_oni.webp', 'sel_brain.webp', 'sel_rem.webp', 'ochiburu.webp', 'mini_rem.webp', 'ice.webp', 'oni_cm_bronze.webp', 'oni_cm_silver.webp', 'oni_cm_gold.webp', 'oni_cm6000.webp',
-   'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_hold.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
-   'excellent.jpg', 'sp_tonari.jpg', 'sp_push.jpg', 'sp_hikkome.jpg', 'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
+   'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
+   'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
   // ★v19 縦長に作り直した絵：液晶いっぱいに出す
   const TATE = { 'atk_hold.jpg': 'atk_tate.webp', 'sp_push.jpg': 'push_tate.webp', 'sp_hikkome.jpg': 'hikkome_tate.webp', 'sp_tonari.jpg': 'tonari_tate.webp', 'excellent.jpg': 'excellent_tate.webp' };
   Object.values(TATE).concat('oni_tate.webp', 'restart_tate.webp').forEach(f => LoadQ.add(3, f));
@@ -2825,7 +2843,7 @@ const TitlePop = (() => {
           for (const t of list) {
             const sec = !!t.secret;
             const bk = t.book === 'tower' ? `<div class="d" style="color:#fde68a;font-weight:900">🗻 頂への道 +1${t.left ? `（あと${t.left}個）` : '（頂に到達!!）'}</div>` : t.book === 'yari' ? '<div class="d" style="color:#fca5a5;font-weight:900">🔥 やりこみ称号</div>' : '';
-            await card(`<div class="h">${sec ? '✨ 隠し称号 解放 ✨' : '🏆 称号獲得'}</div><div class="n ${sec ? 'rainbow-grad-text' : ''}">${esc(t.n)}</div><div class="d">${esc(t.d)}</div>${bk}`, sec, sec ? 4200 : 3000);
+            await card(`<div class="h">${sec ? '隠し称号 解放' : '称号獲得'}</div><div class="n ${sec ? 'rainbow-grad-text' : ''}">${esc(t.n)}</div><div class="d">${esc(t.d)}</div>${bk}`, sec, sec ? 4200 : 3000);
           }
         } else {
           const anySec = list.some(t => t.secret);
@@ -2879,7 +2897,7 @@ async function playVStockNotice({ isRed = false, token = seqToken } = {}) {
             ? `<img src="${vImg}" class="bonus-v-big drop-shadow-[0_0_28px_rgba(254,240,138,0.95)]" alt="V-STOCK">`
             : `<div class="text-7xl font-black ${isRed ? 'crimson-grad-text' : 'cyan-grad-text'} bonus-v-slam">V</div>`}
           <div class="mt-1 px-3.5 py-0.5 rounded-full bg-black/85 border-2 ${isRed ? 'border-amber-300 text-amber-200' : 'border-sky-300 text-sky-200'} text-xs font-black tracking-[0.14em] pop-in">
-            ${isRed ? '赤V-STOCK 獲得!!（1,500以上）' : '青V-STOCK 獲得!!（300以上）'}
+            ${isRed ? '1,500以上' : '300以上'}
           </div>
         </div>
       </div>
@@ -3610,6 +3628,7 @@ async function playIwakanHold(pick, { rushMode, token }) {
   await wait(820, token);
   return label;
 }
+const IWAKAN_NOT_BRAIN = ['ALL_ONI_RES', 'REEL_FLIP', 'REEL_BIG_MID'];     // ★v19 脳が震えるRUSHでは画面に何も起きないので選ばない
 async function playIwakanEffect({ is6000, rushMode, token, force = null }) {
   const commonPool = [
     'LED_ONE_OFF', 'LED_ALL_OFF', 'MONO_SCREEN', 'FADE_REMAIN', 'REM_PURU',
@@ -3619,7 +3638,7 @@ async function playIwakanEffect({ is6000, rushMode, token, force = null }) {
   ];
   if (typeof Yakumono !== 'undefined' && Yakumono.canFeint()) commonPool.push('LOGO_FEINT');   // 落下フェイントは間隔を空けて
   if (rushMode === 'onigakari') commonPool.push('ONI_BG_FREEZE', 'ONI_BG_BLUE', 'ONI_BG_DARK', 'ONI_MID_LATE');   // 鬼ラッシュ専用
-  const pool = is6000 ? [...commonPool, 'COUNT_6000', 'REMAIN_77', 'PT_77777', 'RAINBOW_GLINT'] : commonPool;
+  const pool = (is6000 ? [...commonPool, 'COUNT_6000', 'REMAIN_77', 'PT_77777', 'RAINBOW_GLINT'] : commonPool).filter(k => rushMode !== 'brain' || !IWAKAN_NOT_BRAIN.includes(k));
   const pick = force || pickWeighted(pool);
   if (IWAKAN_HOLD[pick]) return playIwakanHold(pick, { rushMode, token });     // ★v10 見た目が変わる違和感は当たりまで残す
   const baseLed = rushMode === 'brain' ? 'brain' : rushMode === 'rem' ? 'rem' : 'red';
@@ -3775,7 +3794,7 @@ async function playOnigakariImageCutin({
       an.onfinish = () => st.remove();
     };
     for (let i = 0; i < 14; i++) setTimeout(spawnStar, rnd(0, oniK(700)));   // 立ち上がり
-    sparkTimer = setInterval(spawnStar, 75);                           // 以降は最後まで継続
+    sparkTimer = setInterval(spawnStar, window.Fx2 && Fx2.on() ? 190 : 75);                           // 以降は最後まで継続
     await waitFreeze(oniK(1000), token);                   // キラキラが始まってから
 
     // ③ キラキラの途中で、画像をとても緩やかにフェードイン
@@ -4713,7 +4732,7 @@ const RushSelect = (() => {
   const selBtn = () => document.getElementById('btnRushSelect');
   function setBtn(on) {     // ★v17.03 開いている間は下の赤いボタンが「決定」になる
     const b = selBtn(); if (!b) return;
-    if (on) { if (b.dataset.lbl == null) b.dataset.lbl = b.innerHTML; b.innerHTML = '✅ このRUSHに決定'; b.classList.add('rsel-decide'); }
+    if (on) { if (b.dataset.lbl == null) b.dataset.lbl = b.innerHTML; b.innerHTML = 'このRUSHに決定'; b.classList.add('rsel-decide'); }
     else if (b.dataset.lbl != null) { b.innerHTML = b.dataset.lbl; delete b.dataset.lbl; b.classList.remove('rsel-decide'); }
   }
   function open(initial = 'onigakari', { autoMs = 0 } = {}) {

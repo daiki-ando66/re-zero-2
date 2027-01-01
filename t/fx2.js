@@ -216,8 +216,8 @@ const Fx2 = (() => {
   html.fx2 #railRemSlot { -webkit-mask-image:none; mask-image:none; overflow:visible; } html.fx2 #railRemSlot #railRemImg { display:none; } #railRemSlot .f2y { display:none; } html.fx2 #railRemSlot .f2y { display:block; width:100%; height:100%; }
   html.fx2 #cabinetRemGlow { inset:0; z-index:1; border-radius:0; filter:none; animation:none; opacity:0; mix-blend-mode:color; background:none; transition:opacity .16s; -webkit-mask:url(rem_yaku.webp) 0 0/100% 100% no-repeat; mask:url(rem_yaku.webp) 0 0/100% 100% no-repeat; }
   /* 実機と同じく、筐体のランプと同じ色に光る */
-  html.fx2 #cabinetShell[data-lc=gold] #cabinetRemGlow { opacity:.38; background:#ffc62e; } html.fx2 #cabinetShell[data-lc=red] #cabinetRemGlow { opacity:.62; background:#ff1f3a; } html.fx2 #cabinetShell[data-lc=blue] #cabinetRemGlow { opacity:.6; background:#35c6ff; } html.fx2 #cabinetShell[data-lc=purple] #cabinetRemGlow { opacity:.5; background:#b25cff; }
-  html.fx2 #cabinetShell[data-lc=rainbow] #cabinetRemGlow { opacity:.8; background:linear-gradient(172deg,#3de08a,#27c9d8 26%,#4a8cff 46%,#c05cf0 66%,#ffb03a 88%); }
+  html.fx2 #cabinetShell[data-lc=gold] #cabinetRemGlow { opacity:.2; background:#ffc62e; } html.fx2 #cabinetShell[data-lc=red] #cabinetRemGlow { opacity:.3; background:#ff1f3a; } html.fx2 #cabinetShell[data-lc=blue] #cabinetRemGlow { opacity:.3; background:#35c6ff; } html.fx2 #cabinetShell[data-lc=purple] #cabinetRemGlow { opacity:.28; background:#b25cff; }
+  html.fx2 #cabinetShell[data-lc=rainbow] #cabinetRemGlow { opacity:.32; background:linear-gradient(172deg,#3de08a,#27c9d8 26%,#4a8cff 46%,#c05cf0 66%,#ffb03a 88%); }
   html.fx2 #cabinetShell:has(.rem-glow-strobe) #railRem .f2y { animation:f2Blink .36s steps(2) infinite; } @keyframes f2Blink { from { filter:brightness(1); } to { filter:brightness(1.45); } }
   html.fx2 #cabinetShell:is(.iwakan-rempuru, :has(.rem-glow-strobe)) #railRem { animation:f2Pop 1.1s cubic-bezier(.3,.9,.3,1) both; }
   @keyframes f2Pop { 0%,100% { translate:var(--in) 0; } 14% { translate:4% 0; } 20%,76% { translate:0% 0; } }
@@ -231,6 +231,14 @@ const Fx2 = (() => {
   html.fx2 #rushHudPlate .n { top:9.5cqw; } html.fx2 #rushHudPlate .n::before { content:''; width:5cqw; aspect-ratio:1; margin-right:1px; background:url(hd_x.webp) center/contain no-repeat; }
   html.fx2 #rushHudPlate .d { top:19cqw; font-size:0; } html.fx2 #rushHudPlate .d::after { content:''; width:5.6cqw; aspect-ratio:69/90; margin:1cqw 0 0 .5cqw; background:url(hd_pt.webp) center/contain no-repeat; }
   /* 数字は1枚の帯の絵をずらして出す：絵の入れ替えが無いので、消えない・横にずれない */
+  .f2-ans { position:absolute; left:50%; bottom:1.5%; translate:-50% 0; z-index:46; max-width:86%; padding:3px 12px 4px; border-radius:7px; background:rgba(0,0,0,.86); border:1px solid rgba(251,191,36,.75); color:#fffbeb; font-size:14px; font-weight:900; white-space:nowrap; pointer-events:none; }
+  html.fx2 #cabinetShell:has(.f2-rs, .sp-full, .v9-layer[data-cover], #fullscreenOverlay.fs-art:not(.hidden)) #rushMetaHud { visibility:hidden; }
+  /* 重い描き方をやめる：図柄のぼかし・色ずれ・何重もの影 */
+  @keyframes f2Reel { 0%, 100% { transform:translateY(-10px) scaleY(1.14); } 50% { transform:translateY(10px) scaleY(1.18); } } html.fx2 .oni-reel-spin { animation-name:f2Reel; } html.fx2 .fx-rgb-glitch { animation:none !important; }
+  html.fx2 .bg-gold-wagara { background-attachment:scroll; }
+  html.fx2 .rem-img-lit, html.fx2 .rem-img-rainbow, html.fx2 .rem-img-strobe { filter:brightness(1.25) saturate(1.35) drop-shadow(0 0 14px rgba(56,189,248,.95)) !important; } html.fx2 .rem-img-rainbow { animation:f2RemP .7s ease-in-out infinite alternate !important; } html.fx2 .rem-img-strobe { animation:f2RemP .36s steps(2) infinite !important; }
+  @keyframes f2RemP { from { opacity:1; } to { opacity:.72; } } @keyframes f2RemW { from { opacity:.32; transform:scale(.97); } to { opacity:1; transform:scale(1.03); } } html.fx2 .rem-img-slow { animation-name:f2RemW !important; filter:brightness(1.1) saturate(1.3); }
+  html.fx2-res #btnCloseResult:not(.kaworu-rainbow) { background:linear-gradient(#3a2a10,#140c04); border:2px solid #d9a63a; color:#ffe9a8; } html.fx2-res #resSummaryText { font-family:'Noto Sans JP',sans-serif; font-weight:900; }
   html.fx2 #fullscreenOverlay.fs-art #fsIwakanAns { top:73% !important; }
   .f2-rvn { display:inline-flex; filter:drop-shadow(0 4px 8px rgba(0,0,0,.7)); } html.fx2 #cabinetShell:has(.f2-gen) #rushMetaHud { visibility:hidden; }
   .f2-sp1 { display:inline-block; flex:none; height:var(--h); width:calc(var(--h) * var(--r)); margin:0 calc(var(--h) * -.035); background-size:1000% 100%; background-position:calc(var(--n) * 100% / 9) 0; background-repeat:no-repeat; }
@@ -239,7 +247,8 @@ const Fx2 = (() => {
   .f2-cnt .s6 { height:46px; width:auto; max-width:none; margin-left:-2px; }
   .f2-sp1.gt { --r:.703; background-image:url(sp_gt.webp); } .f2-sp1.gb { --r:.922; margin:0 calc(var(--h) * -.08); background-image:url(sp_gb.webp); } .f2-sp1.gd { --r:.781; margin:0 calc(var(--h) * -.07); background-image:url(sp_gd.webp); } .f2-sp1.rd { --r:.797; background-image:url(sp_rd.webp); }
   /* 保留：中身の無い丸は出さない。意味のある時（先バレ・違和感）だけ光る */
-  html.fx2 #reserveBar [data-off], html.fx2 #rushMetaHud > [title^="残保留"] { display:none; }
+  html.fx2 #reserveBar[data-pos] [data-off] { visibility:hidden; }
+  html.fx2 #reserveBar:not([data-pos]) [data-off], html.fx2 #rushMetaHud > [title^="残保留"] { display:none; }
   html.fx2 .lamp-ripple { display:none; } html.fx2 #oniRushStage > .relative { translate:0 -4%; }
   html.fx2 #railHud { max-width:none; margin-top:22px; } html.fx2 #railHud .rush-meta-pill { background:none; border:0; box-shadow:none; padding:0; align-items:center; gap:3px; } html.fx2 #railHud .rush-meta-pill > span:not(.f2n) { font-size:12px; color:#f0dcff; -webkit-text-stroke:3px #1b0630; paint-order:stroke fill; }
   html.fx2 #hudRushRemain { display:none; } .f2n.fade { opacity:0; transition:opacity .2s; } .f2n.red { filter:hue-rotate(115deg) saturate(1.5); } .f2n.cyan { filter:hue-rotate(-50deg) brightness(1.3); }
@@ -904,8 +913,12 @@ const Fx2 = (() => {
       await wait(2700, tok);
     } finally { if (r3) r3.hide(); d.remove(); clearGlobalChaosEffects(); }
   }
+  // 大きな絵の「ぼかし・明るさ」の動きはスマホで重いので、移動と透明度だけにする（最後が元の見た目に戻る物・消える物だけ）
+  { const org = Element.prototype.animate; Element.prototype.animate = function (kf, op) {
+    if (on() && Array.isArray(kf) && kf.length > 1 && kf.some(k => k && /blur|brightness/.test(k.filter || ''))) { const z = kf[kf.length - 1], fl = z.filter || ''; if (!fl || z.opacity === 0 || !/[a-z-]+\((?!1\)|0\)|0px\)|1\.0)/.test(fl)) kf = kf.map(({ filter, ...r }) => r); }
+    return org.call(this, kf, op); }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, ...WH.slice(0, 8), 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => { const i = new Image(); i.src = f; }); }
+  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, ...WH.slice(0, 8), 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => LoadQ.add(2, f)); }     // ★v19 一度に全部ではなく、3枚ずつ順に読む
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };

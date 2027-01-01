@@ -1016,7 +1016,7 @@
           <button id="btnUpdInfo" class="w-full mb-2 py-2.5 rounded-xl text-[11px] font-black bg-slate-900 border border-amber-400/70 text-amber-200 active:scale-95 transition">📢 更新情報</button>
           <button id="btnToggleTestMode" class="w-full py-2.5 rounded-xl text-[11px] font-black bg-slate-900 border border-emerald-500/70 text-emerald-300 active:scale-95 transition">🧪 テストモードに入る</button>
           <div class="rounded-xl bg-black/50 border border-sky-800/60 p-2 space-y-1.5">
-            <div class="text-[11px] font-black text-sky-300">📤 分析用データの書き出し（AIに送って分析）</div>
+            <div class="text-[11px] font-black text-sky-300">記録データの書き出し</div>
             <p class="text-[10px] leading-relaxed text-sky-100/75">初当たり・RUSH中の当選・残保留・ウェディング・プレミア演出などを1件ずつ記録したJSONファイルを書き出します。理論値との比較つき。ファイルをそのままAIに渡してください。</p>
             <div id="alogCounts" class="text-[10px] font-black text-sky-200">実戦ログ 0件</div>
             <div class="flex items-center gap-1.5"><span class="text-[10px] font-black text-sky-200">書き出す範囲</span>
@@ -1025,7 +1025,7 @@
               <button id="btnAlogReal" class="py-2 rounded-lg text-[10px] font-black bg-sky-800/80 text-white border border-sky-300/60 active:scale-95">📄 実戦ログを書き出す</button>
               <button id="btnAlogRealShare" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-sky-200 border border-sky-600/70 active:scale-95">📲 共有で送る</button>
               <button id="btnAlogTest" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-emerald-200 border border-emerald-600/70 active:scale-95">🧪 テスト中の記録</button>
-              <button id="btnAlogPrompt" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-amber-200 border border-amber-600/70 active:scale-95">📋 AIへの依頼文をコピー</button>
+              <button id="btnAlogPrompt" class="py-2 rounded-lg text-[10px] font-black bg-slate-900 text-amber-200 border border-amber-600/70 active:scale-95">説明文をコピー</button>
             </div>
             <div class="flex gap-1.5 items-center">
               <select id="alogSimN" class="flex-1 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-100 border border-slate-600"><option value="1000">高速シミュ 1,000初当たり</option><option value="10000" selected>高速シミュ 10,000初当たり</option><option value="50000">高速シミュ 50,000初当たり</option></select>
@@ -1175,7 +1175,7 @@
   <div id="resultModal" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
     <div class="w-full max-w-sm my-auto rounded-3xl bg-gradient-to-b from-[#331407] via-[#1c080d] to-[#0a0406] border-2 border-amber-400/90 p-5 shadow-2xl text-center">
       <div id="resModalLogoHolder" class="w-full flex items-center justify-center mb-2"></div>
-      <div class="text-[10px] font-black tracking-[0.28em] text-amber-300 mb-1">ONIGAKARI RUSH RESULT</div>
+      <div class="text-[10px] font-black tracking-[0.28em] text-amber-300 mb-1">RUSH RESULT</div>
       <div class="text-2xl font-black gold-grad-text mb-4">鬼がかりRUSH 終了</div>
       <div class="grid grid-cols-2 gap-2.5 mb-3">
         <div class="col-span-2 rounded-xl bg-black/70 border-2 border-yellow-300/80 py-2 shadow"><div class="text-[11px] font-black text-yellow-200 tracking-widest">総獲得出玉（ランキング対象）</div><div id="resNet" class="text-4xl font-black gold-grad-text num-fixed leading-tight">0 個</div></div>
@@ -1397,7 +1397,7 @@
       <!-- ② RUSH中のみ表示：3モード切替スリムバー -->
       <section id="rushModeBar" class="hidden rounded-2xl bg-[#1a080d]/92 border border-amber-400/65 p-1.5 shadow-lg">
         <div id="rushCustomPanel">
-          <button id="btnRushSelect" class="w-full py-2 px-2 rounded-xl text-[12px] font-black border transition bg-rose-700/80 border-amber-300 text-white active:scale-95 whitespace-nowrap">🎰 RUSH選択 <span id="rushSelName" class="text-[11px] font-bold text-amber-200">（🔥 鬼がかり）</span></button>
+          <button id="btnRushSelect" class="w-full py-2 px-2 rounded-xl text-[12px] font-black border transition bg-rose-700/80 border-amber-300 text-white active:scale-95 whitespace-nowrap">RUSH選択 <span id="rushSelName" class="text-[11px] font-bold text-amber-200">（🔥 鬼がかり）</span></button>
         </div>
       </section>
       <!-- RUSH累計ステータス4枠（液晶下へ移動・固定枠） -->
@@ -1417,18 +1417,18 @@
       <section id="controlDock" class="rounded-2xl bg-[#1a0a07]/92 border border-amber-700/50 p-2 shadow-xl flex items-center gap-2">
         <div class="flex-1 min-w-0">
           <div id="normalControls" class="grid grid-cols-2 gap-1.5">
-            <button id="btnTouchHandle" class="col-span-2 h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">✋ ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
-            <button id="btnAutoSakibare" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-rose-600 to-red-800 hover:from-rose-500 text-white shadow border border-rose-400/60 active:scale-95 transition whitespace-nowrap">🔥 先バレ</button>
-            <button id="btnAutoHit" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-amber-500 to-rose-700 hover:from-amber-400 text-white shadow border border-amber-300/70 active:scale-95 transition whitespace-nowrap">⚡ 当りオート</button>
+            <button id="btnTouchHandle" class="col-span-2 h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
+            <button id="btnAutoSakibare" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-rose-600 to-red-800 hover:from-rose-500 text-white shadow border border-rose-400/60 active:scale-95 transition whitespace-nowrap">先バレ</button>
+            <button id="btnAutoHit" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-amber-500 to-rose-700 hover:from-amber-400 text-white shadow border border-amber-300/70 active:scale-95 transition whitespace-nowrap">当たりオート</button>
           </div>
 
           <div id="rushControls" class="hidden grid grid-cols-2 gap-1.5">
-            <button id="btnRushTouchHandle" class="col-span-2 h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">✋ ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
-            <button id="btnRushAuto" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-fuchsia-700 to-purple-900 hover:from-fuchsia-600 text-white shadow active:scale-95 transition whitespace-nowrap">⚡ RUSHオート</button>
-            <button id="btnRushSkip" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-yellow-300 to-amber-500 hover:from-yellow-200 text-slate-950 shadow active:scale-95 transition whitespace-nowrap">💥 スキップ</button>
+            <button id="btnRushTouchHandle" class="col-span-2 h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
+            <button id="btnRushAuto" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-fuchsia-700 to-purple-900 hover:from-fuchsia-600 text-white shadow active:scale-95 transition whitespace-nowrap">RUSHオート</button>
+            <button id="btnRushSkip" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-yellow-300 to-amber-500 hover:from-yellow-200 text-slate-950 shadow active:scale-95 transition whitespace-nowrap">スキップ</button>
           </div>
 
-          <div id="busyNotice" class="hidden h-[86px] sm:h-10 flex items-center justify-center text-xs font-black text-amber-300 whitespace-nowrap">🔥 演出進行中…液晶にご注目ください！ 🔥</div>
+          <div id="busyNotice" class="hidden h-[86px] sm:h-10 flex items-center justify-center text-xs font-black text-amber-300 whitespace-nowrap"></div>
         </div>
 
         <div class="shrink-0 pl-1.5 border-l border-amber-900/70 flex flex-col items-center justify-center">
@@ -1483,12 +1483,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=20"></script>
-  <script src="t/rem3d.js?v=5"></script>
-  <script src="t/newfx.js?v=13"></script>
+  <script src="t/effects.js?v=21"></script>
+  <script src="t/rem3d.js?v=6"></script>
+  <script src="t/newfx.js?v=14"></script>
   <script src="t/records.js?v=3"></script>
-  <script src="t/game.js?v=19"></script>
-  <script src="t/fx2.js?v=32"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/game.js?v=20"></script>
+  <script src="t/fx2.js?v=33"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
