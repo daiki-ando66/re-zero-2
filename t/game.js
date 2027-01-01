@@ -699,6 +699,7 @@ async function startNormalReach(res) {
     // ★v18.04 カットインの絵：緑・赤・金の帯が走る（色は今までどおり。見せ方だけ）
     if (window.NewFx && NewFx.isOn() && !(f2 && !/gold|red/.test(sc.cutinColor))) { try { await NewFx.reachCut(sc.cutinColor, tok); } catch (e) { if (e === 'CANCELLED') throw e; console.error('reachCut failed', e); } }
 
+    if (f2) await Fx2.waku(sc, tok);
     pushButtonArea.classList.remove('hidden');
     btnOniPush.classList.remove('botan-rise-in'); void btnOniPush.offsetWidth; btnOniPush.classList.add('botan-rise-in');
     reachBotanText.textContent = sc.isWhale ? '撃破' : 'PUSH';
@@ -838,15 +839,17 @@ async function resolveNormalReach() {
     hideUniversalBotan();
 
     if (isRush) {
-      const isRevival = f2c ? f2c === 'rev' : !isRedButton && Math.random() < 0.45;
+      // ★v19 復活の割合：鬼がかってますね＝RUSHの1/50、死に戻り＝RUSHの約1/10（赤ボタンを除いた62%の中で引く）
+      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .02 / .62, SNM = .106 / .62;
+      const isRevival = f2c ? /^rev/.test(f2c) : !isRedButton && ru < (F2 ? OKA + SNM : 0.45);
       if (isRevival) {
         if (window.Fx2) Fx2.challengeLose();
         await playGlassShatterFail(tok); if (window.Fx2) Fx2.endChallenge();
         setLcdNiziiroBack(false);      // 本当の失敗ルートと同じく虹背景を消す（背景が残るかどうかでRUSHと分かってしまうのを防ぐ）
-        const useOnigakariRevive = Math.random() < 0.62;
-        const f2r = window.Fx2 && Fx2.on() ? await Fx2.failTotal(tok) : null;     // ★v19 ここまでは、本当の失敗と全く同じ
+        const useOnigakariRevive = F2 ? (f2c ? f2c === 'rev' : ru < OKA) : Math.random() < 0.62;
+        const f2r = F2 ? await Fx2.failTotal(tok, useOnigakariRevive) : null;     // ★v19 ここまでは、本当の失敗と全く同じ
         // 鬼がかってますね復活の約10%：いったん「通常1,500 終了」画面まで進み、少しフリーズ→暗転→鬼がかってますね
-        const viaNormalEnd = useOnigakariRevive && Math.random() < 0.10;
+        const viaNormalEnd = useOnigakariRevive && !f2c && Math.random() < 0.10;
         if (f2r) {
           try {
             if (viaNormalEnd) { f2r.close(); setActiveScene('normal'); setReels(7, 3, 7, { init: true }); await waitFreeze(1500, tok); }
@@ -889,7 +892,7 @@ async function resolveNormalReach() {
       bonusMainTitle.textContent = '通常 1,500 BONUS'; bonusMainTitle.className = 'text-lg sm:text-2xl font-black text-slate-200';
       bonusDesc.className = 'text-[10px] sm:text-xs font-bold text-slate-300';
       bonusDesc.textContent = 'RUSH非突入（実質純増 +1,400発獲得）';
-      if (window.Fx2 && Fx2.on()) { const r = await Fx2.failTotal(tok); setTimeout(r.close, 60); } else await wait(1280, tok);
+      if (window.Fx2 && Fx2.on()) { const r = await Fx2.failTotal(tok, f2c ? f2c === 'lace' : Math.random() < 0.05); try { await r.away(tok); } finally { setTimeout(r.close, 60); } } else await wait(1280, tok);
 
       state.balls += SPEC.NET_1500; LiveSlump.record(true);
       try { Records.noteBonus(SPEC.DISP_1500); } catch (e) {}   // 総獲得出玉・最高出玉に反映（RUSH回数には入れない）
