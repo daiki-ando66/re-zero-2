@@ -303,7 +303,7 @@ const NewFx = (() => {
     gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 680, inn: 150, sh: 14 }
   };
   async function reachCut(color, tok) {
-    const k = RCUT[color] ? color : 'green', o = RCUT[k], lcd = $('lcdFrame'); if (!lcd) return;
+    const k = RCUT[color] ? color : 'green', o = Object.assign({}, RCUT[k], window.Fx2 && Fx2.on() ? { inn: 260, ms: k === 'gold' ? 1100 : 900 } : null), lcd = $('lcdFrame'); if (!lcd) return;     // 顔が見える長さ
     const src = (window.Fx2 && Fx2.cutin(k)) || o.src, pos = src === o.src ? o.pos : '58% 50%';
     await ready([src], 700);
     if (typeof seqToken !== 'undefined' && tok !== seqToken) throw 'CANCELLED';

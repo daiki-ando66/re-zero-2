@@ -642,11 +642,11 @@ async function startNormalReach(res) {
     BgmEngine.resume('reach');
     { const w = window.Fx2 ? Fx2.reachWait(sc) : 0; if (w) await wait(w, tok); }     // ★v19 先バレの後：左右のキャラ図柄が止まるまで
 
-    if (sc.doGiji && !sc.isWhale) {
+    if (sc.doGiji && !sc.isWhale && !(window.Fx2 && Fx2.on())) {     // ★v19 疑似連は省く（回り直しが速くて見えない割に長くなるだけ）
       reachSpCategory.textContent = '疑似連'; reachTitle.textContent = '継続 ×2'; reachTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in';
-      if (window.Fx2) Fx2.again(380); FxCanvas.spawnRing('#facc15', 220, 6); await wait(380, tok);
+      FxCanvas.spawnRing('#facc15', 220, 6); await wait(380, tok);
       reachTitle.textContent = '鬼がかり継続 ×3!!'; reachTitle.className = 'reach-long text-xl sm:text-3xl font-black crimson-grad-text cutin-slam';
-      if (window.Fx2) Fx2.again(420); FxCanvas.burstFlames(36); await wait(440, tok);
+      FxCanvas.burstFlames(36); await wait(440, tok);
     }
 
     if (sc.isWhale) {
@@ -685,7 +685,8 @@ async function startNormalReach(res) {
     }
     reachTitle.textContent = sc.title; reachSub.textContent = sc.sub; if (window.Fx2) Fx2.title(sc);
 
-    await wait(560, tok);
+    const f2 = !!(window.Fx2 && Fx2.on());
+    await wait(f2 ? 1000 : 560, tok);     // タイトルを読む時間
     if (sc.cutinColor === 'gold') {
       reachStepBadge.textContent = '金カットイン!!'; reachStepBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-950/95 border border-yellow-200 text-yellow-200 shadow pop-in';
       FxCanvas.spawnRing('#fef08a', 240, 7);
@@ -696,7 +697,7 @@ async function startNormalReach(res) {
       reachStepBadge.textContent = '緑カットイン'; reachStepBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/90 border border-emerald-400 text-emerald-200';
     }
     // ★v18.04 カットインの絵：緑・赤・金の帯が走る（色は今までどおり。見せ方だけ）
-    if (window.NewFx && NewFx.isOn()) { try { await NewFx.reachCut(sc.cutinColor, tok); } catch (e) { if (e === 'CANCELLED') throw e; console.error('reachCut failed', e); } }
+    if (window.NewFx && NewFx.isOn() && !(f2 && !/gold|red/.test(sc.cutinColor))) { try { await NewFx.reachCut(sc.cutinColor, tok); } catch (e) { if (e === 'CANCELLED') throw e; console.error('reachCut failed', e); } }
 
     pushButtonArea.classList.remove('hidden');
     btnOniPush.classList.remove('botan-rise-in'); void btnOniPush.offsetWidth; btnOniPush.classList.add('botan-rise-in');
@@ -817,7 +818,7 @@ async function resolveNormalReach() {
     bonusMainTitle.textContent = '1,500 BONUS';
     bonusDesc.className = 'text-[10px] sm:text-xs font-black text-amber-100 bg-black/55 px-2.5 py-0.5 rounded-full';
     bonusDesc.textContent = '鬼がかりチャレンジで55%を突破せよ!!';
-    await wait(900, tok);
+    await wait(window.Fx2 && Fx2.on() ? 1300 : 900, tok);
 
     const isRush = sc.hesoType === '1500_RUSH';
     const f2c = TestMode.active ? DevForce.f2chal : null; DevForce.f2chal = null;     // テスト専用：チャレンジの見せ方を指定
@@ -847,7 +848,7 @@ async function resolveNormalReach() {
         const viaNormalEnd = useOnigakariRevive && Math.random() < 0.10;
         await runGoldenPromotionSequence({
           normalEndHook: viaNormalEnd ? async () => {
-            clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
+            clearVisualEffects(); setActiveScene('normal'); setReels(...(window.Fx2 && Fx2.on() ? [7, 3, 7, { init: true }] : [sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum]));
             normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
             normalSub.textContent = '通常時へ';
             await waitFreeze(1500, tok);
@@ -883,7 +884,7 @@ async function resolveNormalReach() {
       state.balls += SPEC.NET_1500; LiveSlump.record(true);
       try { Records.noteBonus(SPEC.DISP_1500); } catch (e) {}   // 総獲得出玉・最高出玉に反映（RUSH回数には入れない）
       const hitSpin = state.currentSpin; state.currentSpin = 0; state.phase = 'NORMAL'; notifyHamari(hitSpin);
-      clearVisualEffects(); setActiveScene('normal'); setReels(sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum);
+      clearVisualEffects(); setActiveScene('normal'); setReels(...(window.Fx2 && Fx2.on() ? [7, 3, 7, { init: true }] : [sc.tenpaiNum, sc.tenpaiNum, sc.tenpaiNum]));
       normalTitle.textContent = '通常 1,500 終了'; normalTitle.className = 'text-lg sm:text-xl font-black text-amber-200';
       normalSub.textContent = '通常時へ';
       setControlMode('NORMAL'); BgmEngine.resume('normal');
@@ -2755,7 +2756,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
         let release = null;
         try {
           clearVisualEffects(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL'); bars.forEach(b => b.classList.add('hidden'));
-          setActiveScene('normal'); normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white'; normalSub.textContent = 'RUSH終了';
+          setActiveScene('normal'); if (window.Fx2 && Fx2.on()) setReels(7, 3, 7, { init: true }); normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white'; normalSub.textContent = 'RUSH終了';
           setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI();     // ★左上の連チャンの札も、本当の通常時と同じように消す
           release = await playLonginusIntro(tok);
           setControlMode('BUSY');
@@ -2795,7 +2796,7 @@ document.getElementById('btnCloseResult').addEventListener('click', async () => 
   if (rushModeBar) rushModeBar.classList.add('hidden');
   if (rushStatusBar) rushStatusBar.classList.add('hidden');
   setVStockBadge(false);
-  setActiveScene('normal');
+  setActiveScene('normal'); if (window.Fx2 && Fx2.on()) setReels(7, 3, 7, { init: true });
   normalTitle.textContent = '通常時'; normalTitle.className = 'text-lg sm:text-2xl font-black text-white';
   normalSub.textContent = 'RUSH終了';
   setControlMode('NORMAL'); BgmEngine.resume('normal'); updateStatsUI(); LiveSlump.record(true);
