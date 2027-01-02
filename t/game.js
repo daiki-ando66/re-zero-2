@@ -584,6 +584,7 @@ async function dropSafe(opts) {
 }
 
 async function startNormalReach(res) {
+  StudioAudio.newHit();
   stopAuto(); stopHandleHold(true); LiveSlump.record(true);
   const tok = ++seqToken;
   state.phase = 'REACH'; setControlMode('BUSY'); clearVisualEffects(); setActiveScene('reach');
@@ -1106,7 +1107,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.21';
+const APP_VERSION = 'v19.22';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1704,6 +1705,7 @@ promoTestMenuCapture();
 function promoTestMenuCapture() { const m = document.getElementById('promoTestMenu'); if (m) m.addEventListener('click', dropIwAns, true); }
 
 function award6000AndContinue() {
+  StudioAudio.newHit();
   window.__iwAns = '';
   state.rushChains++; state.rush6000Count++;
   state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000;
@@ -1754,6 +1756,7 @@ const RIP_P = { onigakari: .41, brain: .363, rem: .585 };     // 切り裂きの
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null, lastRe = false } = {}) {
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
+  if (!state.ochiSb) StudioAudio.newHit();     // 先バレで落ちブル済みの時は、その音を1回目と数える
   const is6000 = bonusType === 'BONUS_6000';
   state.phase = 'ANIMATING'; state.pendingRushHit = { type: bonusType };
   setControlMode('BUSY'); updateStatsUI();

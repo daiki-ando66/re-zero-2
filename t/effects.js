@@ -372,8 +372,11 @@ if (typeof StudioAudio !== 'undefined') {
   StudioAudio.playGlassBreak = () => ExtraAudioV70.playGlassBreak();
   StudioAudio.playVImpact = (isRed = false) => ExtraAudioV70.playVImpact(isRed);
   StudioAudio.playMiniPokyun = () => ExtraAudioV70.playMiniPokyun();
-  // ★v19.21 当たりの音：落ちブルの音は、ボタンが落ちた時だけに使う。ほかの当たり・昇格はこちら（true＝虹の音＋バン、false＝衝撃音）
-  StudioAudio.playAtari = (big = true) => { if (!big) return StudioAudio.playFile('slam'); StudioAudio.playFile('ban'); StudioAudio.playFile('niji'); };
+  // ★v19.22 当たりの音：落ちブルの音。ただし1回の当たりで鳴るのは1回だけで、もう鳴ったあと（先バレや途中でボタンが落ちた時など）は、虹の音＋バンに替える。false＝初当たりのロゴ落下など（いつも衝撃音。白バレの昇格で落ちブルの音が2回続かないように）
+  { const org = StudioAudio.playOchiburu; let used = false, t = -1e5;
+    StudioAudio.playOchiburu = (...a) => { used = true; t = performance.now(); return org(...a); };
+    StudioAudio.newHit = () => { used = false; };      // 新しい当たりが始まる時に呼ぶ
+    StudioAudio.playAtari = (big = true) => { if (!big) return StudioAudio.playFile('slam'); if (!used || performance.now() - t > 15000) return StudioAudio.playOchiburu(true); StudioAudio.playFile('ban'); StudioAudio.playFile('niji'); }; }
   ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playPush', 'playFile', 'playPopopo', 'playBuru'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
   const _origToggleMute = StudioAudio.toggleMute;
   StudioAudio.toggleMute = function () { const m = _origToggleMute(); ExtraAudioV70.setMuted(m); return m; };
@@ -2514,7 +2517,7 @@ async function playPushPremium(token) {
     sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, fill: 'forwards' });
     sc.main.animate([{ transform: 'scale(1.35)', opacity: .2 }, { opacity: 1, offset: .12 }, { transform: 'scale(.97)', opacity: 1, offset: .55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
     await wait(60, token);                               // 絵が映ってから光らせる（真っ白にしない）
-    spImpact(host, wrap, '#fbbf24', { px: 8, flash: .45 });
+    spImpact(host, wrap, '#fbbf24', { px: 8, flash: .45, sound: false }); try { StudioAudio.playFile('slam'); } catch (e) {}     // 落ちブルの音は、押した瞬間まで取っておく
     await wait(250, token);                              // ボタンは画像とほぼ同時に
     const jit = sc.main.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-2px,1px) scale(1.012)' }, { transform: 'translate(2px,-1px) scale(1)' }, { transform: 'translate(-1px,-2px) scale(1.01)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, iterations: Infinity });   // 鎖が軋む
     const b = spMakeButton(wrap, host, { label: 'PUSH', size: 0.42 });
@@ -4106,7 +4109,7 @@ async function runSudden3sFreeze6000(token) {
 
     await playOnigakariImageCutin({ caption: '鬼がかってますね', dur: 3500, withPokyun: true, fromBlackout: true, token });
 
-    StudioAudio.playSlash(); StudioAudio.playAtari(false); firePhysicalSplitSlash();
+    StudioAudio.playSlash(); StudioAudio.playAtari(true); firePhysicalSplitSlash();
     setAmbientBg('rainbow'); setSunburst(true);
     showFullscreenOverlay({ mode: 'rainbow', sub: '鬼がかってますね', main: '超・鬼がかり 6,000 BONUS!!', logoKey: get6000LogoKey(), premia: true, extra: '払出 6,000個（実質純増 5,600発）獲得!!' });
     StudioAudio.play6000Fanfare(false); triggerLamp('rainbow', '6,000!!');
@@ -4269,7 +4272,7 @@ async function runGoldenPromotionSequence({
 
     FxCanvas.clearCracks();
     if (mode !== 'freeze3s') StudioAudio.playFile('niji');
-    StudioAudio.playSlash(); StudioAudio.playAtari(mode !== 'freeze3s');
+    StudioAudio.playSlash(); StudioAudio.playAtari(true);
     if (mode === 'drop') fireDropCrash(fakeTitle);
     else if (mode === 'shatter') fireShatterFly();
     else if (mode === 'quake') fireMegaQuakeBrainBreak();
