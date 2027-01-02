@@ -212,15 +212,17 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
   .f2-rip { position:absolute; inset:0; z-index:90; overflow:hidden; background:#050308; pointer-events:none; } .f2-rip img { max-width:none; max-height:none; }
   .f2-rip .bk { position:absolute; inset:0; overflow:hidden; } .f2-rip .nz { position:absolute; left:0; top:50%; height:100%; width:auto; filter:brightness(1.15) saturate(1.15); }
-  .f2-rip .kn { position:absolute; left:50%; top:50%; height:100%; transform:translate(-50%,-50%); opacity:0; } .f2-rip .hn { position:absolute; left:50%; top:49.5%; width:190%; aspect-ratio:1100/620; transform-origin:69.1% 50%; transform:translate(-50%,-50%); opacity:0; z-index:5; } .f2-rip .hn img { position:absolute; left:0; top:0; width:100%; transform-origin:69.1% 50%; } .f2-rip .ob { position:absolute; left:69.1%; top:50%; width:100%; height:100%; transform-origin:0 0; } .f2-rip .ob i { position:absolute; left:0; top:0; background:url(kiri_glass.webp) 0 0/190px; }
+  .f2-rip .kn { position:absolute; left:50%; top:50%; height:100%; transform:translate(-50%,-50%); opacity:0; } .f2-rip .hn { position:absolute; left:50%; top:49.5%; width:190%; aspect-ratio:1100/620; transform-origin:69.1% 50%; transform:translate(-50%,-50%); opacity:0; z-index:5; } .f2-rip .hn img { position:absolute; left:0; top:0; width:100%; transform-origin:69.1% 50%; } .f2-rip .ob { position:absolute; left:69.1%; top:50%; aspect-ratio:1; opacity:0; background:url(kiri_hahen.webp) 0 0/600% 100%; will-change:transform; }
+  .f2-rip .rd { position:absolute; inset:0; opacity:0; background:#ff1038; mix-blend-mode:multiply; } .f2-rip .nv { position:absolute; inset:0; opacity:0; z-index:4; background:#fff; mix-blend-mode:difference; } .f2-rip .hn { will-change:transform; }
+  .f2-rip.wm { opacity:.002; } .f2-rip.wm :is(.hn, .kn, .gl, .sl, .ob) { opacity:1 !important; visibility:visible !important; }
   .f2-rip .ed { position:absolute; right:0; top:0; bottom:0; width:40%; background:url(kiri_glass.webp) 100% 50%/auto 100%; filter:brightness(.55) saturate(.6); -webkit-mask:linear-gradient(90deg,transparent,#000 60%); mask:linear-gradient(90deg,transparent,#000 60%); } .f2-rip .hn .ms { left:42.7%; top:28.5%; width:38.9%; transform-origin:67.8% 50%; }
-  .f2-rip .gl { position:absolute; inset:0; visibility:hidden; } .f2-rip .gl i { position:absolute; background-image:url(kiri_glass.webp); } .f2-rip.st .hb { opacity:.8; }
+  .f2-rip .gl { position:absolute; inset:0; visibility:hidden; } .f2-rip .gl i { position:absolute; will-change:transform; } .f2-rip .gl b { position:absolute; inset:0; background-image:url(kiri_glass.webp); } .f2-rip.st .hb { opacity:.8; }
   .f2-rip .g { position:absolute; inset:0; transform-origin:100% 47%; will-change:transform; } .f2-rip .g > * { position:absolute; inset:0; } .f2-rip .p { background:#000; overflow:hidden; isolation:isolate; }
-  .f2-rip .cp { position:absolute !important; inset:0 !important; width:100%; height:100%; } .f2-rip .cp, .f2-rip .cp *, .f2-rip .cn, .f2-rip .cn * { animation:none !important; transition:none !important; } .f2-rip .fs, .f2-rip .hb { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-rip .hb { mix-blend-mode:screen; opacity:0; z-index:2; }
+  .f2-rip .cp { position:absolute !important; inset:0 !important; width:100%; height:100%; } .f2-rip .cp, .f2-rip .cp *, .f2-rip .cn, .f2-rip .cn * { animation:none !important; transition:none !important; will-change:auto !important; } .f2-rip .fs, .f2-rip .hb { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-rip .hb { mix-blend-mode:screen; opacity:0; z-index:2; }
    .f2-rip .w { z-index:7; position:absolute; inset:0; background:#fff; opacity:0; }
   .f2-rip.br .bk { visibility:hidden; } .f2-rip.br .nz { left:50%; } .f2-rip.br.go .bk { visibility:visible; } .f2-rip .bd, .f2-rip .bd .p { position:absolute; inset:0; }
   .f2-rip .ym { position:absolute; left:-30%; width:160%; aspect-ratio:900/620; z-index:4; will-change:transform; } .f2-rip .ym img { display:block; width:100%; height:100%; } .f2-rip .ym.a { top:-21%; transform:translateY(-62%); } .f2-rip .ym.b { bottom:-21%; transform:translateY(62%); } .f2-rip .ym::before { content:''; position:absolute; left:0; right:0; height:40%; background:#08010c; } .f2-rip .ym.a::before { bottom:99%; } .f2-rip .ym.b::before { top:99%; }
-  .f2-rip .sl { position:absolute; width:15%; height:54%; z-index:3; opacity:0; }
+  .f2-rip .sl { position:absolute; width:15%; height:54%; z-index:3; opacity:0; will-change:transform; } .f2-rip .dm { position:absolute; inset:0; z-index:2; opacity:0; background:#0a0710; }
   .f2-tt { z-index:60; } .f2-tt > * { position:absolute; inset:0; } .f2-tt img { display:block; max-width:none; max-height:none; } .f2-tt .dk { background:#000; opacity:0; } .f2-tt .lt { left:50%; top:0; right:auto; bottom:auto; width:120%; filter:hue-rotate(60deg) saturate(.5) brightness(1.3); } .f2-tt .w { background:#fff; z-index:30; } .f2-tt .pg { z-index:5; overflow:hidden; } .f2-tt .cv, .f2-tt .rm { width:100%; height:100%; object-fit:cover; }
   .f2-tt .re { z-index:6; } .f2-tt .re img { position:absolute; right:-16%; top:12%; height:88%; } .f2-tt .tl { z-index:8; } .f2-tt .tl img { position:absolute; left:3%; bottom:9%; width:94%; }
   .f2-tt .n3 { z-index:10; inset:auto; width:48%; aspect-ratio:212/220; } .f2-tt .n3 img { position:absolute; inset:0; width:100%; height:100%; } .f2-tt .n3 .h { inset:-38%; width:176%; height:176%; object-fit:cover; mix-blend-mode:screen; -webkit-mask:radial-gradient(#000 30%,transparent 68%); mask:radial-gradient(#000 30%,transparent 68%); } .f2-tt .n3.r { right:0; top:14%; } .f2-tt .n3.l { left:0; top:14%; } .f2-tt .n3.c { left:22%; top:46%; width:56%; z-index:11; }
@@ -717,7 +719,7 @@ const Fx2 = (() => {
   function ripPic(p, kind) {
     if (kind === 'now') {     // ★v19.11 いま出ている画面をそのまま写す（レディーゴーや、RUSHに戻ったあとの引き裂き）
       [...lcdFrame.children].forEach(e => { if (e.id === 'fxCanvas' || e.classList.contains('f2-rip') || !e.getClientRects().length) return; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.opacity === '0') return;
-        const c = e.cloneNode(true); c.classList.add('cn'); c.style.zIndex = cs.zIndex; c.style.opacity = cs.opacity; if (e.tagName === 'CANVAS') { try { c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0); } catch (x) {} }
+        const c = e.cloneNode(true); c.classList.add('cn'); c.style.zIndex = cs.zIndex; c.style.opacity = cs.opacity; if (e.tagName === 'CANVAS') { try { c.width = e.width; c.height = e.height; c.getContext('2d', { willReadFrequently: true }).drawImage(e, 0, 0); } catch (x) {} }
         if (e.matches('.f2-re, .f2-rg')) { const a = e.querySelectorAll('*'), b = c.querySelectorAll('*'); a.forEach((n, i) => { const k = getComputedStyle(n); b[i].style.transform = k.transform; b[i].style.opacity = k.opacity; }); }
         p.append(c); });
       const h = document.createElement('img'); h.src = 'hibi.webp'; h.className = 'hb'; h.style.zIndex = 99; p.append(h); return;
@@ -726,11 +728,17 @@ const Fx2 = (() => {
     if (kind === 'restart') p.append(img('restart_tate.webp', 'fs')); else { const bg = ensureBonusBgLayer(); if (bg) add(bg.cloneNode(true), 0); add($('scene-bonus').cloneNode(true), 1); }
     p.append(img('hibi.webp', 'hb'));
   }
+  // 見えない濃さで先に1回描いておく（裂けはじめに、絵の用意で止まらないように）
+  async function warm(d, tok) {
+    d.classList.add('wm'); await Promise.race([Promise.all([...d.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 180))]);
+    await new Promise(r => { const t = setTimeout(r, 160); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); }))); });
+    d.classList.remove('wm'); if (tok !== seqToken) throw 'CANCELLED';
+  }
   async function rip(kind, tok) {
     if (state.rushMode === 'brain') return ripBrain(kind, tok);
-    await NewFx.ready(['hibi.webp', 'kiri_baku.webp', 'kiri_hono2.webp', 'kiri_hoshi.webp', 'kiri_glass.webp'], 1500);
+    await NewFx.ready(['hibi.webp', 'kiri_baku.webp', 'kiri_hono2.webp', 'kiri_hoshi.webp', 'kiri_hahen.webp', 'kiri_glass.webp'], 1500);
     lcdFrame.querySelectorAll('.f2-rip').forEach(e => e.remove());
-    const d = mk('f2-rip kr', '<div class="ed"></div><div class="g t"><div class="p"></div></div><div class="g b"><div class="p"></div></div><div class="hn"><img src="kiri_hono2.webp" alt=""><img class="ms" src="kiri_hoshi.webp" alt=""></div><div class="gl"></div><img class="kn" src="kiri_baku.webp" alt=""><div class="w"></div>');
+    const d = mk('f2-rip kr', '<div class="ed"></div><div class="g t"><div class="p"></div></div><div class="g b"><div class="p"></div></div><div class="rd"></div><div class="hn"><img src="kiri_hono2.webp" alt=""><img class="ms" src="kiri_hoshi.webp" alt=""></div><div class="gl"></div><img class="kn" src="kiri_baku.webp" alt=""><div class="nv"></div><div class="w"></div>');
     const q = (s) => d.querySelector(s), an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
     // ぎざぎざの裂け目：上下で同じ線を使う
     const P = []; for (let x = 0; x <= 100; x += 4 + Math.random() * 5) P.push([x, 53 - x * .07 + (Math.random() - .5) * 5]); P.push([100.5, 46]);
@@ -740,39 +748,36 @@ const Fx2 = (() => {
     // 砕けるガラス：始めに作って隠しておく（1枚ずつは小さい箱なので軽い）
     const gl = q('.gl'), SH = [], C = 4, R = 5, V = [...Array(R + 1).keys()].map(r => [...Array(C + 1).keys()].map(c => [c * 100 / C + (c % C ? (Math.random() - .5) * 17 : 0), r * 100 / R + (r % R ? (Math.random() - .5) * 13 : 0)]));
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = V[r][c], b = V[r][c + 1], e = V[r + 1][c + 1], g = V[r + 1][c], cut = Math.random() < .5;
-      [cut ? [a, b, e] : [a, b, g], cut ? [a, e, g] : [b, e, g]].forEach(t => { const X = t.map(v => v[0]), Y = t.map(v => v[1]), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y, m = document.createElement('i');
-        m.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;background-size:${1e4 / w}% ${1e4 / h}%;background-position:${x / (100 - w) * 100}% ${y / (100 - h) * 100}%;clip-path:polygon(${t.map(v => `${(v[0] - x) / w * 100}% ${(v[1] - y) / h * 100}%`).join(',')})`; gl.append(m); SH.push([m, x + w / 2, y + h / 2]); }); }
-    const T = q('.g.t'), B = q('.g.b'), PP = d.querySelectorAll('.p'), HN = q('.hn'), KN = q('.kn'), fil = (f) => PP.forEach(e => { e.style.filter = f; });
+      [cut ? [a, b, e] : [a, b, g], cut ? [a, e, g] : [b, e, g]].forEach(t => { const X = t.map(v => v[0]), Y = t.map(v => v[1]), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y, m = document.createElement('i'), n = document.createElement('b');
+        m.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`; m.append(n); n.style.cssText = `background-size:${1e4 / w}% ${1e4 / h}%;background-position:${x / (100 - w) * 100}% ${y / (100 - h) * 100}%;clip-path:polygon(${t.map(v => `${(v[0] - x) / w * 100}% ${(v[1] - y) / h * 100}%`).join(',')})`; gl.append(m); SH.push([m, x + w / 2, y + h / 2]); }); }
+    const T = q('.g.t'), B = q('.g.b'), HN = q('.hn'), KN = q('.kn'), MS = q('.ms'), FL = HN.firstChild;
+    d.querySelectorAll('.p').forEach(e => { e.style.filter = 'grayscale(.62) contrast(1.55) brightness(1.02)'; }); d.classList.add('st');     // 色は始めから決めておく（途中で描き直すと、その時に止まって見える）
+    // x=星のまん中（液晶の幅を1として） z=大きさ
+    const hp = (x, z) => `translate(${((x - 1.811) / 1.9 * 100).toFixed(2)}%,-50%) scale(${z.toFixed(3)})`;
+    // 上の面(1)・下の面(-1)：右はしを軸に、左から口を開ける。a=開く角度 x=横ずれ f=めくれ z=大きさ k=星に引っぱられるねじれ
+    const face = (v, a, x, f, z, k = 0) => `perspective(620px) translate(${x.toFixed(2)}%,${(-v * a * .42).toFixed(2)}%) rotate(${(v * a).toFixed(2)}deg) skewX(${(v * k).toFixed(2)}deg) rotateX(${(v * f).toFixed(2)}deg) scale(${z.toFixed(3)})`;
+    // ひと続きの動き：裂けた瞬間に大きく開き、そのまま止まらず、だんだん速く裂け進む（細かく点を打って、つなぎ目を無くす）
+    const H = RIP.red + RIP.hold + RIP.cue, NK = 30, cont = (fn) => [...Array(NK + 1).keys()].map(i => { const t = i / NK; return { transform: fn(t, 1 - Math.exp(-15 * t), Math.pow(t, 1.75)) }; });
+    // 巻き込まれる破片：絵は1枚にまとめてあり、1つの動きだけで、星のまわりを回って吸い込まれる
+    const OB = [...Array(18)].map((_, i) => { const m = document.createElement('i'), z = 5 + Math.random() ** 2 * 6; m.className = 'ob'; m.style.cssText = `width:${z}%;margin:${-z / 2}% 0 0 ${-z / 2}%;background-position:${i % 6 * 20}% 0`; i % 3 ? HN.insertBefore(m, MS) : HN.append(m); return m; });
     try {
-      // 1 前ぶれなし。音が消えるのと同時に、左からモーニングスターが画面を突き破る（はじめは黒い影）。上下は赤く光って裂ける
-      const MS = q('.ms'), hp = (x, z) => `translate(${((x - 1.811) / 1.9 * 100).toFixed(1)}%,-50%) scale(${z})`, FL = HN.firstChild;     // x=星のまん中（液晶の幅を1として）
-      // 上の面(1)・下の面(-1)：右はしを軸に、左から口を開ける。a=開く角度 x=横ずれ f=めくれ z=大きさ k=星に引っぱられるねじれ
-      const face = (v, a, x, f, z, k = 0) => `perspective(620px) translate(${x}%,${(-v * a * .42).toFixed(2)}%) rotate(${v * a}deg) skewX(${(v * k).toFixed(1)}deg) rotateX(${v * f}deg) scale(${z})`;
-      BgmEngine.cut(); snd('playFile', 'cutin'); snd('playSlash'); snd('playWhoosh', .14); HN.style.opacity = 1; FL.style.opacity = 0; MS.style.filter = 'brightness(0)';
-      fil('grayscale(1) contrast(1.9) invert(1)'); an(HN, [{ transform: hp(-.12, 2.1) }, { transform: hp(.26, 1.15) }], RIP.fly, { easing: 'cubic-bezier(.5,0,.9,.7)' });
+      await warm(d, tok);
+      // 1 前ぶれなし。音が消えるのと同時に、左からモーニングスターが画面を突き破る（はじめは黒い影・画面は白黒の反転）
+      const NV = q('.nv'); BgmEngine.cut(); snd('playFile', 'cutin'); snd('playSlash'); snd('playWhoosh', .14); NV.style.opacity = 1; HN.style.opacity = 1; FL.style.opacity = 0;
+      an(HN, [{ transform: hp(-.12, 2.1) }, { transform: hp(.26, 1.15) }], RIP.fly, { easing: 'cubic-bezier(.5,0,.9,.7)' });
       an(T, [{ transform: face(1, 0, 0, 0, 1) }, { transform: face(1, 0, 2, 5, 1.02) }], RIP.fly, { easing: 'ease-in' }); an(B, [{ transform: face(-1, 0, 0, 0, 1) }, { transform: face(-1, 0, 2, 5, 1.02) }], RIP.fly, { easing: 'ease-in' });     // 当たる前に、画面が右へ押されてしなる
       await wait(RIP.fly, tok);
-      MS.style.filter = ''; snd('playFile', 'slam'); snd('playFile', 'glass'); shake(20, 340); try { vibe([110]); setCabinetGlow('off'); } catch (e) {}
-      fil('grayscale(1) contrast(1.7) brightness(.7) sepia(1) saturate(9) hue-rotate(-48deg)'); an(q('.w'), [{ opacity: .8 }, { opacity: 0 }], 120);
-      // 裂けた瞬間：上下の面が逆向きに跳ね、行き過ぎてから戻る。画面全体も、切られた向きへ傾く
-      an(T, [{ transform: face(1, 0, 2, 5, 1.02) }, { transform: face(1, 9, -7, 20, 1.13), offset: .5 }, { transform: face(1, 5, -3, 11, 1.09) }], 240); an(B, [{ transform: face(-1, 0, 2, 5, 1.02) }, { transform: face(-1, 7.5, 6, 20, 1.13), offset: .5 }, { transform: face(-1, 4, 3, 11, 1.09) }], 240);
-      const cam = (k, ms) => d.animate([{ transform: 'none' }, { transform: `translate(${4 * k}%,${-1.2 * k}%) rotate(${1.9 * k}deg) scale(${1 + .05 * k})`, offset: .22 }, { transform: `translate(${-1.2 * k}%,${.5 * k}%) rotate(${-.6 * k}deg) scale(${1 + .03 * k})`, offset: .55 }, { transform: 'none' }], { duration: ms, easing: 'ease-out' }); cam(1, 420);
-      await wait(RIP.red, tok);
-      // 2 溜め：割れたガラスの絵で止まる。モーニングスターだけが、炎を引いてじりじり右へ押し込む。裂け目も少しずつ開く
-      fil('grayscale(.62) contrast(1.55) brightness(1.02)'); MS.style.filter = ''; d.classList.add('st'); an(FL, [{ opacity: 0, transform: 'scaleX(.35)' }, { opacity: 1, transform: 'none' }], 200);
-      const H = RIP.hold + RIP.cue;
-      // ガクッ、ガクッ、と3回引っかかりながら裂け進む（星と、上下の面の開きは、いつも同じ時）
-      const J = [[0, .26, 1.15, 5], [.24, .29, 1.15, 5.6], [.29, .38, 1.24, 9], [.53, .41, 1.24, 9.8], [.58, .5, 1.34, 13.5], [.8, .53, 1.36, 14.3], [.85, .6, 1.45, 18], [1, .62, 1.47, 19]], jk = (fn) => J.map((v, i) => ({ offset: v[0], transform: fn(v), easing: i % 2 ? 'cubic-bezier(.2,.9,.3,1)' : 'linear' }));
-      an(HN, jk(v => hp(v[1], v[2])), H, { easing: 'linear' });
-      // 巻き込み：前の画面が細かく割れて、星のまわりを回りながら吸い込まれ、うしろへ流れる
-      [...Array(32)].forEach((_, i) => { const v = i % 2 ? 1 : -1, o = document.createElement('div'), m = document.createElement('i'), z = 4 + Math.random() ** 2 * 6, t = H * (.03 + .8 * Math.random()), a0 = v * (8 + Math.random() * 30), R = 15 + Math.random() * 8; o.className = 'ob';
-        m.style.cssText = `width:${z}%;height:${(z * 1.5).toFixed(1)}%;background-position:${Math.random() * 100}% ${Math.random() * 100}%;clip-path:polygon(${Math.random() * 60}% 0,100% ${30 + Math.random() * 60}%,${Math.random() * 45}% 100%)`; o.append(m); i % 3 ? HN.insertBefore(o, MS) : HN.append(o);
-        an(o, [{ transform: `rotate(${a0}deg)`, opacity: 0 }, { transform: `rotate(${a0 + v * 25}deg)`, opacity: 1, offset: .2 }, { transform: `rotate(${v * 150}deg)`, opacity: 1, offset: .75 }, { transform: `rotate(${v * 184}deg)`, opacity: 0 }], 560, { delay: t, easing: 'ease-in' });
-        const dist = (p) => `translate(${(HN.clientWidth * p / 100).toFixed()}px,0)`; an(m, [{ transform: `${dist(R)} rotate(0deg) scale(1.25)` }, { transform: `${dist(8.5)} rotate(${v * 260}deg) scale(.7)`, offset: .7 }, { transform: `${dist(24)} rotate(${v * 420}deg) scale(.5)` }], 560, { delay: t, easing: 'ease-in' }); });
-      [.24, .53, .8].forEach((o, i) => setTimeout(() => { if (d.isConnected && tok === seqToken) { cam(.45 + i * .15, 260); snd('playFile', i < 2 ? 'glass' : 'slam'); try { vibe(45 + i * 20); } catch (e) {} } }, H * o));
-      MS.animate([{ translate: '0 0', rotate: '-3deg' }, { translate: '1.2% -1.6%', rotate: '2deg' }, { translate: '-1% 1.4%', rotate: '-1deg' }, { translate: '0 0', rotate: '3deg' }], { duration: 110, iterations: Infinity, direction: 'alternate' });
-      an(T, jk(v => face(1, v[3], -4 + v[3] * .3, 8 + v[3] * .7, 1.09 + v[3] * .011, v[3] * .85)), H, { easing: 'linear' }); an(B, jk(v => face(-1, v[3] * .85, 1 + v[3] * .1, 8 + v[3] * .7, 1.09 + v[3] * .014, v[3] * .85)), H, { easing: 'linear' });
-      snd('playWhoosh', RIP.hold / 1000); await wait(RIP.hold, tok);
+      // 2 裂ける：赤く光って、上と下の面が左から口を開ける。モーニングスターは炎を引いて、止まらずに押し込む
+      NV.remove(); snd('playFile', 'slam'); snd('playFile', 'glass'); shake(18, 320); try { vibe([110, 60, 20, 190, 25, 170, 30, 140, 35, 110, 40, 80, 45, 60, 50, 40, 60]); setCabinetGlow('off'); } catch (e) {}
+      an(q('.w'), [{ opacity: .8 }, { opacity: 0 }], 130); an(q('.rd'), [{ opacity: .9 }, { opacity: 0 }], 360, { easing: 'ease-in' }); an(FL, [{ opacity: 0, transform: 'scaleX(.35)' }, { opacity: 1, transform: 'none' }], 320);
+      an(d, [{ transform: 'none' }, { transform: 'translate(3%,-1%) rotate(1.5deg) scale(1.05)', offset: .25 }, { transform: 'none' }], 620);
+      an(HN, cont((t, e, g) => hp(.26 + .05 * e + .31 * g, 1.15 + .04 * e + .28 * g)), H, { easing: 'linear' });
+      an(T, cont((t, e, g) => face(1, 6 * e + 13 * g, 2 - 5 * e + 5 * g, 5 + 8 * e + 8 * g, 1.02 + .11 * e + .17 * g, 5 * e + 11 * g)), H, { easing: 'linear' });
+      an(B, cont((t, e, g) => face(-1, 5 * e + 11 * g, 2 + .5 * g, 5 + 8 * e + 8 * g, 1.02 + .11 * e + .22 * g, 5 * e + 11 * g)), H, { easing: 'linear' });
+      const px = HN.clientWidth / 100; OB.forEach((m, i) => { const v = i % 2 ? 1 : -1, t = H * (.04 + .8 * (i + Math.random()) / OB.length), a0 = 8 + Math.random() * 26, R = 16 + Math.random() * 7, o = (a, d2, s2, z, op, off) => ({ transform: `rotate(${v * a}deg) translate(${(d2 * px).toFixed(1)}px,0) rotate(${v * s2}deg) scale(${z})`, opacity: op, offset: off });
+        an(m, [o(a0, R, 0, 1.2, 0, 0), o(a0 + 22, R * .8, 90, 1.1, 1, .2), o(105, 9, 250, .8, 1, .62), o(160, 13, 360, .6, 1, .85), o(184, 24, 450, .5, 0, 1)], 620, { delay: t, easing: 'linear' }); });
+      MS.animate([{ translate: '0 0', rotate: '-2deg' }, { translate: '.7% -.9%', rotate: '1deg' }, { translate: '0 0', rotate: '2deg' }], { duration: 120, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      snd('playWhoosh', RIP.hold / 1000); await wait(RIP.red + RIP.hold, tok);
       // 5 砕ける合図：ロゴとランプが一瞬先に戻る
       try { setCabinetGlow('gold'); } catch (e) {} await wait(RIP.cue, tok);
       // 6 ガラスが砕けて、上下へ飛ぶ（下は真っ暗）
@@ -790,7 +795,7 @@ const Fx2 = (() => {
       await wait(RIP.boom, tok);
     } catch (e) { d.remove(); throw e; }
     return () => {     // 9 光の中から6000
-      ripAt = performance.now(); d.style.background = 'none'; an(KN, [{ opacity: 1, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(2.4)' }], 260); an(q('.w'), [{ opacity: 1 }, { opacity: 0 }], 260);
+      ripAt = performance.now(); d.getAnimations().forEach(a => a.cancel()); d.style.background = 'none'; an(KN, [{ opacity: 1, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(2.4)' }], 260); an(q('.w'), [{ opacity: 1 }, { opacity: 0 }], 260);
       shake(22, 520); try { vibe([160, 40, 220]); } catch (e) {} setTimeout(() => d.remove(), 270);
     };
   }
@@ -838,7 +843,7 @@ const Fx2 = (() => {
   async function ripBrain(kind, tok) {
     await NewFx.ready(['hibi.webp', 'kiri_yami.webp', 'kiri_tsume.webp', 'niziiro.jpg'], 1500);
     lcdFrame.querySelectorAll('.f2-rip').forEach(e => e.remove());
-    const d = mk('f2-rip br', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""></div><div class="bd"><div class="p"></div></div><div class="ym a"><img src="kiri_yami.webp" alt=""></div><div class="ym b"><img src="kiri_yami.webp" alt=""></div><div class="w"></div>');
+    const d = mk('f2-rip br', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""></div><div class="bd"><div class="p"></div><div class="dm"></div></div><div class="ym a"><img src="kiri_yami.webp" alt=""></div><div class="ym b"><img src="kiri_yami.webp" alt=""></div><div class="w"></div>');
     const q = (s) => d.querySelector(s), an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
     const p = q('.p'), bd = q('.bd'), ya = q('.ym.a'), yb = q('.ym.b'); ripPic(p, kind);
     // 闇は絵1枚を上下に使う（下は逆さ）。k = 閉じ具合（%）と傾き
@@ -846,12 +851,13 @@ const Fx2 = (() => {
     // 爪あと：光る裂け目の絵。大きさと傾きを少しずつ変える
     const sl = [...Array(7)].map((_, i) => { const e = document.createElement('img'); e.src = 'kiri_tsume.webp'; e.className = 'sl'; const sx = (i % 2 ? .75 : 1.15) + Math.random() * .3; e.style.cssText = `left:${-6 + i * 14.5 + Math.random() * 4}%;top:${20 + Math.random() * 8}%`; e.t = `rotate(${29 + Math.random() * 9}deg) scale(${(i % 3 === 1 ? -sx : sx).toFixed(2)},${(.82 + Math.random() * .3).toFixed(2)})`; bd.append(e); return e; });
     try {
+      await warm(d, tok);
       // 1 前ぶれなし。いきなり闇が上下から押しつぶす
       BgmEngine.cut(); snd('playFile', 'cutin'); snd('playFile', 'slam'); snd('playSlash'); shake(16, 320); try { vibe([90]); setCabinetGlow('off'); } catch (e) {}
-      an(q('.w'), [{ opacity: .9 }, { opacity: 0 }], 260); yami(150, [[-62, 0], [9, -5], [0, -3]], 'ease-out'); yb.firstChild.style.transform = 'rotate(180deg)'; an(q('.hb'), [{ opacity: 0 }, { opacity: .45 }], 300); p.querySelectorAll('.cp, .fs').forEach(e => an(e, [{ filter: 'none' }, { filter: 'grayscale(.45) brightness(.62)' }], RIPB.hold * .6, { delay: 170 }));
+      an(q('.w'), [{ opacity: .9 }, { opacity: 0 }], 260); yami(150, [[-62, 0], [9, -5], [0, -3]], 'ease-out'); yb.firstChild.style.transform = 'rotate(180deg)'; an(q('.hb'), [{ opacity: 0 }, { opacity: .45 }], 300); an(q('.dm'), [{ opacity: 0 }, { opacity: .42 }], RIPB.hold * .6, { delay: 170 });
       const fl = (e, a, b) => an(e, [{ translate: `${a}% 0` }, { translate: `${b}% 0` }], RIPB.hold + 500, { easing: 'linear' }); fl(ya.firstChild, 0, -11); fl(yb.firstChild, 0, 11);     // 闇はゆっくり流れ続ける
       // 爪あと：3本は引き裂かれた瞬間に、残りは溜めの間に1本ずつ
-      [1, 4, 2, 5, 0, 3, 6].map(k => sl[k]).forEach((e, i) => { const at = i < 3 ? 30 + i * 45 : 190 + RIPB.hold * .86 * Math.pow((i - 2) / 4, .7); an(e, [{ opacity: 0, transform: e.t + ' scaleY(.15)', filter: 'brightness(3)' }, { opacity: 1, transform: e.t, filter: 'brightness(1)' }], 130, { delay: at }); setTimeout(() => { if (d.isConnected && tok === seqToken) { snd('playCursor'); try { vibe(16 + i * 4); } catch (x) {} } }, at); });
+      [1, 4, 2, 5, 0, 3, 6].map(k => sl[k]).forEach((e, i) => { const at = i < 3 ? 30 + i * 45 : 190 + RIPB.hold * .86 * Math.pow((i - 2) / 4, .7); an(e, [{ opacity: 0, transform: e.t + ' scaleY(.15)' }, { opacity: 1, transform: e.t }], 130, { delay: at }); setTimeout(() => { if (d.isConnected && tok === seqToken) { snd('playCursor'); try { vibe(16 + i * 4); } catch (x) {} } }, at); });
       await wait(190, tok);
       // 3 溜め：帯がねじれながら細くなり、爪あとがだんだん速く増える
       yami(RIPB.hold, [[0, -3], [3, -6], [8, -11]], 'ease-in'); snd('playWhoosh', RIPB.hold / 1000);
@@ -1118,7 +1124,7 @@ const Fx2 = (() => {
     if (on() && Array.isArray(kf) && kf.length > 1 && kf.some(k => k && /blur|brightness/.test(k.filter || ''))) { const z = kf[kf.length - 1], fl = z.filter || ''; if (!fl || z.opacity === 0 || !/[a-z-]+\((?!1\)|0\)|0px\)|1\.0)/.test(fl)) kf = kf.map(({ filter, ...r }) => r); }
     return org.call(this, kf, op); }; }
   let pre = false;
-  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, ...WH.slice(0, 8), 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'kiri_hono2.webp', 'kiri_hoshi.webp', 'kiri_glass.webp', 'kiri_baku.webp', 'kiri_yami.webp', 'kiri_tsume.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => LoadQ.add(2, f)); }     // ★v19 一度に全部ではなく、3枚ずつ順に読む
+  function preload() { if (pre || !on()) return; pre = true; if (window.Rem3D) setTimeout(Rem3D.init, 2500); ['niziiro.jpg', 'gd_total.webp', 'oni_kin.webp', ...KU, ...WH.slice(0, 8), 'oni_waku.webp', 'zetsu.webp', 'elsa_uzu.webp', 'elsa_sp.webp', 'sl_6000.webp', 'hd_pt_p.webp', 'hd_x_p.webp', ...['gt', 'gb', 'gd', 'rd', 'pd'].map(x => `sp_${x}.webp`), 'hibi.webp', 'kiri_hono2.webp', 'kiri_hoshi.webp', 'kiri_hahen.webp', 'kiri_glass.webp', 'kiri_baku.webp', 'kiri_yami.webp', 'kiri_tsume.webp', 'total_tate.webp', 'lace2.webp', 'urga_tate.webp', 'restart_tate.webp', 're_mono.webp', 're_gin.webp', 're_ao.webp', 're_maki.webp', 'pete_tate.webp', 'excellent_tate.webp', 'kin_hikari.webp', 'get_all.webp', 'get_lt2.webp', 'nf_emblem.webp', 'nf_goldrem.webp', 'nf_re_g.webp', 'nf_re.webp', 'nf_300.webp', 'nf_last1500.webp', 'oni_tate.webp', 'atk_tate.webp', 'push_tate.webp', 'hikkome_tate.webp', 'tonari_tate.webp', 'hd_pt.webp', 'hd_rush.webp', 'hd_x.webp', 'hd_time.webp', 'bg_uzu.webp', 'zf_7.webp', ...[...'12345678'].flatMap(n => [`zg_${n}.webp`, `zt_${n}.webp${ZV}`]), 'nf_rem.webp', 'cut_rem.webp', 'wd_pt4.webp', '1500.jpg', ...['rem', 'pete'].flatMap(c => ['green', 'red', 'gold'].map(k => `ci_${c}_${k}.webp`)), 'red_haikei.webp', 'lg_last.webp', 'btn_red.webp', 'nf_kline.webp', 'btn.png', 'door_p.webp', ...[...'0123456789'].flatMap(n => [`rd_${n}.webp`, `gd_${n}.webp?v=2`, `gt_${n}.webp`, `gb_${n}.webp`]), ...['ready', 'go', 'ready_g', 'go_g', 'oniyari', 'aragae', 'pete', 'elsa', 'urga', 'chal', 'rsel'].map(n => `lg_${n}.webp`)].forEach(f => LoadQ.add(2, f)); }     // ★v19 一度に全部ではなく、3枚ずつ順に読む
 
   // ---------------- テストツールのボタン
   const reachTest = (o) => { devReturnToNormal(); DevForce.f2reach = o; startNormalReach({ isHit: !!o.hesoType, hesoType: o.hesoType || null, bareType: 'red' }); };
@@ -1145,7 +1151,7 @@ const Fx2 = (() => {
     f2_restart: () => runRushFxTest({ setup: () => { state.stRemaining = 89; state.stLookaheadQueue = [{ hit: true, bonusType: 'RESTART', isReserve: false, remSakibare: false, remPat: 'NORMAL' }]; updateStatsUI(); } }),
     f2_rip: (k = '1500') => runRushFxTest({ setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }),
     f2_ripb: (k = '1500') => runRushFxTest({ mode: 'brain', setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }), f2_ripb3: () => TEST.f2_ripb('300'),
-    f2_ripgo: (k = 'restart', t = 'go', m) => { DevForce.promoAt = t; runRushFxTest({ mode: m, setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }); }, f2_riprw: () => TEST.f2_ripgo('restart', 'rew'), f2_ripid: () => TEST.f2_ripgo('1500', 'idle'), f2_ripgob: () => TEST.f2_ripgo('restart', 'go', 'brain'),
+    f2_ripgo: (k = 'restart', t = 'go', m) => { DevForce.promoAt = t; runRushFxTest({ mode: m, setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }); }, f2_riprw: () => TEST.f2_ripgo('restart', 'rew'), f2_ripsp: () => TEST.f2_ripgo('1500', 'spin'), f2_ripid: () => TEST.f2_ripgo('1500', 'idle'), f2_ripgob: () => TEST.f2_ripgo('restart', 'go', 'brain'),
     f2_rip3: () => TEST.f2_rip('300'), f2_ripr: () => TEST.f2_rip('restart'),
     f2_nlamp: () => { devReturnToNormal(); DevForce.f2mini = 'lamp'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
     f2_npuru: () => { devReturnToNormal(); DevForce.f2mini = 'puru'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
