@@ -747,10 +747,10 @@ function pushReady() {
   if (state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) return { down: () => btnOniPush.click() };
   return null;
 }
-btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); } });
+btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); paintDock(); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); if (h && h.up) h.up(); }));
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
-  const rdy = !!pushReady(), c = rdy ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
+  const rdy = !!pushReady(), f2 = !!(window.Fx2 && Fx2.on()), c = rdy && f2 ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
   if (btnPush.dataset.c !== c) { btnPush.dataset.c = c; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
   btnPush.classList.toggle('ready', rdy); btnPush.classList.toggle('lcd', canTapUniBotan() || !!window.__spaceTarget); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
   if (rushControls.classList.contains('dim') && !rushControls.classList.contains('hidden')) { const b = document.getElementById('btnRushAuto'), t = state.longSb ? '先バレ中' : state.autoResume ? '停止' : 'RUSHオート'; if (b.textContent !== t) b.textContent = t; }
@@ -1305,6 +1305,7 @@ function enterOnigakariRush(hitSpin, is3000) {
 }
 
 async function afterBonusReserveCheck(prevType) {
+  dropIwAns();
   const tok = ++seqToken;
   // 「最後のシ者」で先に抽選済みの頭があれば使う（skip＝潜伏中に消化済みの回転数。内部確率は変わらない）
   let head = null, skip = 0;
@@ -1651,6 +1652,11 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
   } catch (e) {}
 }
 
+// ★v19 前の違和感の答えを、関係ない画面に残さない
+function dropIwAns() { window.__iwAns = ''; }
+promoTestMenuCapture();
+function promoTestMenuCapture() { const m = document.getElementById('promoTestMenu'); if (m) m.addEventListener('click', dropIwAns, true); }
+
 function award6000AndContinue() {
   window.__iwAns = '';
   state.rushChains++; state.rush6000Count++;
@@ -1931,6 +1937,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 
 function handleRushEvent(ev, { fromAuto = false } = {}) {
   if (!ev) return;
+  dropIwAns();
   if (window.Fx2) Fx2.tension(ev.type === 'MISS' && !infiniteRushMode ? state.stRemaining : 0);
   if (ev.type === 'MISS') {
     if ((window.__uiHold && window.__uiHold.hudRushRemain !== undefined) || hudRushRemain.classList.contains('iwakan-fade-remain')) { /* 違和感で残り回数を変えている／消している間は触らない */ }
@@ -2094,6 +2101,7 @@ async function runNormalRushBonusSequence(type, iwakanAnswer = '', lastRe = fals
 }
 
 function finishRush(revivalType = null, kaworu = false) {
+  dropIwAns();
   BgmEngine.cut(); StudioAudio.playFail();
   state.phase = 'ANIMATING'; setControlMode('BUSY');
   setAmbientBg(''); setCabinetGlow('idle'); setSunburst(false); setVStockBadge(false); setPremiaFrame(false); FxCanvas.setAmbient('ember');
@@ -2164,6 +2172,7 @@ function finishRush(revivalType = null, kaworu = false) {
 // ★諦め注意：結果画面の上に下から「諦め注意!!」→ 6000獲得してRUSH継続（残りST＝144−潜伏で消化した回転）
 let akiBusy = false, akiTimerTok = 0;
 async function runAkirameRevival() {
+  dropIwAns();
   const kw = state.pendingKaworu;
   if (akiBusy || !kw || !kw.akirame) return;
   akiBusy = true; akiTimerTok++;
@@ -2307,6 +2316,7 @@ function showToast(msg, ms = 2300) {
 
 // 通常時の画面へ強制的に戻す（テストモード専用の内部処理。実戦データには触れない）
 function devReturnToNormal() {
+  dropIwAns();
   seqToken++; stopAuto(); stopHandleHold(false); resetDevForce();
   hideFullscreenOverlay(); resultModal.classList.add('hidden');
   state.phase = 'NORMAL'; state.pendingReach = null; state.pendingRushHit = null; state.pendingResultRevival = false;
@@ -2774,6 +2784,7 @@ document.querySelectorAll('.promo-test-item').forEach(btn => {
 // 実戦操作ボタン
 // =========================================================================
 document.getElementById('btnCloseResult').addEventListener('click', async () => {
+  dropIwAns();
   if (state.pendingKaworu && state.pendingKaworu.akirame) { runAkirameRevival(); return; }   // 諦め注意：閉じるを押してもそのまま復活へ
     resultModal.classList.add('hidden');
   const kwBtn = document.getElementById('btnCloseResult'); if (kwBtn) kwBtn.classList.remove('kaworu-rainbow');

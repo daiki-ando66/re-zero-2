@@ -436,8 +436,9 @@ const Assets = (() => {
   const setImg = (ids, url) => ids.forEach(id => { const el = document.getElementById(id); if (el) el.src = url; });
   const sync = () => { if (typeof syncRushStages === 'function') syncRushStages(); };
 
-  function get(tier, f, set) {
-    const u = abs(f), done = (ok) => { if (ok) set(u); };
+  const bad = {};      // 読めなかったロゴ
+  function get(tier, f, set, ng) {
+    const u = abs(f), done = (ok) => { if (ok) set(u); else if (ng) ng(); };
     if (tier === 1) LoadQ.now(u, done); else LoadQ.add(tier, u, done);
   }
   function loadAll() {
@@ -457,13 +458,15 @@ const Assets = (() => {
     ['red', 'gold', 'rainbow'].forEach(c => get(2, `cut_logo_${c}.webp`, u => { yakumono[c] = u; }));
     get(2, 'onigakari.jpg', u => { onigakariSrc = u; });
     get(2, '1500.jpg', u => { vstock.bg1500 = u; });
+    // ★v19 6000のロゴは、始めてすぐ当たっても間に合うように段2で
+    ['oni6000', 'brain6000'].forEach(k => get(2, `cut_${k}.webp`, u => { logos[k] = u; }, () => { bad[k] = true; }));
     get(2, 'cut_v1500.webp', u => { vstock.v1500 = u; });
     get(2, 'cut_oniRush.webp', u => { logos.oniRush = u; });
     get(2, 'cut_premia.webp', u => { premiaFrameUrl = u; setImg(['premiaFrameImg'], u); });
 
     // 段3：RUSH・ウェディングの絵
     for (let i = 0; i < 6; i++) get(3, `cut_pete${i}.webp`, u => { peteFrames[i] = u; if (i === 0) sync(); });
-    ['oni6000', 'brainRush', 'brain6000', 'rezeroChain', 'rezeroPurple', 'wedding'].forEach(k => get(3, `cut_${k}.webp`, u => { logos[k] = u; }));
+    ['brainRush', 'rezeroChain', 'rezeroPurple', 'wedding'].forEach(k => get(3, `cut_${k}.webp`, u => { logos[k] = u; }));
     get(3, 'cut_furueru.webp', u => { logos.furueru = u; setImg(['brainFurueruImg'], u); });
     get(3, '300.jpg', u => { vstock.bg300 = u; });
     get(3, 'cut_v300.webp', u => { vstock.v300 = u; });
@@ -487,9 +490,9 @@ const Assets = (() => {
     getPeteFrame: (i) => peteFrames[Math.max(0, Math.min(5, i))] || null,
     hasPete: () => peteFrames.some(Boolean),
     getDigit: (n) => digits[n] || null,
-    getLogo: (key) => logos[key] || null,
+    getLogo: (key) => logos[key] || (/^(oni|brain)6000$/.test(key) && !bad[key] ? LoadQ.now(abs(`cut_${key}.webp`)).el.src : null),      // ★v19 6000のロゴは、まだ届いていなくても場所を返してすぐ読む（文字の画面にしない）
     getWedding: (key) => wedding[key] || null,
-    getVStock: (key) => (key === 'restart' && window.Fx2 && Fx2.on() && LoadQ.now('restart_tate.webp').ok ? 'restart_tate.webp' : 0) || vstock[key] || (key === 'niziiroFx' ? vstock.niziiro : null)
+    getVStock: (key) => (key === 'restart' && window.Fx2 && Fx2.on() && LoadQ.now('restart_tate.webp').ok ? 'restart_tate.webp' : 0) || vstock[key] || (key === 'niziiroFx' ? vstock.niziiro || LoadQ.now(abs('cut_niziiro.webp')).el.src : null)
   };
 })();
 
@@ -2200,7 +2203,7 @@ const SpImg = (() => {
   const TATE = { 'atk_hold.jpg': 'atk_tate.webp', 'sp_push.jpg': 'push_tate.webp', 'sp_hikkome.jpg': 'hikkome_tate.webp', 'sp_tonari.jpg': 'tonari_tate.webp', 'excellent.jpg': 'excellent_tate.webp' };
   Object.values(TATE).concat('oni_tate.webp', 'restart_tate.webp').forEach(f => LoadQ.add(3, f));
   const tall = (f) => { const t = window.Fx2 && Fx2.on() && TATE[f]; return t && LoadQ.now(t).ok ? t : null; };      // まだ届いていなければ、今までの横長の絵で出す
-  return { tall, get: (f) => { f = tall(f) || f; const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
+  return { tall, tallName: (f) => (window.Fx2 && Fx2.on() && TATE[f]) || null, get: (f) => { f = tall(f) || f; const o = LoadQ.now(f); return (o.ok && o.el.naturalWidth > 0) ? o.el.src : null; } };
 })();
 (function injectSpCss() {
   const css = `
@@ -2304,7 +2307,7 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
   const root = spDiv(wrap, 'position:absolute;inset:0;z-index:2;overflow:hidden;', full ? 'sp-full' : '');
   const bgEl = spBackground(root, bg, 0);
   let blur = null;
-  if (src) { blur = SpBlur.layer(root, src, 'z-index:1;opacity:.6;'); }
+  if (src && !full) { blur = SpBlur.layer(root, src, 'z-index:1;opacity:.6;'); }
   const sb = burst ? spSunburst(root, { speed: 12000, alpha: .2, z: 2 }) : null;
   const halo = spDiv(root, `position:absolute;left:10%;right:10%;top:15%;bottom:15%;z-index:3;border-radius:50%;background:radial-gradient(ellipse at center,${glow},transparent 70%);filter:blur(10px);animation:spHalo 1.4s ease-in-out infinite alternate;pointer-events:none;`);
   const main = spDiv(root, `position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:${pad};`);
@@ -2312,7 +2315,7 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
     // ★画像にもエフェクト：画像の上を光の筋が走り、画像のふちで星がきらめく（貼り付け感を消す）
     const cs = getComputedStyle(main), mh = Math.max(80, main.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0));
     main.innerHTML = `<div style="display:grid;place-items:center;max-width:100%;">
-        <img class="sp-feather" src="${src}" alt="" style="grid-area:1/1;max-width:100%;max-height:${Math.round(mh)}px;display:block;filter:drop-shadow(0 0 18px rgba(255,255,255,.35));">
+        <img class="sp-feather" decoding="sync" src="${src}" alt="" style="grid-area:1/1;max-width:100%;max-height:${Math.round(mh)}px;display:block;filter:drop-shadow(0 0 18px rgba(255,255,255,.35));">
         <div class="gfx-sweep sp-feather" style="grid-area:1/1;position:relative;width:100%;height:100%;opacity:.5;"><i></i><i class="b"></i></div>
         <div class="sp-imgstars" style="grid-area:1/1;position:relative;width:100%;height:100%;pointer-events:none;"></div></div>`;
     const sh = main.querySelector('.sp-imgstars');
@@ -2328,14 +2331,15 @@ function spScene(wrap, file, fallbackText, { bg = 'rainbow', frame = 'rainbow', 
   return { root, bgEl, blur, sb, halo, main };
 }
 // 衝撃：白フラッシュ＋画面揺れ＋リング＋粒＋音
-function spImpact(host, wrap, color = '#fde68a', { hue = false, sound = true, px = 7 } = {}) {
+function spImpact(host, wrap, color = '#fde68a', { hue = false, sound = true, px = 7, flash = .9 } = {}) {
   const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;opacity:0;z-index:20;pointer-events:none;');
-  fl.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 560, easing: 'ease-out' }); setTimeout(() => fl.remove(), 620);
+  fl.animate([{ opacity: flash }, { opacity: 0 }], { duration: 560, easing: 'ease-out' }); setTimeout(() => fl.remove(), 620);
   if (sound) { try { StudioAudio.playOchiburu(true); StudioAudio.playFile('slam'); } catch (e) {} }
   spShake(host, px);
   try { FxCanvas.spawnRing(color, 380, 10); FxCanvas.burstGold(70); FxCanvas.burstRainbow(hue ? 70 : 30); } catch (e) {}
 }
-async function spDarkFreeze(wrap, token, { dark = 380, freeze = 1000, beam = true } = {}) {
+async function spDarkFreeze(wrap, token, { dark = 380, freeze = 1000, beam = true, img = '' } = {}) {
+  let ready = !img; if (img) { const t = SpImg.tallName(img) || img; LoadQ.now(t); spLoad(t, 2500).then(() => { ready = true; }); }     // ★v19 暗転の間に、絵を読んで広げておく
   try { BgmEngine.cut(); } catch (e) {}
   wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dark, fill: 'forwards', easing: 'ease-in' });
   await wait(dark + 20, token);
@@ -2345,6 +2349,7 @@ async function spDarkFreeze(wrap, token, { dark = 380, freeze = 1000, beam = tru
     setTimeout(() => b.remove(), freeze);
   }
   await wait(freeze, token);
+  for (let i = 0; !ready && i < 30; i++) await wait(60, token);
 }
 async function spFadeOut(wrap, token, ms = 450) { wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); await wait(ms + 10, token); }
 // ★軽量化：ぼかし背景は「小さく縮めた画像を引き伸ばす」方式（毎フレームのぼかし計算をしない）。1枚につき最初の1回だけ作って使い回す
@@ -2427,7 +2432,7 @@ async function playHikkomePremium(token) {
   const host = lcdFrame; if (!host) return;
   const wrap = spLayer(host);
   try {
-    await spDarkFreeze(wrap, token, { freeze: 900 });
+    await spDarkFreeze(wrap, token, { freeze: 900, img: 'sp_hikkome.jpg' });
     // ★v9.30 本家どおり：まず「これからも、レムを隣においてくれますか？」→ 白く光って「もう引っ込められませんよ？」
     if (SpImg.get('sp_tonari.jpg')) {
       const t1 = await playTonariScene(wrap, token);
@@ -2497,11 +2502,12 @@ async function playPushPremium(token) {
   const host = lcdFrame; if (!host) return;
   const wrap = spLayer(host);
   try {
-    await spDarkFreeze(wrap, token, { freeze: 900 });
+    await spDarkFreeze(wrap, token, { freeze: 900, img: 'sp_push.jpg' });
     const sc = spScene(wrap, 'sp_push.jpg', 'PUSH!!', { bg: 'rainbow', frame: 'rainbow', glow: 'rgba(253,186,116,.9)', pad: '3% 3% 22%' });
-    sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-    sc.main.animate([{ transform: 'scale(1.7)', opacity: 0, filter: 'brightness(2.6) blur(6px)' }, { transform: 'scale(.97)', opacity: 1, filter: 'brightness(1.3) blur(0)', offset: .55 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
-    spImpact(host, wrap, '#fbbf24', { px: 8 });
+    sc.root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, fill: 'forwards' });
+    sc.main.animate([{ transform: 'scale(1.35)', opacity: .2 }, { opacity: 1, offset: .12 }, { transform: 'scale(.97)', opacity: 1, offset: .55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+    await wait(60, token);                               // 絵が映ってから光らせる（真っ白にしない）
+    spImpact(host, wrap, '#fbbf24', { px: 8, flash: .45 });
     await wait(250, token);                              // ボタンは画像とほぼ同時に
     const jit = sc.main.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-2px,1px) scale(1.012)' }, { transform: 'translate(2px,-1px) scale(1)' }, { transform: 'translate(-1px,-2px) scale(1.01)' }, { transform: 'translate(0,0) scale(1)' }], { duration: 260, iterations: Infinity });   // 鎖が軋む
     const b = spMakeButton(wrap, host, { label: 'PUSH', size: 0.42 });
@@ -2843,14 +2849,14 @@ const TitlePop = (() => {
         if (list.length <= 2) {
           for (const t of list) {
             const sec = !!t.secret;
-            const bk = t.book === 'tower' ? `<div class="d" style="color:#fde68a;font-weight:900">🗻 頂への道 +1${t.left ? `（あと${t.left}個）` : '（頂に到達!!）'}</div>` : t.book === 'yari' ? '<div class="d" style="color:#fca5a5;font-weight:900">🔥 やりこみ称号</div>' : '';
+            const bk = t.book === 'tower' ? `<div class="d" style="color:#fde68a;font-weight:900">頂への道 +1${t.left ? `（あと${t.left}個）` : '（頂に到達!!）'}</div>` : t.book === 'yari' ? '<div class="d" style="color:#fca5a5;font-weight:900">やりこみ称号</div>' : '';
             await card(`<div class="h">${sec ? '隠し称号 解放' : '称号獲得'}</div><div class="n ${sec ? 'rainbow-grad-text' : ''}">${esc(t.n)}</div><div class="d">${esc(t.d)}</div>${bk}`, sec, sec ? 4200 : 3000);
           }
         } else {
           const anySec = list.some(t => t.secret);
-          const rows = list.slice(0, 8).map(t => `<div class="row">${t.secret ? '✨' : '🏆'}<span class="${t.secret ? 'rainbow-grad-text' : ''}">${esc(t.n)}</span></div>`).join('') + (list.length > 8 ? `<div class="d">ほか ${list.length - 8} 個</div>` : '');
+          const rows = list.slice(0, 8).map(t => `<div class="row"><span class="${t.secret ? 'rainbow-grad-text' : ''}">${esc(t.n)}</span></div>`).join('') + (list.length > 8 ? `<div class="d">ほか ${list.length - 8} 個</div>` : '');
           const nT = list.filter(t => t.book === 'tower').length, lastT = list.filter(t => t.book === 'tower').slice(-1)[0];
-          await card(`<div class="h">🏆 称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div>${nT ? `<div class="d" style="color:#fde68a;font-weight:900">🗻 頂への道 +${nT}${lastT && lastT.left ? `（あと${lastT.left}個）` : ''}</div>` : ''}<div class="d">タップで閉じる／台データの「称号」タブで確認</div>`, anySec, 5200);
+          await card(`<div class="h">称号を ${list.length} 個獲得!!</div><div style="margin-top:4px">${rows}</div>${nT ? `<div class="d" style="color:#fde68a;font-weight:900">頂への道 +${nT}${lastT && lastT.left ? `（あと${lastT.left}個）` : ''}</div>` : ''}<div class="d">タップで閉じる／台データの「称号」タブで確認</div>`, anySec, 5200);
         }
       }
     } finally { busy = false; }

@@ -567,20 +567,22 @@
   .push-on .dk.dim > * { opacity:.25; }
   #busyNotice:not(.hidden) { position:absolute; inset:0; z-index:5; pointer-events:none; } #busyNotice:not(:empty) { background:#1a0a07; }
   .dk-push { position:absolute; left:50%; top:8px; height:86px; margin-left:-50px; width:100px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:3; }
-  #btnPush { pointer-events:auto; width:98px; height:85px; padding:0; border:0; background:none; filter:brightness(.72) saturate(.8); transform-origin:50% 80%; transition:scale .22s cubic-bezier(.3,1.6,.5,1), translate .22s cubic-bezier(.3,1.6,.5,1), filter .1s; touch-action:manipulation; }
+  #btnPush { pointer-events:auto; width:78px; height:68px; padding:0; border:0; background:none; filter:brightness(.6) saturate(.7); transition:scale .2s cubic-bezier(.3,1.2,.5,1), filter .1s; touch-action:manipulation; }
+  /* アップデートON：ふだんは小さめ、押せる時だけ大きく。大きくなっても、下の帯（高さ102px）からはみ出さない */
+  html.fx2 #controlDock { overflow:hidden; } html.fx2 #btnPush { width:98px; height:85px; scale:.84; filter:brightness(.72) saturate(.8); } html.fx2 #btnPush.ready { scale:1.14; animation:bpPulse2 .5s ease-in-out infinite; } @keyframes bpPulse2 { 50% { transform:scale(1.035); } }
   #btnPush img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
-  #btnPush.ready { filter:none; scale:1.55; translate:0 -8px; animation:bpPulse .5s ease-in-out infinite; }
+  #btnPush.ready, html.fx2 #btnPush.ready { filter:none; } #btnPush.ready { animation:bpPulse .5s ease-in-out infinite; } html.fx2 #btnPush.ready { animation-name:bpPulse2; }
   #btnPush[data-c=red] > img { filter:drop-shadow(0 0 7px #ff2038); } #btnPush[data-c=gold] > img { filter:drop-shadow(0 0 7px #ffc83a); }
   #btnPush[data-c=rainbow]::before { content:''; position:absolute; inset:-16% -14%; border-radius:50%; background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 55%,transparent); mask:radial-gradient(closest-side,#000 55%,transparent); } #btnPush > img { position:relative; }
-  #btnPush.held { animation:none !important; scale:1.44; translate:0 -4px; filter:brightness(1.35); }
+  html.fx2 #btnPush.held { animation:none !important; scale:1.04; filter:brightness(1.35); }
   /* ★v19 押すボタンは下のPUSH1つだけ。液晶には「PUSH!!」の文字だけを出す。RUSHジャッジ・脳が震えるRUSH・プレミア（PUSH・長押し・白鯨・落ちブルATTACK）は液晶のボタンが主役で、その間は下のPUSHを大きくしない */
-  html.fx2 #btnPush.ready.lcd { scale:1; translate:none; animation:none; }
+  html.fx2 #btnPush.ready.lcd { scale:.92; animation:none; }
   html.fx2 #btnOniPush > * { display:none !important; }
   html.fx2 #btnOniPush { pointer-events:none !important; }
   html.fx2 #pushHintText { display:none; }
   html.fx2 #btnOniPush::before { display:none !important; } html.fx2 #btnOniPush::after { position:static; content:'PUSH!!'; display:block; text-align:center; white-space:nowrap; font:italic 900 44px/1.1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 1px #200) drop-shadow(0 0 2px #200) drop-shadow(0 0 5px #000) drop-shadow(0 0 9px #000); animation:bpPulse .5s ease-in-out infinite; }
   #btnPush.pop { animation:bpPop .32s ease-out; }
-  @keyframes bpPop { 0% { transform:scale(.92); filter:brightness(1.6); } 45% { transform:scale(1.14); filter:brightness(1.35); } 100% { transform:none; } }
+  @keyframes bpPop { 0% { transform:scale(.92); filter:brightness(1.6); } 45% { transform:scale(1.05); filter:brightness(1.35); } 100% { transform:none; } }
   @keyframes bpPulse { 50% { transform:scale(1.07); } }
   /* 遊び方 */
   .howS { border-radius:12px; background:rgba(0,0,0,.5); border:1px solid rgba(146,64,14,.6); padding:10px; } .howS h4 { margin:0 0 6px; font-size:13px; font-weight:900; color:#fcd34d; }
@@ -1410,7 +1412,7 @@
       <!-- ② RUSH中のみ表示：3モード切替スリムバー -->
       <section id="rushModeBar" class="hidden rounded-2xl bg-[#1a080d]/92 border border-amber-400/65 p-1.5 shadow-lg">
         <div id="rushCustomPanel">
-          <button id="btnRushSelect" class="w-full py-2 px-2 rounded-xl text-[12px] font-black border transition bg-rose-700/80 border-amber-300 text-white active:scale-95 whitespace-nowrap">RUSH選択 <span id="rushSelName" class="text-[11px] font-bold text-amber-200">（🔥 鬼がかり）</span></button>
+          <button id="btnRushSelect" class="w-full py-2 px-2 rounded-xl text-[12px] font-black border transition bg-rose-700/80 border-amber-300 text-white active:scale-95 whitespace-nowrap">RUSH選択 <span id="rushSelName" class="text-[11px] font-bold text-amber-200">（鬼がかり）</span></button>
         </div>
       </section>
       <!-- RUSH累計ステータス4枠（液晶下へ移動・固定枠） -->
@@ -1495,12 +1497,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=25"></script>
+  <script src="t/effects.js?v=26"></script>
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=14"></script>
-  <script src="t/records.js?v=3"></script>
-  <script src="t/game.js?v=25"></script>
-  <script src="t/fx2.js?v=38"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/records.js?v=4"></script>
+  <script src="t/game.js?v=26"></script>
+  <script src="t/fx2.js?v=39"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
