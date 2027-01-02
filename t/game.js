@@ -1107,7 +1107,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.22';
+const APP_VERSION = 'v19.23';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1761,7 +1761,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
   state.phase = 'ANIMATING'; state.pendingRushHit = { type: bonusType };
   setControlMode('BUSY'); updateStatsUI();
 
-  let currentIwakan = window.__iwAns = '', direct6000AlreadyAnnounced = false, alarmAlreadyPlaying = false, alignedDig = null;
+  let currentIwakan = window.__iwAns = '', direct6000AlreadyAnnounced = false, alarmAlreadyPlaying = false, alignedDig = null, cntStraight = false;
   const fromLong = !!state.longSb; if (fromLong) currentIwakan = window.__iwAns = state.longSb.label || ''; state.longSb = null;     // ★v19 遠い先バレの答えも、当たりの画面で見せる
   if (cmSudden && state.rushMode === 'onigakari' && !fromRemSakibare) state.cmStreak = { seq: [cmSudden, cmSudden, cmSudden], pos: 2, hit: true, sudden: true };     // ★v11 突発の鬼図柄     // ★v10 遠い先バレで前倒しした分、当たりの回転の違和感は出さない
 
@@ -1989,7 +1989,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         if (tp.note) { if (!currentIwakan) currentIwakan = window.__iwAns = tp.note; state.rushIwakanNotes.push(tp.note); }
       } else if (r < 0.72) {
         const cd = await playOnigakariCountdown({ isHit: true, is6000, bonusType, fixedDig: fd, token: tok });
-        alignedDig = cd.winDig;
+        alignedDig = cd.winDig; cntStraight = !!cd.straight; if (is6000 && plan && (cd.straight || cd.big)) plan = { ...plan, kind: 'direct' };     // 6000濃厚のカウントのあとは、300や1500を挟まない
         if (cd.note) { if (!currentIwakan) currentIwakan = window.__iwAns = cd.note; state.rushIwakanNotes.push(cd.note); }
       } else {
         alignedDig = await playOniTotsuAtariPause({ is6000, bonusType, fixedDig: fd, hadNotice: !!currentIwakan, token: tok });
@@ -2003,7 +2003,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 
     if (is6000) {
       if (direct6000AlreadyAnnounced) {
-        await triggerYakumonoDrop({ color: 'rainbow', holdMs: 650, withNiziiroBack: true, withSound: !alarmAlreadyPlaying, token: tok });
+        if (!cntStraight) await triggerYakumonoDrop({ color: 'rainbow', holdMs: 650, withNiziiroBack: true, withSound: !alarmAlreadyPlaying, token: tok });
         await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: alarmAlreadyPlaying, iwakanAnswer: currentIwakan, token: tok });     // ★v16.02 6000直撃でも違和感の答え合わせを出す
         award6000AndContinue();
       } else if (plan.kind === '300') {

@@ -5,7 +5,7 @@
   <style>#nameModal{display:none!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v19.22">
+  <meta name="app-version" content="v19.23">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -637,6 +637,15 @@
     .oni-shatter { position: relative; }
     .oni-shatter > .oni-count-digit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     .oni-crack { position: absolute; inset: -4% 0; width: 100%; height: 108%; overflow: visible; filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px rgba(255,255,255,.8)); opacity: 0; }
+    .oni-fx-layer.ofx { display:block; padding:0; overflow:hidden; will-change:transform,opacity; } .ofx > img { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; }
+    .ofk > div { position:absolute; left:0; top:0; width:100%; height:300%; will-change:transform; } .ofk img { display:block; width:100%; height:33.3334%; max-width:none; object-fit:fill; } .ofk .fl { transform:scaleY(-1); }
+    .oni-fx-layer.ofb > img { inset:auto; left:5%; top:42%; width:90%; height:auto; }
+    html.fx2 #fullscreenOverlay.fs-art.overlay-rainbow { background:url(niziiro.jpg) center/cover; }     /* 絵の用意を待つ間も、暗い下地を見せない */
+    .rip-num { position:absolute; z-index:20; left:0; right:0; bottom:9%; display:flex; justify-content:center; scale:1.14; }
+    /* ★v19.23 虹縁：ダイヤのカーテンをやめて、ふちから虹の光が噴き出す。左右を入れ替えた2枚が交互に明滅して、光が流れて見える */
+    html.fx2 #premiaFrameOverlay { mix-blend-mode:normal; } html.fx2 #premiaFrameImg { display:none; } html.fx2 #premiaFrameOverlay::before, html.fx2 #premiaFrameOverlay::after { content:''; position:absolute; inset:-3%; background:url(cut_rim.webp) 0 0/100% 100%; }
+    html.fx2 #premiaFrameOverlay::after { transform:scale(-1,-1); } html.fx2 #premiaFrameOverlay.premia-on::before { animation:rimA .9s ease-in-out infinite alternate; } html.fx2 #premiaFrameOverlay.premia-on::after { animation:rimB .9s ease-in-out infinite alternate; }
+    @keyframes rimA { from { opacity:1; transform:scale(1); } to { opacity:.25; transform:scale(1.06); } } @keyframes rimB { from { opacity:.2; transform:scale(-1.06,-1.06); } to { opacity:1; transform:scale(-1,-1); } }
     .oni-beam { position: absolute; left: 6%; right: 6%; height: 4px; border-radius: 4px; transform-origin: 50% 50%;
       background: linear-gradient(90deg, rgba(var(--c),0), rgba(var(--c),1) 18%, rgba(255,255,255,.95) 50%, rgba(var(--c),1) 82%, rgba(var(--c),0));
       box-shadow: 0 0 16px 3px rgba(var(--c), .8); }
@@ -953,7 +962,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 z-[900] bg-black/86 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="w-full max-w-md my-auto rounded-3xl bg-gradient-to-b from-[#2a1008] via-[#18080a] to-[#0c0406] border-2 border-amber-500/80 p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-amber-800/60 pb-2">
-        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.22</span></h3>
+        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.23</span></h3>
         <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
 
@@ -1534,12 +1543,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=40"></script>
+  <script src="t/effects.js?v=41"></script>
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=15"></script>
   <script src="t/records.js?v=5"></script>
-  <script src="t/game.js?v=50"></script>
-  <script src="t/fx2.js?v=60"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/game.js?v=51"></script>
+  <script src="t/fx2.js?v=61"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
