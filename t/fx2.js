@@ -37,6 +37,7 @@ const Fx2 = (() => {
   #lcdFrame #reachTitle.f2-tl { line-height:0; filter:none !important; background:none !important; } #reachTitle.f2-tl img { display:block; margin:0 auto; width:84cqw; max-width:none; max-height:42cqh; object-fit:contain; }
   #reachTitle.f2-tl img[src*=aragae] { max-height:50cqh; } #lcdFrame #reachTitle.f2-tl img[src*=elsa] { width:62cqw; margin-top:-2cqh; } html.fx2, html.fx2 body { overflow-x:clip; }
   html.fx2 #scene-reach { position:absolute; inset:0; padding:0; } html.fx2 #lcdFrame.f2-sp #reachTitleBox { padding:0 !important; margin:9cqh 0 0; }
+  .f2-hr { position:absolute; inset:0; z-index:57; overflow:hidden; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; } .f2-hr .b { width:130%; flex:none; padding:10px 0; text-align:center; background:#12040a; border:solid #e9b640; border-width:3px 0; } .f2-hr .t { font-size:min(17cqw,72px); font-weight:900; line-height:1.15; white-space:nowrap; } .f2-hr i { position:absolute; inset:0; background:#fff; opacity:0; }
   html.fx2 #btnOniPush { width:46cqw; max-width:230px; } html.fx2 #reachBotanText { font-size:24px; } html.fx2 #lcdFrame.f2-sp #pushButtonArea { margin:auto 0 4cqh; }
   html.fx2 #btnUniBotanTap { width:46cqw; max-width:230px; }
   #reachTitleBox:has(.f2-tl)::before { opacity:.55; }
@@ -961,7 +962,20 @@ const Fx2 = (() => {
   }
   function test(k) { promoTestMenu.classList.add('hidden'); if (k !== 'f2_toggle' && !want) showToast('大幅アップデートOFFの見た目です', 1500); TEST[k](); }
 
-  return { whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  // 保留連：当たりの画面の上に「保留連」の帯が走り、白く光って次の当たりの画面へ
+  async function horyu(tok) {
+    document.querySelectorAll('.f2-hr').forEach(x => x.remove());
+    const d = document.createElement('div'); d.className = 'f2-hr'; d.innerHTML = `<div class="b"><div class="t">${window.NewFx ? NewFx.pz('保留連!!', 'gold') : '保留連!!'}</div></div><i></i>`; lcdFrame.appendChild(d);
+    d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 80, fill: 'both' });
+    d.querySelector('.b').animate([{ transform: 'rotate(-6deg) scaleX(0)' }, { transform: 'rotate(-6deg) scaleX(1)' }], { duration: 140, easing: 'ease-out', fill: 'both' });
+    d.querySelector('.t').animate([{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 240, delay: 60, easing: 'ease-out', fill: 'both' });
+    snd('playFile', 'ban'); setTimeout(() => { if (d.isConnected) { shake(8, 240); try { vibe([60]); } catch (e) {} } }, 210);
+    try {
+      await wait(720, tok); d.querySelector('i').animate([{ opacity: 0 }, { opacity: .8 }], { duration: 90, fill: 'both' }); await wait(95, tok);
+      d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
+    } catch (e) { d.remove(); throw e; }
+  }
+  return { horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); }; put(); }
