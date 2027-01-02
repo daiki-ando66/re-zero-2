@@ -4942,19 +4942,19 @@ async function playTonariScene(wrap, token) {
 // 金の縁取り文字：うしろに濃い茶の縁、手前に白寄りの金（線を文字の上に重ねないので中がつぶれない）
 function kwText(t) { const e = String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); return `<span class="kw-b" aria-hidden="true">${e}</span><span class="kw-f">${e}</span>`; }
 function kwFontReady(text) { try { if (!document.fonts || !document.fonts.load) return Promise.resolve(); return Promise.race([document.fonts.load('900 30px "Noto Sans JP"', text), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); } catch (e) { return Promise.resolve(); } }
-// ダイヤの数字（0〜9の画像）。読み込めていなければ null を返し、普通の文字のままにする
+// 虹の数字（0〜9の画像。★v19 銀のダイヤをやめて虹に）。読み込めていなければ null を返し、普通の文字のままにする
 const DiaNum = (() => {
   let ready = false, p = null;
   function preload() {
     if (p) return p;
-    p = Promise.all([...Array(10)].map((_, i) => new Promise(r => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => r(true)); im.onerror = () => r(false); im.src = `dg_${i}.webp`; })))
+    p = Promise.all([...Array(10)].map((_, i) => new Promise(r => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => r(true)); im.onerror = () => r(false); im.src = `rd_${i}.webp`; })))
       .then(a => { ready = a.every(Boolean); return ready; });
     return p;
   }
   function html(n, h = 'min(14vw,72px)', unit = '', plain = false) {
     if (!ready) return null;
     const s = plain ? String(n) : Number(n).toLocaleString();
-    return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s.replace(/,/g, '')].map(c => `<img src="dg_${c}.webp" alt="${c}" draggable="false">`)   /* ★v17.09 画像の数字にコンマは入れない（リコリコと同じ） */.join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
+    return `<span class="dia-num dia-shine" style="--dh:${h}">` + [...s.replace(/,/g, '')].map(c => `<img src="rd_${c}.webp" alt="${c}" draggable="false">`)   /* ★v17.09 画像の数字にコンマは入れない（リコリコと同じ） */.join('') + (unit ? `<span class="dia-unit">${unit}</span>` : '') + '</span>';
   }
   return { preload, html, get ready() { return ready; } };
 })();
