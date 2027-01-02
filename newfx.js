@@ -4,7 +4,7 @@
 //   C：新演出（鬼文字虹の先バレ／レムが消える／レムが迫る／レム通過予告→鬼がかりリーチ）
 //   抽選の確率は game.js 側。ここは見せ方だけ。テストモードのボタンでOFFにして見比べられる
 const NewFx = (() => {
-  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_hold.webp', s300: 'nf_300.webp' };
+  const IMG = { re: 'nf_re.webp', ci6000: 'nf_ci6000.webp', ci77: 'nf_ci77.webp', last1500: 'nf_last1500.webp', hold: 'nf_brain.webp', s300: 'nf_300.webp' };
   const BGN = ['nf_bgn1.webp', 'nf_bgn2.webp', 'nf_bgn3.webp', 'nf_bgn4.webp'];
   const MISC = ['nf_gflame1.webp', 'nf_gflame2.webp', 'nf_kanji.webp', 'nf_kanji_mask.webp', 'nf_walk1.webp', 'nf_walk2.webp', 'nf_brain.webp', 'nf_rem.webp'];
   const ORF = ['nf_emblem.webp', 'nf_mstar.webp', 'nf_onirem.webp', 'nf_goldrem.webp', 'nf_kline.webp'];     // 鬼がかりリーチ
@@ -71,6 +71,11 @@ const NewFx = (() => {
   .nf-pass .nf-pbg { position:absolute; inset:0; background:url(nf_rem.webp) center/cover; filter:brightness(.55) saturate(1.1); animation:nfBrainBreath 9s ease-in-out infinite; }
   .nf-pass .nf-glow { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 62%, rgba(236,72,153,.0) 20%, rgba(126,34,206,.5) 70%, rgba(20,0,30,.9) 100%); animation:nfPulse 1.6s ease-in-out infinite; }
   .nf-pass .nf-walk { left:0; transform:none; height:66%; bottom:5%; opacity:0; }
+  .nf-pass.f2p { background:none; } .f2p .bg { position:absolute; inset:-1%; background:50% 42%/cover no-repeat; filter:brightness(1.08); } .f2p .dk { position:absolute; inset:0; background:#06000f; }
+  .nf-pass.f2p .nf-walk { height:88%; bottom:-3%; opacity:1; transform:translateX(-120%); transform-origin:50% 40%; } .f2p .w2 { position:absolute; inset:0; } .f2p .w2.au { transform:scale(1.07); transform-origin:50% 55%; animation:f2pAu .9s ease-in-out infinite alternate; will-change:opacity; } .f2p .nf-walk img { animation-duration:1.12s; }
+  .nf-pass.f2p .nf-walk img + img { opacity:0; } .nf-pass.f2p .nf-walk.f2 img:first-child { opacity:0; } .nf-pass.f2p .nf-walk.f2 img + img { opacity:1; }
+  .f2p .nf-walk > i { position:absolute; inset:-6% -22%; background:radial-gradient(closest-side, rgba(226,70,255,.62), rgba(150,30,230,.30) 55%, transparent); animation:f2pAu .9s ease-in-out infinite alternate; will-change:opacity; } @keyframes f2pAu { from { opacity:.45; } to { opacity:1; } }
+  .nf-or .nf-or3k.f2-3k { position:absolute; left:0; right:0; bottom:9%; display:flex; justify-content:center; z-index:8; } .nf-or .f2-ok { width:108%; max-width:none; margin-top:-22%; } .nf-or .f2-rd { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
   .nf-pass .nf-reach { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; opacity:0; }
   .nf-reach .t1 { font-size:clamp(30px,11cqw,64px); line-height:1.1; text-align:center; padding:10px 0 12px; width:108%; background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.8) 16%,rgba(0,0,0,.8) 84%,rgba(0,0,0,0)); border-top:2px solid rgba(232,121,249,.8); border-bottom:2px solid rgba(232,121,249,.8); }
   .nf-reach .t2 { font-weight:900; font-size:12px; letter-spacing:.3em; color:#f5d0fe; background:rgba(0,0,0,.7); padding:2px 12px; border-radius:999px; }
@@ -215,7 +220,7 @@ const NewFx = (() => {
     return cache[src].p;
   }
   function ready(list, ms = 2500) { return Promise.race([Promise.all(list.filter(Boolean).map(load)), new Promise(r => setTimeout(r, ms))]); }
-  function preload() { const all = MISC.concat(ORF, Object.values(IMG), BGN); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
+  function preload() { const all = MISC.concat(ORF, Object.values(IMG), window.Fx2 && Fx2.on() ? [] : BGN); let i = 0; const next = () => { if (i < all.length) { load(all[i++]).then(() => setTimeout(next, 40)); } }; next(); }
 
   // ---------------- 状態に合わせて表示（0.4秒ごと。プレビュー中だけ）
   function nextNorm() {
@@ -298,17 +303,19 @@ const NewFx = (() => {
 
   // ★v18.04 通常時リーチのカットイン：色ごとに絵・速さ・光・音を変える
   const RCUT = {
-    green: { src: 'nf_ci77.webp', pos: '65% 30%', c: '#6ee7a0', g: '#0c7a3c', ms: 620, inn: 300, sh: 4 },
-    red: { src: 'nf_ci6000.webp', pos: '65% 30%', c: '#ff8a7a', g: '#c01010', ms: 760, inn: 210, sh: 9 },
-    gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 1000, inn: 150, sh: 14 }
+    green: { src: 'nf_ci77.webp', pos: '65% 30%', c: '#6ee7a0', g: '#0c7a3c', ms: 330, inn: 210, sh: 4 },
+    red: { src: 'nf_ci6000.webp', pos: '65% 30%', c: '#ff8a7a', g: '#c01010', ms: 470, inn: 180, sh: 9 },
+    gold: { src: 'nf_goldrem.webp', pos: '50% 47%', c: '#fff2a8', g: '#c58a00', ms: 680, inn: 150, sh: 14 }
   };
   async function reachCut(color, tok) {
-    const k = RCUT[color] ? color : 'green', o = RCUT[k], lcd = $('lcdFrame'); if (!lcd) return;
-    await ready([o.src], 700);
+    const k = RCUT[color] ? color : 'green', o = Object.assign({}, RCUT[k], window.Fx2 && Fx2.on() ? { inn: 260, ms: k === 'gold' ? 1100 : 900 } : null), lcd = $('lcdFrame'); if (!lcd) return;     // 顔が見える長さ
+    const src = (window.Fx2 && Fx2.cutin(k)) || o.src, pos = src === o.src ? o.pos : '58% 50%';
+    await ready([src], 700);
     if (typeof seqToken !== 'undefined' && tok !== seqToken) throw 'CANCELLED';
     const d = document.createElement('div'); d.className = 'nf-rcut'; d.style.setProperty('--c', o.c); d.style.setProperty('--g', o.g);
-    d.innerHTML = `<div class="dim"></div><div class="band"><img src="${o.src}" alt="" style="object-position:${o.pos}"><div class="ln"></div><div class="ed"></div></div>`;
-    lcd.appendChild(d);
+    d.innerHTML = `<div class="dim"></div><div class="band"><img src="${src}" alt="" style="object-position:${pos}"><div class="ln"></div><div class="ed"></div></div>`;
+    lcd.appendChild(d); let r3 = null;
+    if (window.Fx2 && Fx2.on() && window.Rem3D) { try { r3 = Rem3D.cut(d.querySelector('img'), o.ms); } catch (e) { console.warn('Rem3D.cut', e); } }
     try {
       try { if (k === 'gold') { StudioAudio.playDon(); StudioAudio.playShara(); } else if (k === 'red') StudioAudio.playDon(); else StudioAudio.playWhoosh(.5); } catch (e) {}
       if (k !== 'green') { flash(d, k === 'gold' ? '#fff6cf' : '#ffd0c8', k === 'gold' ? 420 : 260, 20); }
@@ -322,7 +329,7 @@ const NewFx = (() => {
       d.querySelector('.band').animate([{ transform: R + 'translateX(0)' }, { transform: R + 'translateX(-115%)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
       d.querySelector('.dim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' });
       await wt(170, tok);
-    } finally { d.remove(); }
+    } finally { if (r3) r3.hide(); d.remove(); }
   }
 
   // ---------------- 光のエフェクト（キャンバス）：稲妻・光の粒・桜・衝撃波
@@ -336,7 +343,9 @@ const NewFx = (() => {
     x.fillStyle = g; x.beginPath(); x.arc(32, 32, 32, 0, Math.PI * 2); x.fill();
     return (dots[color] = c);
   }
+  const light = () => !!(window.Fx2 && Fx2.on());
   function makeFx(host, { bolts = 0, sparks = null, rate = 1 } = {}) {
+    if (light()) { const no = () => {}; return { burst: no, shock: no, bolt: no, set: no, stop: no }; }     // ★v19 大幅アップデートでは、粒・稲妻・輪を描かない（重さの原因）
     const cv = document.createElement('canvas');
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6';
     host.appendChild(cv);
@@ -426,12 +435,12 @@ const NewFx = (() => {
     el.animate(k, { duration: ms, easing: 'linear' });
   }
   function rays(host, color = 'rgba(255,230,150,.5)', z = 1, sec = 10) {      // 画面いっぱいの回る光の筋
-    const r = document.createElement('div');
+    const r = document.createElement('div'); if (light()) return r;
     r.style.cssText = `position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;z-index:${z};pointer-events:none;background:repeating-conic-gradient(from 0deg, ${color} 0 5deg, transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 58%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 58%);mix-blend-mode:screen;animation:nfRot ${sec}s linear infinite`;
     host.appendChild(r); return r;
   }
   function sweep(host, z = 7) {     // 絵の上を斜めに走る光
-    const s = document.createElement('div');
+    const s = document.createElement('div'); if (light()) return s;
     s.style.cssText = `position:absolute;inset:0;z-index:${z};pointer-events:none;mix-blend-mode:screen;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(255,240,200,.25) 52%,transparent 64%);background-size:260% 100%;animation:nfSweep 1.6s ease-in-out infinite`;
     host.appendChild(s); return s;
   }
@@ -508,26 +517,32 @@ const NewFx = (() => {
   async function playPass(tok) {      // 通常時：レム通過予告（3000確定）。紫の背景が前に出て図柄は消え、レムがゆっくり真ん中まで歩いて止まる → 発展
     if (!isOn()) return;
     const lcd = $('lcdFrame'); if (!lcd) return;
-    await ready(['nf_rem.webp', 'nf_walk1.webp', 'nf_walk2.webp']);
+    const f2 = !!(window.Fx2 && Fx2.on());
+    await ready(f2 ? ['nf_walk1.webp', 'nf_walk2.webp'] : ['nf_rem.webp', 'nf_walk1.webp', 'nf_walk2.webp']);
     const d = document.createElement('div'); d.className = 'nf-pass nf-lcd'; d.dataset.cover = '1';
     d.innerHTML = '<div class="nf-pbg"></div><div class="nf-glow"></div><div class="nf-walk"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>';
+    if (f2) {     // ★v19 いつもの街の景色のまま少し暗くなり、オーラをまとったレムが歩いてくる（同じ景色を上に重ねて、図柄だけを消す）
+      const b = [...document.querySelectorAll('#nfNorm .f2-bgl')].pop(), two = (c) => `<div class="w2 ${c}"><img src="nf_walk1.webp" alt=""><img src="nf_walk2.webp" alt=""></div>`; d.classList.add('f2p');
+      d.innerHTML = `<div class="bg"${b ? ` style="background-image:${b.style.backgroundImage.replace(/"/g, "'")}"` : ''}></div><div class="dk"></div><div class="nf-walk"><i></i>${two('au')}${two('')}</div>`;
+    }
     lcd.appendChild(d); lcd.classList.add('nf-passing');
-    const w = d.querySelector('.nf-walk');
-    let f = 0; let iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, 760);     // RUSH中と同じ足の速さ
+    const w = d.querySelector('.nf-walk'), dk = d.querySelector('.dk');
+    let f = 0; let iv = setInterval(() => { f = 1 - f; w.classList.toggle('f2', !!f); }, f2 ? 560 : 760);     // RUSH中と同じ足の速さ
     const hb = setInterval(() => { try { StudioAudio.playSoftHeartbeat(); } catch (e) {} }, 2200);
     try {
       try { BgmEngine.cut(); StudioAudio.playSoftHeartbeat(); } catch (e) {}
-      await d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' }).finished;
-      const W = lcd.clientWidth, ww = w.offsetWidth || W * .5, T = 4600;
+      if (dk) dk.animate([{ opacity: 0 }, { opacity: .52 }], { duration: 1100, fill: 'both' });
+      await d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f2 ? 450 : 700, fill: 'forwards' }).finished;
+      const W = lcd.clientWidth, ww = w.offsetWidth || W * .5, T = f2 ? 3600 : 4600;
       const cx = W / 2 - ww / 2;
-      w.animate([{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .2 }, { transform: `translateX(${cx}px)`, opacity: .9 }], { duration: T, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+      w.animate(f2 ? [{ transform: `translateX(${-ww}px)`, opacity: 1 }, { transform: `translateX(${cx}px)`, opacity: 1 }] : [{ transform: `translateX(${-W * .55}px)`, opacity: 0 }, { opacity: .85, offset: .2 }, { transform: `translateX(${cx}px)`, opacity: .9 }], { duration: T, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
       await wt(T, tok);
       clearInterval(iv); iv = 0; clearInterval(hb);     // 真ん中で止まる
-      await wt(900, tok);
+      await wt(f2 ? 600 : 900, tok);
       // 止まった瞬間に発展：派手な音と閃光
       try { StudioAudio.playDon(); StudioAudio.playGashan(); StudioAudio.playJakin(); vibe([90, 40, 160]); } catch (e) {}
       flash(d, '#fff', 520, 20); shake(lcd, 16, 520);
-      w.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(3) drop-shadow(0 0 30px #f0f)' }], { duration: 260, fill: 'forwards' });
+      w.animate(f2 ? [{ scale: 1 }, { scale: 1.5 }] : [{ filter: 'brightness(1)' }, { filter: 'brightness(3) drop-shadow(0 0 30px #f0f)' }], { duration: 260, fill: 'forwards' });
       await wt(320, tok);
     } finally { if (iv) clearInterval(iv); clearInterval(hb); d.remove(); }     // nf-passing は鬼がかりリーチがそのまま引き継ぐ
   }
@@ -541,7 +556,7 @@ const NewFx = (() => {
     lcd.appendChild(d); lcd.classList.add('nf-passing');
     const bg = d.querySelector('.nf-orbg'), st = d.querySelector('.nf-orst'), fls = d.querySelector('.nf-orfls');
     const fx = makeFx(d, { bolts: 1.6, sparks: 'red', rate: .8 });
-    let star = null, follow = 0;
+    let star = null, follow = 0, r3 = null;
     const put = (html) => { st.innerHTML = html; return st.firstElementChild; };
     const flame = (tint, op = 1) => { fls.style.filter = tint || 'none'; fls.style.opacity = String(op); };
     try {
@@ -560,6 +575,7 @@ const NewFx = (() => {
       // 2 画面いっぱいのモーニングスターが上から落ちてきて、役物の上の部分に刺さり、役物ごと一番下まで落ちる。星はブルブル震え、画面も揺れる
       em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); eye.remove();
       bg.style.background = 'radial-gradient(ellipse at 50% 40%, #ff9a3d 0%, #a3260a 35%, #2a0303 75%, #070001 100%)';
+      if (window.Fx2 && Fx2.on()) { bg.style.background = '#1a0800'; flame('none', 0); Fx2.kusari(bg, { delay: 320 }); }     // ★v19 金の光と鎖
       fx.set({ bolts: .5, sparks: 'red', rate: .7 });
       const logo = $('yakumonoLogoWrap'), lbox = $('lcdBox'), limg = $('yakumonoLogoImg');
       if (cab && logo && lbox) {
@@ -596,7 +612,7 @@ const NewFx = (() => {
       } else await wt(2000, tok);
 
       // 3 紫の稲妻の中、光る鬼の字の前に赤い目の鬼レム（背景は炎のまま、紫寄りに）
-      if (star) { star.remove(); star = null; }
+      if (star) { star.remove(); star = null; } bg.innerHTML = '';
       bg.style.background = 'radial-gradient(ellipse at 50% 40%, #f59e0b 0%, #7c2d12 30%, #3b0764 62%, #0d0016 100%)';
       flame('hue-rotate(-40deg) saturate(1.3)', .85);
       fx.set({ bolts: 3.2, sparks: 'gold', rate: 1 });
@@ -613,6 +629,7 @@ const NewFx = (() => {
       flame('none', .9);
       fx.set({ bolts: .8, sparks: 'gold', rate: 1.6 });
       st.innerHTML = '<div class="nf-or3d"><img class="nf-gr" src="nf_goldrem.webp" alt=""><div class="nf-grsh"></div></div><img class="nf-kl" src="nf_kline.webp" alt="">';
+      if (window.Fx2 && Fx2.on() && window.Rem3D) { r3 = Rem3D.show(2700); if (r3) st.querySelector('.nf-or3d').style.visibility = 'hidden'; }     // 立体のレム（枠より手前）
       const g3 = st.querySelector('.nf-or3d'), gr = st.querySelector('.nf-gr'), kl = st.querySelector('.nf-kl');
       flash(d, '#fff', 600, 40); shake(lcd, 18, 620); fx.burst(90, 'gold'); fx.shock('#fff7cc');
       try { StudioAudio.playDon(); StudioAudio.playOchiburu(true); vibe([90, 40, 140]); } catch (e) {}
@@ -622,25 +639,30 @@ const NewFx = (() => {
         { transform: 'translateZ(0) rotateY(0) rotateX(0) scale(1.04)', opacity: 1 }
       ], { duration: 720, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' });
       g3.animate([{ transform: 'translateZ(0) scale(1.04)' }, { transform: 'translateZ(0) scale(1.09) rotateZ(.6deg)' }], { duration: 1900, delay: 720, easing: 'ease-in-out', fill: 'forwards' });
-      gr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5) saturate(1.2)' }, { filter: 'brightness(1)' }], { duration: 260, iterations: 10 });
+      gr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5) saturate(1.2)' }, { filter: 'brightness(1)' }], { duration: 440, iterations: 6 });
       kl.animate([{ transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.18)', opacity: .55, offset: .5 }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 10px)) scale(1.24)', opacity: .42 }], { duration: 2600, delay: 220, easing: 'ease-out', fill: 'forwards' });
       for (let i = 0; i < 3; i++) setTimeout(() => { try { flash(d, 'rgba(255,255,220,.7)', 200); } catch (e) {} }, 900 + i * 520);
-      await wt(2700, tok);
+      await wt(2700, tok); if (r3) r3.hide();
 
       // 5 金の炎の中に「鬼がかり」と 3,000 → そのままRUSHへ（虹の演出は出さない）
       bg.style.background = 'radial-gradient(ellipse at 50% 55%, #5a3400 0%, #1e1000 60%, #050200 100%)';
       flame('none', 1);
       st.innerHTML = '<img class="nf-orimg nf-gold" src="nf_emblem.webp" alt="" style="width:92%;margin-top:-14%"><div class="nf-or3k">' + pz('3,000!!', 'gold') + '</div>';
       fx.set({ bolts: 0, sparks: 'gold', rate: 2 });
+      if (window.Fx2 && Fx2.on()) {     // ★v19 文字は使わず、金の絵と数字の絵で
+        bg.innerHTML = '<img class="f2-rd" src="red_haikei.webp" alt="">'; flame('none', 0);
+        st.innerHTML = '<img class="f2-ok nf-gold" style="filter:none" src="oni_kin.webp" alt=""><div class="nf-or3k f2-3k">' + Fx2.nums('3000', 'gd', 'clamp(78px,25cqw,130px)') + '</div>';
+      }
       const ge = st.querySelector('.nf-gold'), k3 = st.querySelector('.nf-or3k');
       flash(d, '#fff3c4', 560); shake(lcd, 16, 520); fx.burst(120, 'gold'); fx.shock('#ffe066');
       try { StudioAudio.playJakin(); StudioAudio.playDon(); StudioAudio.play3000Jackpot(); triggerLamp('gold', '3,000!!'); } catch (e) {}
       ge.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
-      k3.animate([{ transform: 'translateX(-50%) scale(2.4)', opacity: 0 }, { transform: 'translateX(-50%) scale(.94)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], { duration: 520, delay: 420, easing: 'ease-out', fill: 'both' });
+      const kx = k3.classList.contains('f2-3k') ? '' : 'translateX(-50%) ';
+      k3.animate([{ transform: kx + 'scale(2.4)', opacity: 0 }, { transform: kx + 'scale(.94)', opacity: 1, offset: .7 }, { transform: kx + 'scale(1)', opacity: 1 }], { duration: 520, delay: 420, easing: 'ease-out', fill: 'both' });
       setTimeout(() => { try { fx.shock('#ffffff', null, (d.clientHeight || 400) * .8); shake(lcd, 10, 300); } catch (e) {} }, 470);
       await wt(2600, tok);
     } finally {
-      fx.stop(); cancelAnimationFrame(follow); if (star) star.remove();
+      fx.stop(); cancelAnimationFrame(follow); if (star) star.remove(); if (r3) r3.hide();
       d.remove(); lcd.classList.remove('nf-passing');
     }
   }
@@ -655,13 +677,13 @@ const NewFx = (() => {
 
   // 土壇場1500（金）／300だけどね（暗転）：絵だけを全画面でじっくり → 死に戻り復活・ロゴ・説明
   async function revival(type, tok) {
-    const is300 = type === '300', src = img(is300 ? 's300' : 'last1500');
+    const is300 = type === '300', src = img(is300 ? 's300' : 'last1500'), f2 = window.Fx2 && Fx2.on();
     if (!src) return false;
-    await ready([src]);
+    await ready([src], light() ? 6000 : 2500);
     const d = fullOpen(); if (!d) return false;
     const logoK = is300 ? 'rezeroPurple' : 'rezeroChain';
     let logo = null; try { logo = Assets.getLogo(logoK); } catch (e) {}
-    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}${is300 ? `<div class="nf-fst">${pz('おめでとう!!', 'gold')}</div>` : ''}<div class="nf-fst">${pz('ST最終回転', 'red')}</div>${is300 ? `<div class="nf-fbig nf-row">${pz('300', 'rb')}<span class="nf-dake">${pz('だけどね', 'wht')}</span></div>` : `<div class="nf-fbig">${pz('1,500!!', 'gold')}</div>`}<div class="nf-fext"></div></div>`;
+    d.innerHTML = `<div class="nf-fimg" style="background-image:url(${src})"></div><div class="nf-fveil" style="position:absolute;inset:0"></div><div class="nf-ftxt" style="opacity:0">${logo ? `<img class="nf-flogo" src="${logo}" alt="">` : ''}${is300 ? `<div class="nf-fst">${pz('おめでとう!!', 'gold')}</div>` : ''}<div class="nf-fst f2-off">${pz('ST最終回転', 'red')}</div>${is300 ? `<div class="nf-fbig nf-row">${f2 ? `<span class="f2-rvn">${Fx2.nums('300', 'gd', 'clamp(76px,24vw,130px)')}</span>` : pz('300', 'rb')}<span class="nf-dake">${pz('だけどね', 'wht')}</span></div>` : `<div class="nf-fbig">${f2 ? `<span class="f2-rvn">${Fx2.nums('1500', 'gd', 'clamp(86px,28vw,150px)')}</span>` : pz('1,500!!', 'gold')}</div>`}<div class="nf-fext f2-off"></div></div>`;
     d.querySelector('.nf-fext').textContent = is300 ? '払出は300個…でも ST144回 復活!!' : '絶望からの逆転!!　ST144回 復活!!';
     const im = d.querySelector('.nf-fimg'), veil = d.querySelector('.nf-fveil'), tx = d.querySelector('.nf-ftxt');
     tx.style.zIndex = '8';
@@ -671,18 +693,18 @@ const NewFx = (() => {
     try {
       if (is300) {     // 暗転：黒の中から双子が浮かび上がる
         try { StudioAudio.playSoftHeartbeat(); } catch (e) {}
-        im.animate([{ opacity: 0, transform: 'scale(1.18)', filter: 'brightness(.2)' }, { opacity: 1, transform: 'scale(1.05)', filter: 'brightness(.95)' }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
+        im.animate([{ opacity: 0, transform: 'scale(1.18)', ...(light() ? {} : { filter: 'brightness(.2)' }) }, { opacity: 1, transform: 'scale(1.05)', ...(light() ? {} : { filter: 'brightness(.95)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
         await wt(2700, tok);
-        try { StudioAudio.playPokyun(false); StudioAudio.play300Sound(); } catch (e) {}
+        try { StudioAudio.playFile('slam'); StudioAudio.play300Sound(); } catch (e) {}
         fx.set({ sparks: 'rainbow', rate: 1.2 }); setTimeout(() => { try { fx.set({ sparks: 'sakura', rate: .8 }); } catch (e) {} }, 1500);
         im.animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 3000, fill: 'forwards' });
         veil.style.background = 'linear-gradient(180deg, transparent 35%, rgba(0,0,0,.85) 100%)';
         veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
       } else {         // 金：光が弾けてエミリアが全面に
-        try { StudioAudio.playPokyun(false); StudioAudio.playSlash(); } catch (e) {}
+        try { StudioAudio.playFile('slam'); StudioAudio.playSlash(); } catch (e) {}
         const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:radial-gradient(circle,#fff,#fde68a 40%,#b45309);z-index:3'; d.appendChild(fl);
         fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished.then(() => fl.remove());
-        im.animate([{ transform: 'scale(1.2)', filter: 'brightness(1.5)' }, { transform: 'scale(1.04)', filter: 'brightness(1)' }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
+        im.animate([{ transform: 'scale(1.2)', ...(light() ? {} : { filter: 'brightness(1.5)' }) }, { transform: 'scale(1.04)', ...(light() ? {} : { filter: 'brightness(1)' }) }], { duration: 2600, easing: 'ease-out', fill: 'forwards' });
         try { FxCanvas.burstGold(50); } catch (e) {}
         await wt(2600, tok);
         try { StudioAudio.play1500Jackpot(true); FxCanvas.burstGold(60); } catch (e) {}
