@@ -357,26 +357,28 @@ const Fx2 = (() => {
   // ★v19.18 落ちブル（実機の動画の順番）：ボタンとランプが白く光る → ボタンが台の中へガクッと落ちる → ランプもボタンも真っ暗（液晶はそのまま動く） → 虹に光って、落ちたまま震える。6000確定
   //   液晶の演出とは別に動くので、どの場面にも割り込める。落ちたボタンは、しばらくして勝手に戻る
   const OC = { white: 300, fall: 130, up: 3600 }; let ocOn = null;
-  async function ochi(tok, { dark = 900, buru = 900 } = {}) {
-    if (!on()) { await playOchiburuScroll(tok, { alarm: true }); return; }
+  async function ochi(tok, { dark = 900, buru = 900, quick = false, mute = false } = {}) {     // quick：光らずにすぐ落ちる（長押しの決着など。うしろで流すだけで、場面は止めない）
+    if (!on()) { if (!quick) await playOchiburuScroll(tok, { alarm: true }); return; }
     if (ocOn) ocOn(); const b = $('btnPush'), slot = b.parentNode, lay = (c, n) => { const e = document.createElement('span'); e.className = 'sbg ' + c; e.innerHTML = `<img src="${n}" alt="">`; b.appendChild(e); return e; }, lt = lay('', 'bt_w.webp');
     let done = false; const A = [], an = (e, k, ms, o = {}) => { const a = e.animate(k, { duration: ms, fill: 'both', ...o }); A.push(a); return a; };
     const end = () => { if (done) return; done = true; ocOn = null; A.forEach(a => a.cancel()); lt.remove(); b.querySelectorAll('.oc-r').forEach(e => e.remove()); b.classList.remove('sb-buru', 'sb-rb', 'oc-w'); slot.classList.remove('oc-d'); }; ocOn = end;
-    const DOWN = '0 34px';
+    const DOWN = '0 34px', w = (ms) => quick ? new Promise((r, j) => setTimeout(() => done ? j('CANCELLED') : r(), ms)) : wait(ms, tok);
     try {
-      try { pmNote('ochiscroll'); } catch (e) {}
-      an(lt, [{ opacity: 0 }, { opacity: 1 }], 60); b.classList.add('oc-w'); setCabinetGlow(''); await wait(OC.white, tok);
-      BgmEngine.cut(); snd('playFile', 'slam'); snd('playGashan'); try { vibe([70]); } catch (e) {}
+      if (!quick) try { pmNote('ochiscroll'); } catch (e) {}
+      an(lt, [{ opacity: 0 }, { opacity: 1 }], 60); b.classList.add('oc-w'); if (!quick) { setCabinetGlow(''); await w(OC.white); BgmEngine.cut(); }
+      if (!mute) snd('playOchiburu', true);     // ★v19.20 落ちた瞬間に、落ちブルの音
+      snd('playFile', 'slam'); snd('playGashan'); try { vibe([70]); } catch (e) {}
       an(b, [{ translate: '0 0' }, { translate: '0 39px', offset: .55, easing: 'ease-out' }, { translate: '0 30px', offset: .78 }, { translate: DOWN }], OC.fall * 1.8, { easing: 'cubic-bezier(.6,0,1,.7)' }); an(slot, [{ translate: '0 0' }, { translate: '0 4px', offset: .5 }, { translate: '0 0' }], 220, { delay: 110 });
-      await wait(OC.fall, tok); lt.remove(); b.classList.remove('oc-w'); slot.classList.add('oc-d'); setCabinetGlow('off');
-      await wait(dark, tok);
-      slot.classList.remove('oc-d'); const rb = lay('rb oc-r', 'bt_rb.webp'); an(rb, [{ opacity: 0 }, { opacity: 1 }], 120); b.classList.add('sb-rb', 'sb-buru'); setCabinetGlow('rainbow'); try { triggerLamp('rainbow', '6,000!!'); } catch (e) {}
-      snd('playOchiburu', true); snd('playBuru', 1.6); try { vibe([110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 260]); } catch (e) {}
+      await w(OC.fall); lt.remove(); b.classList.remove('oc-w'); slot.classList.add('oc-d'); setCabinetGlow('off');
+      await w(dark);
+      slot.classList.remove('oc-d'); const rb = lay('rb oc-r', 'bt_rb.webp'); an(rb, [{ opacity: 0 }, { opacity: 1 }], 120); b.classList.add('sb-rb', 'sb-buru'); setCabinetGlow('rainbow'); if (!quick) try { triggerLamp('rainbow', '6,000!!'); } catch (e) {}
+      snd('playBuru', 1.6); try { vibe([110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 260]); } catch (e) {}
       setTimeout(() => { if (!done) b.classList.remove('sb-buru'); }, 1700);
       setTimeout(() => { if (done) return; an(b, [{ translate: DOWN }, { translate: '0 0' }], 420, { easing: 'cubic-bezier(.3,0,.3,1)' }); an(rb, [{ opacity: 1 }, { opacity: 0 }], 420); setTimeout(end, 600); }, OC.up);
       if (buru) await wait(buru, tok);
     } catch (e) { end(); throw e; }
   }
+  const drop = (mute = false) => { if (on()) ochi(0, { dark: 240, buru: 0, quick: true, mute }).catch(() => {}); };     // 落ちブルの音が鳴る所では、どこでもボタンが落ちる
   // ★v19.05 押す所がない時も、沈む・短い音・軽い振動だけは返す（裏ボタンのふるえは消さない）
   function idlePush() { snd('playPush'); if (!$('btnPush').classList.contains('sb-buru')) try { vibe(12); } catch (e) {} }
 
@@ -1107,7 +1109,7 @@ const Fx2 = (() => {
         }; raf = requestAnimationFrame(f);
       });
       // 5 撃破
-      setSpaceTarget(null); beat.cancel(); [na, bt, gg].forEach(e => whAn(e, [{ opacity: 1 }, { opacity: 0 }], 120)); snd('playFile', 'ban'); snd('playSlash'); try { vibe([260, 50, 200]); } catch (e) {}
+      setSpaceTarget(null); drop(); beat.cancel(); [na, bt, gg].forEach(e => whAn(e, [{ opacity: 1 }, { opacity: 0 }], 120)); snd('playFile', 'ban'); snd('playSlash'); try { vibe([260, 50, 200]); } catch (e) {}
       whAn(ho, [{ transform: 'none' }, { transform: 'translate(26%,-62%) rotate(-32deg) scale(1.15)' }], 130, { easing: 'ease-in' }); await wait(130, tok);
       c.hit = performance.now(); whWhite(fg, 360); shake(11, 620); snd('playFile', 'slam'); if (fl) whAn(fl, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.15) rotate(40deg)', opacity: 0 }], 600, { easing: 'ease-in' });
       whAn(ho, [{ transform: 'translate(26%,-62%) rotate(-32deg) scale(1.15)' }, { transform: 'translate(60%,-190%) rotate(-32deg) scale(.5)', opacity: 0 }], 520, { easing: 'ease-in' });
@@ -1194,7 +1196,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, ochi, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, ochi, drop, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）

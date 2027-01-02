@@ -723,7 +723,7 @@ async function startNormalReach(res) {
     setReachBotanState({ vibe: btnCol === 'gold' || btnCol === 'rainbow' ? 'weak' : 'idle', color: btnCol });
 
     if (sc.ochiburu) {
-      pmNote('o3000'); await wait(340, tok); try { StudioAudio.playOchiburu(true); } catch (e) {} setLcdNiziiroBack(true); await wait(500, tok);     // ★v10 縦文字はRUSH中だけ（通常時は警報音のみ）
+      pmNote('o3000'); await wait(340, tok); if (window.Fx2) Fx2.drop(true); try { StudioAudio.playOchiburu(true); } catch (e) {} setLcdNiziiroBack(true); await wait(500, tok);     // ★v10 縦文字はRUSH中だけ（通常時は警報音のみ）
       setAmbientBg('rainbow'); setSunburst(true); setPremiaFrame(true);
       lcdFrame.classList.add('shake-intense', 'fx-gold'); setReachBotanState({ vibe: 'max', color: 'rainbow', drop: true }); 
       FxCanvas.spawnRing('#fef08a', 300, 9); FxCanvas.spawnLightning('#fef08a', 5);
@@ -1106,7 +1106,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.19';
+const APP_VERSION = 'v19.20';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1314,7 +1314,7 @@ function enterOnigakariRush(hitSpin, is3000) {
   window.__rushT0 = Date.now();
   state.rushIwakanNotes = []; state.rushStartSpin = hitSpin; state.currentSpin = 0; state.excellentFired = false; state.rushPrem = [];
   state.hasVStock = false; state.hasVStockRed = false; state.remSakibareActive = false; state.stLookaheadQueue = []; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.ochiSb = false; state.skipResume = false;
   state.rushAya = false; state.rushKwDone = false;
 
   if (rushMetaHud) rushMetaHud.classList.remove('hidden');
@@ -1570,7 +1570,16 @@ function spinRushOnce() {
 
   if (!infiniteRushMode && state.stRemaining <= 0) return { type: 'ST_END' };
   if (state.longSb) return { type: 'MISS', teaser: null };     // ★v10 遠い先バレ中は、ほかの予告を出さない
+  if (state.ochiSb) return { type: 'MISS', teaser: null };     // 先バレの落ちブルが出たあとは、当たりまで何も出さない
   { const lt = tryLongSb(); if (lt) return lt; }
+  // ★v19.20 先バレの落ちブル：1〜4回転先に6000がある時だけ、回っている途中でボタンが落ちる（6000濃厚）。レム告知では、点灯のあとに落ちる
+  if (!infiniteRushMode && !state.skipping && !state.rushCustNoNotice && !state.cmStreak && !state.kaworuHidden && !state.reserveQueue.length && window.Fx2 && Fx2.on()) {
+    const i = state.stLookaheadQueue.findIndex(s => s.hit), s = state.stLookaheadQueue[i];
+    if (s && s.bonusType === 'BONUS_6000' && i >= 1 && i <= 4 && !s.remDefer && !s.longSb && i < state.stRemaining - SPEC.KAWORU_LAST) {
+      if (s.ochiAt == null) s.ochiAt = Math.random() < OCHI_SB ? 1 + Math.floor(Math.random() * 4) : 0;
+      if (i <= s.ochiAt) { state.ochiSb = true; return { type: 'MISS', teaser: 'OCHI_SB' }; }
+    }
+  }
   // ★Excellent予告（超プレミア）：RUSH残り50回以下で、先読みで確定している「6000」当選(死に戻り以外)が4回転以内にある時、その6000ごとに2%だけ（全6000の約0.4%＝約1/300ラッシュ。一番出やすいウェディングより少し珍しい）（1つの6000につき抽選は1回）
   if (!state.excellentFired && !infiniteRushMode && state.stRemaining <= 50 && state.stRemaining >= 1) {     // ★v10 全モードで出る
     const i6 = state.stLookaheadQueue.findIndex((s, i) => s.hit && s.bonusType === 'BONUS_6000' && i <= 4 && i < state.stRemaining - 1);
@@ -1673,6 +1682,9 @@ async function playRushTeaserAndResume(teaser, resumeAuto = false) {
       updateReserveSlots('NORMAL', 'BLINK_SP', 0); await wait(560, tok); updateReserveSlots('NORMAL', null);
     } else if (teaser === 'ONI_ARU_GAZE' || teaser === 'ONI_ARU_GAZE2' || teaser === 'ONI_ARU_GAZE1') {   // アルヒューマ（ハズレ：7割は刺さって終わり、3割は大きくなってから溶ける）
       await playAruhyuma({ isHit: false, phase2: teaser === 'ONI_ARU_GAZE2' || (teaser === 'ONI_ARU_GAZE' && Math.random() < 0.3), token: tok });
+    } else if (teaser === 'OCHI_SB') {
+      await Fx2.ochi(tok); state.rushIwakanNotes.push('先バレの落ちブル');
+      state.phase = 'RUSH'; applyRushModeVisuals(); setCabinetGlow('rainbow'); setControlMode('RUSH'); updateStatsUI(); if (resumeAuto && state.autoResume) startRushAutoLoop(); return;
     } else if (teaser === 'LONG_SB') {                           // ★v10 遠い先バレ：出したら当たりまで止めずに回す
       const n = await playLongSb(tok); if (n) state.rushIwakanNotes.push(n);
       state.phase = 'RUSH'; applyRushModeVisuals(); applyLongSbHold(); setControlMode('RUSH'); updateStatsUI();
@@ -1736,6 +1748,7 @@ async function playOniHitYokoku({ is6000, tok }) {
 
 // ★v12 演出が明けた時に図柄が揃っているように（鬼がかりRUSHのリール）
 function alignAfterFx(d) { if (state.rushMode !== 'onigakari') return; try { setOniReels(d, d, d, { spinning: false, hitLock: true }); if (d === 0 || d === 7) setPremiaFrame(true); } catch (e) {} }
+const OCHI_SB = .05;     // 先バレの落ちブル（近くで見つかった6000のうち）
 const OCHI_P = { onigakari: .236, brain: .195, rem: .194 };     // 落ちブルの割合（切り裂きにならなかった6000のうち）
 const RIP_P = { onigakari: .41, brain: .363, rem: .585 };     // 切り裂きの割合（v19.17）
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null, lastRe = false } = {}) {
@@ -1762,6 +1775,14 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       await runRush6000Sequence({ forceFake: '300', crash: 'slash', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
+    if (state.ochiSb) {     // ★v19.20 先バレで落ちブル済み：もう6000と分かっているので、揃えてそのまま6000へ
+      state.ochiSb = false;
+      if (is6000) {
+        clearIwakanEffects(); state.pendingRushHit = null; if (state.cmStreak) { state.cmStreak = null; try { OniCM.clear(); } catch (e) {} }
+        alignAfterFx(7); await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: true, iwakanAnswer: currentIwakan, token: tok });
+        award6000AndContinue(); return;
+      }
+    }
     // ★v19.06 ミニランプ：当たりの時だけ点く。点いた時は、ほかの違和感は出さない
     if (window.Fx2 && !currentIwakan && !fromRemSakibare && !fromLong && !state.cmStreak && !state.rushCustNoNotice && Fx2.rushLamp()) {
       currentIwakan = window.__iwAns = 'ミニランプ点灯'; state.rushIwakanNotes.push(currentIwakan); await wait(520, tok);
@@ -2397,7 +2418,7 @@ function devReturnToNormal() {
   seqToken++; stopAuto(); stopHandleHold(false); resetDevForce();
   hideFullscreenOverlay(); resultModal.classList.add('hidden');
   state.phase = 'NORMAL'; state.pendingReach = null; state.pendingRushHit = null; state.pendingResultRevival = false;
-  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.skipResume = false;
+  state.kaworuHidden = null; state.pendingKaworu = null; state.preHead = null; state.preSkip = 0; state.longSb = null; state.ochiSb = false; state.skipResume = false;
   state.reserveQueue = []; state.stLookaheadQueue = []; state.remSakibareActive = false; state.hasVStock = false; state.hasVStockRed = false; state.stRemaining = 0;
   clearVisualEffects(); FxCanvas.clearAll(); FxCanvas.setAmbient('ember'); updateReserveSlots('NORMAL');
   if (rushMetaHud) rushMetaHud.classList.add('hidden');
@@ -2627,7 +2648,7 @@ async function runRushFxTest({ hit = null, mode = 'onigakari', setup = null } = 
   if (state.rushMode !== mode) { setRushModeUI(mode); await new Promise(r => setTimeout(r, 450)); }
   if (state.stRemaining < 5) { state.stRemaining = 40; updateStatsUI(); }
   state.cmStreak = null; try { OniCM.clear(); } catch (e) {}
-  state.longSb = null; state.skipResume = false; try { clearIwakanEffects(); } catch (e) {}
+  state.longSb = null; state.ochiSb = false; state.skipResume = false; try { clearIwakanEffects(); } catch (e) {}
   state.reserveQueue = []; state.remSakibareActive = false;
   state.stLookaheadQueue = [{ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' }];
   
@@ -2654,6 +2675,8 @@ function nfTest(k) {
 const NEW_FX_TESTS = {
   n_ochi2:    { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi2'; } },
   n_ochib:    { hit: 'BONUS_6000', mode: 'brain', setup: () => { DevForce.surprise = 'ochi2'; } },
+  n_ochisb:   { setup: () => { ochiSbTest(); } },
+  n_ochisbr:  { mode: 'rem', setup: () => { ochiSbTest(true); } },
   n_ochi:     { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi'; } },
   n_atk:      { hit: 'BONUS_6000', setup: () => { DevForce.hitFx = 'atk'; } },
   n_batk:     { hit: 'BONUS_6000', mode: 'brain', setup: () => { DevForce.hitFx = 'atk'; } },
@@ -2700,6 +2723,13 @@ function longSbTest(kind, hitType = 'BONUS_6000') {
   if (kind === 'remlamp') { h.remDefer = { pat: hitType === 'BONUS_6000' ? 'RAINBOW' : 'NORMAL' }; state.remSakibareActive = true; }
   q.push(h); state.stLookaheadQueue = q; if (state.stRemaining < 40) state.stRemaining = 60;
   DevForce.longSb = kind === 'remlamp' ? true : kind;
+}
+// テスト：先バレの落ちブル。次の回転で落ちて、その3回転先で6000（手で回す）
+function ochiSbTest(rem) {
+  const M = () => ({ hit: false, bonusType: null, isReserve: false, remSakibare: false, remPat: 'NORMAL' });
+  state.stLookaheadQueue = [M(), M(), M(), { hit: true, bonusType: 'BONUS_6000', isReserve: false, remSakibare: !!rem, remPat: 'NORMAL', cmRolled: true, exRolled: true, longRolled: true, ochiAt: 4 }];
+  if (rem) { state.remSakibareActive = true; triggerRemSakibareBack({ is6000: true, pat: 'NORMAL', countdownSpins: 3 }); }
+  if (state.stRemaining < 40) state.stRemaining = 60; setTimeout(() => showToast('🧪 回してください', 2600), 900);
 }
 function cmStreakTest(seq, hitType, sb = false) {
   state.cmStreak = { seq, pos: -1, hit: !!hitType, sb };
@@ -3978,7 +4008,7 @@ window.addEventListener('resize', () => {
 
       await waitWedPress(PRESS, token);
 
-      StudioAudio.playOchiburu(true); StudioAudio.playFile('niji'); WeddingAudio.playBell(1.5);
+      if (window.Fx2) Fx2.drop(true); StudioAudio.playOchiburu(true); StudioAudio.playFile('niji'); WeddingAudio.playBell(1.5);
       // ★v12 軽量化：ウェディングの画面は全画面を覆っているので、うしろの虹背景・サンバーストは描かない（見えないのに重い）
       triggerLamp('rainbow', '12,000!!');
       featherHost.innerHTML = buildFeathersHtml(10); featherHost.style.opacity = '1';

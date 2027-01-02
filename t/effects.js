@@ -2566,7 +2566,7 @@ async function spHoldChallenge(token) {
     if (nfOn) t.innerHTML = `<div class="nf-hold-band" style="position:relative;top:auto;left:auto;right:auto;margin:0 -4%;"><div class="h1" style="font-size:${Math.round(fs * 1.1)}px">${NewFx.pz('長押し', 'gold')}</div><div class="h2" style="font-size:${Math.round(fs * .3)}px">${NewFx.pz('ボタンを押し続けろ!!', 'red')}</div></div>`;
     else t.innerHTML = `<div style="font-family:'Noto Serif JP','Hiragino Mincho ProN',serif;font-weight:900;font-size:${fs}px;letter-spacing:.08em;background:linear-gradient(180deg,#fff,#fde68a 45%,#d97706 55%,#fff7d1);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #78350f) drop-shadow(0 0 14px rgba(251,191,36,.9));">長押し</div><div style="margin-top:4px;font-weight:900;font-size:${Math.round(fs * .3)}px;color:#fff7d1;text-shadow:0 0 8px #000,0 0 14px #f59e0b;">ボタンを押し続けろ!!</div>`;
     t.animate([{ transform: 'scale(2.2)', opacity: 0, filter: 'blur(6px)' }, { transform: 'scale(.95)', opacity: 1, filter: 'blur(0)', offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
-    try { StudioAudio.playOchiburu(true); } catch (e) {}
+    try { StudioAudio.playFile('slam'); } catch (e) {}
     spShake(host, 7);
     const b = spMakeButton(wrap, host, { label: '', size: 0.52 });
     b.box.style.bottom = '13%';
@@ -2602,6 +2602,7 @@ async function spHoldChallenge(token) {
       window.addEventListener('pointerup', upHandler); window.addEventListener('pointercancel', upHandler);
       requestAnimationFrame(tick);
     });
+    if (window.Fx2) Fx2.drop();
     const fl = spDiv(wrap, 'position:absolute;inset:0;background:#fff;z-index:30;opacity:0;');
     fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
     await wait(170, token);
@@ -3071,7 +3072,7 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
     BgmEngine.cut(); setPremiaFrame(true);
     setBrainPeteLevel(5, { withFlash: true });
     if (!hasFurueruLogo) setBrainTextSwarm(5, { isGoldButtonGa: true, customWord: '震える!!' });
-    setBrainButtonState('max', 'rainbow'); if (!ochi) StudioAudio.playOchiburu(true);
+    setBrainButtonState('max', 'rainbow'); if (!ochi) { if (window.Fx2) Fx2.drop(true); StudioAudio.playOchiburu(true); }
     lcdFrame.classList.add('shake-intense', 'fx-rainbow');
     setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
     FxCanvas.spawnLightning('#fef08a', 6); FxCanvas.burstRainbow(68);
@@ -4186,7 +4187,7 @@ async function runGoldenPromotionSequence({
 
     if (mode === 'hold') {      // ★ボタン長押し（超プレミア）：1500画面のまま→ヒビ→長押し→押し切ると割れて6000
       await spHoldChallenge(token);
-      StudioAudio.playFile('niji'); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
+      StudioAudio.playFile('niji'); StudioAudio.playSlash(); if (!(window.Fx2 && Fx2.on())) StudioAudio.playOchiburu(true);     // 音は、ボタンが落ちた瞬間に鳴っている
       fireShatterFly();
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
@@ -4229,7 +4230,7 @@ async function runGoldenPromotionSequence({
 
     if (mode === 'botan') {
       showUniversalBotan({ label: '一撃昇格!!', vibe: 'max', color: 'rainbow', drop: true });
-      StudioAudio.playOchiburu(true); setPageMegaShake(true); await wait(1050, token);
+      if (window.Fx2) Fx2.drop(true); StudioAudio.playOchiburu(true); setPageMegaShake(true); await wait(1050, token);
       setPageMegaShake(false); hideUniversalBotan();
       await tear(() => StudioAudio.playSlash());
       setAmbientBg('rainbow'); setSunburst(true);
@@ -4351,7 +4352,7 @@ async function playOchiburuScroll(token, { alarm = true } = {}) {
   const wrap = v9Layer(49);
   try {
     try { BgmEngine.cut(); } catch (e) {}
-    if (alarm) { try { StudioAudio.playOchiburu(true); } catch (e) {} }
+    if (window.Fx2) Fx2.drop(true); if (alarm) { try { StudioAudio.playOchiburu(true); } catch (e) {} }
     spBackground(wrap, 'rainbow', 0);
     spSunburst(wrap, { speed: 4200, alpha: .3, z: 1 });
     spDiv(wrap, 'z-index:2;', 'sp-sparkle');
