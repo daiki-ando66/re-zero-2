@@ -166,7 +166,7 @@ const Fx2 = (() => {
   .f2-hibi { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
   .f2-hibi i { position:absolute; background:url(hibi.webp) center/100% 100%; will-change:transform,opacity; }
   /* RUSHジャッジ成功 */
-  #btnPush .sbg { position:absolute; inset:0; pointer-events:none; will-change:opacity; } .dk-push.oc-d :is(#btnPush, .bt-u, .bt-m) { filter:brightness(.3) saturate(.6); }
+  #btnPush .sbg { position:absolute; inset:0; pointer-events:none; will-change:opacity; }
   #btnPush.sb-buru { animation:sbBuru .07s linear infinite !important; } @keyframes sbBuru { 0%,100% { transform:translate(-3px,1px) rotate(-2deg); } 50% { transform:translate(3px,-1px) rotate(2deg); } }
   .f2-land { position:absolute; inset:0; z-index:32; overflow:hidden; } .f2-land img { width:100%; height:100%; max-width:none; object-fit:cover; will-change:transform; } .f2-land i { position:absolute; inset:0; background:#fff; } html.fx2 #lcdFrame:has(.f2-land) :is(#stageBgCanvas, #stageFxLayer) { visibility:hidden; }
   .f2-ku { position:absolute; inset:0; z-index:3; overflow:hidden; } .f2-ku img { display:block; max-width:none; max-height:none; } .f2-ku .k3 { position:absolute; left:0; top:0; width:100%; height:300%; will-change:transform; } .f2-ku .k3 img { width:100%; height:33.3334%; } .f2-ku .fl { transform:scaleY(-1); } .f2-ku .ks { position:absolute; left:10.4%; top:0; width:49.8%; height:59.9%; will-change:transform; }
@@ -1003,7 +1003,7 @@ const Fx2 = (() => {
     if (!on()) return; let d = $('f2Logo');
     if (!d) { d = document.createElement('div'); d.id = 'f2Logo'; d.innerHTML = LOGO.map(k => `<img class="${k}" src="lgy_${k}.webp?v=2" alt="">`).join(''); $('yakumonoLogoWrap').appendChild(d); }
     d.classList.toggle('off', $('yakumonoLogoWrap').classList.contains('yakumono-off'));
-    const k = logoKey(); if (k === logoNow) return; logoNow = k; $('cabinetShell').dataset.lc = k;
+    const k = logoKey(); $('controlDock').classList.toggle('lampoff', $('cabinetShell').classList.contains('cabinet-blackout')); if (k === logoNow) return; logoNow = k; $('cabinetShell').dataset.lc = $('controlDock').dataset.lc = k;
     LOGO.forEach((n, i) => { d.children[i].style.opacity = n === k ? 1 : 0; });
   }
   { const o = new MutationObserver(logo); [$('cabinetShell'), $('yakumonoLogoWrap')].forEach(e => o.observe(e, { attributes: true, attributeFilter: ['class'] })); o.observe(lcdFrame, { childList: true }); }
