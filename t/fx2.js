@@ -750,7 +750,8 @@ const Fx2 = (() => {
     if (bgHits === null || state.firstHits < bgHits || state.activeScene === 'normal') bgHits = state.firstHits;
     const k = (bgHits + Math.floor(state.totalNormalSpins / 2000)) % BG.length; if (k === bgNow) return;
     bgNow = k; const old = [...n.querySelectorAll('.f2-bgl')], im = new Image(), src = (i) => `bg_${BG[i % BG.length]}.webp`;
-    im.onload = im.onerror = () => {
+    im.fetchPriority = 'high'; im.onerror = () => { if (bgNow === k) setTimeout(() => { if (bgNow === k) { bgNow = -1; stage(); } }, 1500); };      // 届かなければ、もう一度取りに行く
+    im.onload = () => {
       if (bgNow !== k) return;
       const d = document.createElement('div'); d.className = 'f2-bgl'; d.style.backgroundImage = `url(${src(k)})`; n.appendChild(d);
       if (old.length) d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700 }).onfinish = () => old.forEach(e => e.remove());
@@ -978,4 +979,6 @@ const Fx2 = (() => {
   return { horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
-{ const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 400); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); }; put(); }
+{ const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）
+// 公開中は、開いたあとに絵を少しずつ先読みする（お試し中は TestMode が呼ぶ）
+if (typeof LoadQ !== 'undefined') LoadQ.afterNormal(() => { try { Fx2.preload(); } catch (e) {} });
