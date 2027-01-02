@@ -211,13 +211,18 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell[data-lc] #f2Cab .l { opacity:0; animation:none; } html.fx2 #cabinetShell[data-lc=purple] #f2Cab .purple, html.fx2 #cabinetShell[data-lc=blue] #f2Cab .blue, html.fx2 #cabinetShell[data-lc=red] #f2Cab .red, html.fx2 #cabinetShell[data-lc=gold] #f2Cab .gold { opacity:1; } html.fx2 #cabinetShell[data-lc=rainbow] #f2Cab .rb { opacity:1; animation:f2Lamp .7s ease-in-out infinite alternate; }     /* ランプ＝ロゴ役物と同じ色 */
   html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
   .f2-rip { position:absolute; inset:0; z-index:90; overflow:hidden; background:#050308; pointer-events:none; } .f2-rip img { max-width:none; max-height:none; }
-  .f2-rip .bk { position:absolute; inset:0; overflow:hidden; } .f2-rip .nz { position:absolute; left:0; top:50%; height:100%; width:auto; filter:brightness(1.15) saturate(1.15); } .f2-rip .kn { position:absolute; left:0; top:50%; width:120%; mix-blend-mode:screen; opacity:.55; } .f2-rip.go .kn { display:none; } .f2-rip.go .nz { left:50%; transform:translate(-50%,-50%) !important; }
-  .f2-rip .g { position:absolute; inset:0; transform-origin:100% 47%; will-change:transform; } .f2-rip .g > * { position:absolute; inset:0; } .f2-rip .g > i { background:#fff8d6; } .f2-rip .p { background:#000; overflow:hidden; isolation:isolate; }
+  .f2-rip .bk { position:absolute; inset:0; overflow:hidden; } .f2-rip .nz { position:absolute; left:0; top:50%; height:100%; width:auto; filter:brightness(1.15) saturate(1.15); }
+  .f2-rip .kn { position:absolute; left:50%; top:50%; height:100%; transform:translate(-50%,-50%); opacity:0; } .f2-rip .hn { position:absolute; left:50%; top:49.5%; width:190%; transform:translate(-50%,-50%); opacity:0; }
+  .f2-rip .gl { position:absolute; inset:0; visibility:hidden; } .f2-rip .gl i { position:absolute; background-image:url(kiri_glass.webp); } .f2-rip.st .hb { opacity:.8; }
+  .f2-rip .g { position:absolute; inset:0; transform-origin:50% 47%; will-change:transform; } .f2-rip .g > * { position:absolute; inset:0; } .f2-rip .g > i { background:#ff2f86; opacity:0; } .f2-rip.st .g > i { opacity:1; } .f2-rip .p { background:#000; overflow:hidden; isolation:isolate; }
   .f2-rip .cp { position:absolute !important; inset:0 !important; width:100%; height:100%; } .f2-rip .cp, .f2-rip .cp * { animation:none !important; transition:none !important; } .f2-rip .fs, .f2-rip .hb { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-rip .hb { mix-blend-mode:screen; opacity:0; z-index:2; }
   .f2-rip .ln { position:absolute; left:-4%; right:-4%; top:50%; height:5px; margin-top:-2px; background:#fff; transform-origin:0 50%; transform:scaleX(0); box-shadow:0 0 10px 3px #ffe9a0; } .f2-rip .w { position:absolute; inset:0; background:#fff; opacity:0; }
   .f2-rip.br .bk { visibility:hidden; } .f2-rip.br .nz { left:50%; } .f2-rip.br.go .bk { visibility:visible; } .f2-rip .ym, .f2-rip .bd, .f2-rip .bd > *, .f2-rip .sl { position:absolute; inset:0; } .f2-rip .ym { overflow:hidden; } .f2-rip .ym img { position:absolute; left:50%; top:50%; height:125%; filter:brightness(.8) saturate(1.3) hue-rotate(8deg); }
   .f2-rip .bd { transform-origin:50% 49%; } .f2-rip .bd > i { background:#ff6df0; } .f2-rip .sl { z-index:3; opacity:0; background:url(niziiro.jpg) 50%/cover; filter:brightness(1.7) saturate(1.2); } .f2-rip .sl.k { background:#0a0210; }
   .f2-rip .ey { position:absolute; inset:0; overflow:hidden; background:#000; } .f2-rip .ey img { position:absolute; left:-43%; top:-54%; width:172%; transform-origin:54% 59%; }
+  .f2-tt { z-index:60; } .f2-tt > * { position:absolute; inset:0; } .f2-tt img { display:block; max-width:none; max-height:none; } .f2-tt .dk { background:#000; opacity:0; } .f2-tt .lt { left:50%; top:0; right:auto; bottom:auto; width:120%; filter:hue-rotate(60deg) saturate(.5) brightness(1.3); } .f2-tt .w { background:#fff; z-index:30; } .f2-tt .pg { z-index:5; overflow:hidden; } .f2-tt .cv, .f2-tt .rm { width:100%; height:100%; object-fit:cover; }
+  .f2-tt .re { z-index:6; } .f2-tt .re img { position:absolute; right:-16%; top:12%; height:88%; } .f2-tt .tl { z-index:8; } .f2-tt .tl img { position:absolute; left:3%; bottom:9%; width:94%; }
+  .f2-tt .n3 { z-index:10; inset:auto; width:48%; aspect-ratio:212/220; } .f2-tt .n3 img { position:absolute; inset:0; width:100%; height:100%; } .f2-tt .n3 .h { inset:-38%; width:176%; height:176%; object-fit:cover; mix-blend-mode:screen; -webkit-mask:radial-gradient(#000 30%,transparent 68%); mask:radial-gradient(#000 30%,transparent 68%); } .f2-tt .n3.r { right:0; top:14%; } .f2-tt .n3.l { left:0; top:14%; } .f2-tt .n3.c { left:22%; top:46%; width:56%; z-index:11; }
   #f2Mini { display:none; } html.fx2 #f2Mini { display:block; position:absolute; inset:0; z-index:41; pointer-events:none; --r:max(0px, calc((var(--fw) - 100vw) / 2)); } #f2Mini img { position:absolute; }
   #f2Mini .lp { right:calc(var(--r) + 3px); top:17.2%; width:25px; border-radius:3px; border:1px solid rgba(235,245,255,.75); filter:brightness(.42) saturate(.55); transition:filter .12s; }
   #cabinetShell:is(.mini-lit, .cabinet-rainbow-glow):not(:has(.f2-chal, .f2-total)) #f2Mini .lp { filter:brightness(1.18) saturate(1.15) drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px #62d0ff); }
@@ -705,8 +710,8 @@ const Fx2 = (() => {
   ['6000', '1500'].forEach(k => { const e = $('res' + k); if (e && e.parentNode) e.parentNode.id = `res${k}Cell`; });
 
   // ---------------- 5.5 切り裂き（実機の動画をコマ送りで見て作った順番）
-  //   白黒の反転 → 白い線が走る → 斜めに裂けて止まる。上下は色が抜けて暗く、裂け目の左から虹の光が右へ伸びる（溜め）→ 一拍の静止 → 返り値 open() で一気に開く
-  const RIP = { neg: 110, cut: 90, hold: 1500, still: 130 };
+  //   白黒の反転 → 白い線 → 赤く光って斜めにずれ、割れたガラスの絵で止まる → 裂け目の左からまん中へ炎の光が開いていく（長い溜め）→ ロゴが先に光る → ガラスが砕けて飛ぶ → 真っ暗に光の点 → 返り値 open() の爆発で6000
+  const RIP = { neg: 110, cut: 90, red: 90, hold: 1800, cue: 130, glass: 380, dark: 140, boom: 170 };
   // 今の画面の写しを入れる（切る絵）
   function ripPic(p, kind) {
     const add = (e, z) => { e.classList.add('cp'); e.style.zIndex = z; p.append(e); }, img = (f, c) => Object.assign(document.createElement('img'), { src: f, className: c });
@@ -715,44 +720,94 @@ const Fx2 = (() => {
   }
   async function rip(kind, tok) {
     if (state.rushMode === 'brain') return ripBrain(kind, tok);
-    await NewFx.ready(['hibi.webp', 'kin_hikari.webp', 'niziiro.jpg'], 1500);
+    await NewFx.ready(['hibi.webp', 'kiri_baku.webp', 'kiri_hono.webp', 'kiri_glass.webp'], 1500);
     lcdFrame.querySelectorAll('.f2-rip').forEach(e => e.remove());
-    const d = mk('f2-rip', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""><img class="kn" src="kin_hikari.webp" alt=""></div><div class="g t"><i></i><div class="p"></div></div><div class="g b"><i></i><div class="p"></div></div><div class="ln"></div><div class="w"></div>');
+    const d = mk('f2-rip kr', '<div class="g t"><i></i><div class="p"></div></div><div class="g b"><i></i><div class="p"></div></div><img class="hn" src="kiri_hono.webp" alt=""><div class="ln"></div><div class="gl"></div><img class="kn" src="kiri_baku.webp" alt=""><div class="w"></div>');
     const q = (s) => d.querySelector(s), an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
     // ぎざぎざの裂け目：上下で同じ線を使う
-    const P = []; for (let x = 0; x <= 100; x += 4 + Math.random() * 5) P.push([x, 54 - x * .07 + (Math.random() - .5) * (x < 70 ? 5.2 : 2.6)]); P.push([100.5, 47]);
+    const P = []; for (let x = 0; x <= 100; x += 4 + Math.random() * 5) P.push([x, 53 - x * .07 + (Math.random() - .5) * 5]); P.push([100.5, 46]);
     const pts = (dy) => P.map(([x, y]) => `${x.toFixed(1)}% ${(y + dy).toFixed(1)}%`), top = (dy) => `polygon(0 -20%,100.5% -20%,${pts(dy).reverse().join(',')})`, bot = (dy) => `polygon(${pts(dy).join(',')},100.5% 120%,0 120%)`;
     ['t', 'b'].forEach(k => { ripPic(q(`.g.${k} .p`), kind);
-      q(`.g.${k} .p`).style.clipPath = k === 't' ? top(0) : bot(0); q(`.g.${k} i`).style.clipPath = k === 't' ? top(.9) : bot(-.9); });
-    const T = q('.g.t'), B = q('.g.b'), PP = d.querySelectorAll('.p'), HB = d.querySelectorAll('.hb');
-    const pose = (r, y) => [`translateY(${-y}%) rotate(${r}deg) scale(1.07)`, `translateY(${y}%) rotate(${-r}deg) scale(1.07)`];
+      q(`.g.${k} .p`).style.clipPath = k === 't' ? top(0) : bot(0); q(`.g.${k} i`).style.clipPath = k === 't' ? top(.7) : bot(-.7); });
+    // 砕けるガラス：始めに作って隠しておく（1枚ずつは小さい箱なので軽い）
+    const gl = q('.gl'), SH = [], C = 4, R = 5, V = [...Array(R + 1).keys()].map(r => [...Array(C + 1).keys()].map(c => [c * 100 / C + (c % C ? (Math.random() - .5) * 17 : 0), r * 100 / R + (r % R ? (Math.random() - .5) * 13 : 0)]));
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = V[r][c], b = V[r][c + 1], e = V[r + 1][c + 1], g = V[r + 1][c], cut = Math.random() < .5;
+      [cut ? [a, b, e] : [a, b, g], cut ? [a, e, g] : [b, e, g]].forEach(t => { const X = t.map(v => v[0]), Y = t.map(v => v[1]), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y, m = document.createElement('i');
+        m.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;background-size:${1e4 / w}% ${1e4 / h}%;background-position:${x / (100 - w) * 100}% ${y / (100 - h) * 100}%;clip-path:polygon(${t.map(v => `${(v[0] - x) / w * 100}% ${(v[1] - y) / h * 100}%`).join(',')})`; gl.append(m); SH.push([m, x + w / 2, y + h / 2]); }); }
+    const T = q('.g.t'), B = q('.g.b'), PP = d.querySelectorAll('.p'), HN = q('.hn'), KN = q('.kn'), fil = (f) => PP.forEach(e => { e.style.filter = f; });
     try {
       // 1 一瞬だけ白黒が反転して、音が消える
-      BgmEngine.cut(); snd('playFile', 'cutin'); PP.forEach(e => { e.style.filter = 'grayscale(1) contrast(1.9) invert(1)'; });
-      await wait(RIP.neg, tok); PP.forEach(e => { e.style.filter = ''; });
+      BgmEngine.cut(); snd('playFile', 'cutin'); fil('grayscale(1) contrast(1.9) invert(1)');
+      await wait(RIP.neg, tok); fil('');
       // 2 線が走る
       snd('playSlash'); an(q('.ln'), [{ transform: 'rotate(-4deg) scaleX(0)', opacity: 1 }, { transform: 'rotate(-4deg) scaleX(1)', opacity: 1 }], RIP.cut, { easing: 'linear' });
       await wait(RIP.cut, tok); an(q('.ln'), [{ opacity: 1 }, { opacity: 0 }], 120);
-      // 3 裂けて止まる：上下の色が抜け、筐体のランプも落ちる
-      const [t0, b0] = pose(4.5, 1.2), [t1, b1] = pose(10.5, 3.4); snd('playFile', 'slam'); snd('playFile', 'glass'); shake(16, 300); try { vibe([90]); setCabinetGlow('off'); } catch (e) {}
-      an(q('.w'), [{ opacity: .85 }, { opacity: 0 }], 150);
-      an(T, [{ transform: 'none' }, { transform: pose(6, 1.6)[0], offset: .6 }, { transform: t0 }], 150); an(B, [{ transform: 'none' }, { transform: pose(6, 1.6)[1], offset: .6 }, { transform: b0 }], 150);
-      PP.forEach(e => an(e, [{ filter: 'none' }, { filter: 'grayscale(.55) brightness(.62) contrast(1.2)' }], 220)); HB.forEach(e => an(e, [{ opacity: 1 }, { opacity: .5 }], 500));
-      // 4 溜め：裂け目がじわじわ広がり、左からの光が右の端へ届いていく
-      an(q('.bk'), [[8, 22], [42, 62], [104, 125]].map(([a, b], i) => ({ clipPath: `polygon(0 12%,${a}% 30%,${b}% 48%,${a}% 66%,0 88%)`, offset: [0, .6, 1][i] })), RIP.hold, { easing: 'ease-in' });
-      an(q('.nz'), [{ transform: 'translate(-46%,-50%) scale(1)' }, { transform: 'translate(-26%,-50%) scale(1.25)' }], RIP.hold + RIP.still, { easing: 'linear' }); an(q('.kn'), [{ transform: 'translate(-60%,-50%) scale(1.1,.34)' }, { transform: 'translate(-20%,-50%) scale(1.5,.5)' }], RIP.hold + RIP.still, { easing: 'linear' });
-      await wait(150, tok); snd('playWhoosh', (RIP.hold - 150) / 1000); try { vibe([20, 180, 20, 160, 25, 130, 30, 100, 35, 70, 40, 50, 45]); } catch (e) {}
-      const h = RIP.hold - 150; an(T, [{ transform: t0 }, { transform: t1 }], h, { easing: 'ease-in' }); an(B, [{ transform: b0 }, { transform: b1 }], h, { easing: 'ease-in' });
-      const tr = d.animate([{ translate: '0 0' }, { translate: '1px -1px' }, { translate: '-1px 1px' }, { translate: '0 0' }], { duration: 90, iterations: Infinity });
-      await wait(h, tok); tr.cancel();
-      // 5 一拍の静止（音も止める）
-      await wait(RIP.still, tok);
+      // 3 赤く光りながら上下がずれる：筐体のランプも落ちる
+      snd('playFile', 'slam'); shake(16, 300); try { vibe([90]); setCabinetGlow('off'); } catch (e) {}
+      fil('grayscale(1) contrast(1.7) brightness(.7) sepia(1) saturate(9) hue-rotate(-48deg)');
+      an(T, [{ transform: 'none' }, { transform: 'translate(-4.5%,-1.6%) rotate(1.6deg) scale(1.05)' }], 110); an(B, [{ transform: 'none' }, { transform: 'translate(3.5%,1.4%) rotate(-1deg) scale(1.05)' }], 110);
+      await wait(RIP.red, tok);
+      // 4 溜め：割れたガラスの絵で止まる。動くのは、左からまん中へ開いていく炎の光だけ
+      fil('grayscale(.62) contrast(1.55) brightness(1.02)'); d.classList.add('st'); HN.style.opacity = 1;
+      an(HN, [{ transform: 'translate(-104%,-50%) scale(.34,.5)' }, { transform: 'translate(-79%,-50%) scale(.5,.62)', offset: .12, easing: 'cubic-bezier(.3,.3,.7,.8)' }, { transform: 'translate(-54.5%,-50%) scale(1.08,1.2)' }], RIP.hold + RIP.cue, { easing: 'cubic-bezier(.1,.8,.3,1)' });
+      snd('playWhoosh', RIP.hold / 1000); try { vibe([20, 230, 20, 210, 25, 180, 30, 150, 35, 110, 40, 80, 45, 50, 50]); } catch (e) {}
+      await wait(RIP.hold, tok);
+      // 5 砕ける合図：ロゴとランプが一瞬先に戻る
+      try { setCabinetGlow('gold'); } catch (e) {} await wait(RIP.cue, tok);
+      // 6 ガラスが砕けて、上下へ飛ぶ（下は真っ暗）
+      snd('playFile', 'glass'); shake(20, 260); try { vibe([110]); setCabinetGlow('off'); } catch (e) {}
+      gl.style.visibility = 'visible'; const bh = gl.clientHeight, bw = gl.clientWidth;
+      SH.forEach(([m, x, y]) => { const up = y < 50 ? -1 : 1, far = 20 + Math.abs(y - 50) * .5 + Math.random() * 34; an(m, [{ transform: 'none' }, { transform: `translate(${((x - 50) * .005 * bw).toFixed()}px,${(up * far * .01 * bh).toFixed()}px) rotate(${((Math.random() - .5) * 190).toFixed()}deg) scale(${(.45 + Math.random() * .75).toFixed(2)})` }], RIP.glass + 60 + Math.random() * 160, { delay: Math.abs(y - 50) * 1.1, easing: 'cubic-bezier(.15,.6,.5,1)' }); });
+      an(q('.w'), [{ opacity: .9 }, { opacity: 0 }], 110); an(gl, [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], RIP.glass + RIP.dark); HN.remove(); T.remove(); B.remove();
+      await wait(RIP.glass, tok);
+      // 7 真っ暗に、小さな光の点
+      an(KN, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.02)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(.2,.09)' }], RIP.dark);
+      await wait(RIP.dark, tok);
+      // 8 爆発
+      gl.remove(); snd('playFile', 'slam'); an(KN, [{ transform: 'translate(-50%,-50%) scale(.2,.09)' }, { transform: 'translate(-50%,-50%) scale(1.5)' }], RIP.boom, { easing: 'cubic-bezier(.3,0,.5,1)' });
+      await wait(RIP.boom, tok);
     } catch (e) { d.remove(); throw e; }
-    return () => {     // 6 一気に開く
-      const [t1, b1] = pose(10.5, 3.4); ripAt = performance.now(); q('.bk').getAnimations().forEach(a => a.cancel()); d.classList.add('go');
-      an(T, [{ transform: t1 }, { transform: 'translateY(-78%) rotate(13deg)' }], 260, { easing: 'cubic-bezier(.3,0,.6,1)' }); an(B, [{ transform: b1 }, { transform: 'translateY(78%) rotate(-13deg)' }], 260, { easing: 'cubic-bezier(.3,0,.6,1)' });
-      an(q('.w'), [{ opacity: 1 }, { opacity: 0 }], 260); shake(22, 520); try { vibe([160, 40, 220]); } catch (e) {} setTimeout(() => d.remove(), 280);
+    return () => {     // 9 光の中から6000
+      ripAt = performance.now(); d.style.background = 'none'; an(KN, [{ opacity: 1, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(2.4)' }], 260); an(q('.w'), [{ opacity: 1 }, { opacity: 0 }], 260);
+      shake(22, 520); try { vibe([160, 40, 220]); } catch (e) {} setTimeout(() => d.remove(), 270);
     };
+  }
+
+  // ---------------- 5.6 白バレの凸当たり（実機の動画の順番）：何の合図も無く、回っている画面が止まって金のロゴが落ちる → 金の鎖と鉄球 → 金レム → 鬼がかったやり方 → 3が右・左・まん中と刺さる → 返り値なし。このあとは白バレの当たりへ
+  const TT = { stop: 170, logo: 1050, ku: 1150, rem: 1450, title: 1250, hit: 620, last: 700 };
+  async function totsu(sc, tok) {
+    const F = [...KU, 'kiri_baku.webp', 'gold_bg.jpg', 'nf_goldrem.webp', 'nf_rem.webp', 'cut_rem.webp', 'lg_oniyari.webp', 'zg_3.webp', 'hibi.webp']; await Promise.all([NewFx.ready(F, 2500), wait(450, tok)]);
+    const d = mk('f2-tt', '<div class="dk"></div><img class="lt" src="kiri_baku.webp" alt="">'); sc.ttEnd = () => { d.remove(); sc.ttEnd = null; };
+    const an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
+    const el = (c, html = '') => { const e = document.createElement('div'); e.className = c; e.innerHTML = html; d.append(e); return e; };
+    const white = (ms, o = 1) => { const w = el('w'); an(w, [{ opacity: o }, { opacity: 0 }], ms).finished.then(() => w.remove(), () => {}); };
+    // 1 止まって、暗くなる。役物のうしろから白い光
+    BgmEngine.cut(); snd('playFile', 'cutin'); try { setCabinetGlow('off'); vibe([40]); } catch (e) {}
+    an(d.querySelector('.dk'), [{ opacity: 0 }, { opacity: .88 }], 110); an(d.querySelector('.lt'), [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.1)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], TT.stop);
+    await wait(TT.stop, tok);
+    // 2 ロゴがいきなり落ちる → うしろに金の光と鎖
+    const drop = triggerYakumonoDrop({ color: 'gold', holdMs: TT.logo, withNiziiroBack: false, skipBurst: true, token: tok, onImpact: () => { if (!d.isConnected) return; d.querySelector('.lt')?.remove(); kusari(d, { star: true }); white(360); snd('playFile', 'slam'); snd('playGashan'); shake(20, 480); try { vibe([130, 40, 90]); } catch (e) {} } });
+    await drop; await wait(TT.ku - 300, tok);
+    // 3 金レム（枠より手前に立体で）
+    d.querySelector('.f2-ku')?.remove(); const r3 = window.Rem3D && Rem3D.show(TT.rem); white(380); snd('playFile', 'ban'); shake(14, 380);
+    const rm = el('pg', `<img class="${r3 ? 'cv' : 'rm'}" src="${r3 ? 'gold_bg.jpg' : 'nf_goldrem.webp'}" alt="">`); an(rm, [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }], TT.rem);
+    try { await wait(TT.rem, tok); } finally { if (r3) r3.hide(); }
+    // 4 鬼がかったやり方
+    rm.remove(); white(420); snd('playDon'); snd('playKyuin'); shake(16, 420); try { setCabinetGlow('rem'); vibe([90]); } catch (e) {}
+    const bg = el('pg', '<img class="cv" src="nf_rem.webp" alt="">'), re = el('pg re', '<img src="cut_rem.webp" alt="">'), tl = el('pg tl', '<img src="lg_oniyari.webp" alt="">');
+    an(bg, [{ transform: 'scale(1.5)' }, { transform: 'scale(1.05)' }], 2600); an(re, [{ transform: 'translateX(30%) scale(1.2)' }, { transform: 'translateX(0) scale(1)', offset: .25 }, { transform: 'translateX(-2%) scale(1.03)' }], TT.title);
+    an(tl, [{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.95)', opacity: 1, offset: .75 }, { transform: 'scale(1)' }], 380, { delay: 120 });
+    await wait(TT.title, tok); tl.remove();
+    // 5 3が刺さる：右 → 左 → まん中。そのたびにレムが一瞬よぎる
+    for (const [i, c] of ['r', 'l', 'c'].entries()) {
+      an(re, [{ transform: `translateX(${[40, -40, 0][i]}%) scale(1.5)`, opacity: 1 }, { transform: `translateX(${[-12, 12, 0][i]}%) scale(${[1.9, 1.9, 2.3][i]})`, opacity: 1, offset: .75 }, { transform: `translateX(${[-30, 30, 0][i]}%) scale(2.4)`, opacity: i < 2 ? .25 : 0 }], 300); snd('playSlash');
+      await wait(220, tok);
+      const n = el('n3 ' + c, '<img class="h" src="hibi.webp" alt=""><img src="zg_3.webp" alt="">'); white(200, .75); snd('playFile', 'slam'); snd('playDon'); shake([12, 14, 22][i], 340); try { vibe([70 + i * 40]); } catch (e) {}
+      an(n.lastChild, [{ transform: 'scale(2.4)', opacity: .4 }, { transform: 'scale(.92)', opacity: 1, offset: .6 }, { transform: 'scale(1)' }], 240); an(n.firstChild, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .95, transform: 'scale(1)' }], 160, { delay: 90 });
+      await wait((i < 2 ? TT.hit : TT.last) - 220 * (i < 2), tok);
+    }
+    // 6 ためて、当たりのロゴへ（この絵は、ロゴが着地する時に消える）
+    d.querySelectorAll('.n3').forEach(e => an(e, [{ transform: 'none' }, { transform: 'scale(1.08)' }], 600)); try { setCabinetGlow('off'); } catch (e) {}
   }
 
   // ---------------- 6. 6000の着地：一瞬の暗転 → 切り裂く光 → ロゴがドンと落ちる（待ち時間は増やさない）
@@ -1062,6 +1117,7 @@ const Fx2 = (() => {
     f2_lose: () => { DevForce.f2chal = 'lose'; direct('1500_NORM'); },
     f2_lace: () => { DevForce.f2chal = 'lace'; direct('1500_NORM'); },
     f2_shiro: () => { devReturnToNormal(); DevForce.shiro = true; startNormalReach({ isHit: true, hesoType: '3000_RUSH', bareType: null }); },
+    f2_totsu: () => { devReturnToNormal(); DevForce.totsu = DevForce.shiro = true; startNormalReach({ isHit: true, hesoType: '3000_RUSH', bareType: null }); },
     f2_init: () => { devReturnToNormal(); setReels(7, 3, 7, { init: true }); },
     f2_reach: () => reachTest({ titleColor: 'red', cutinColor: 'red' }),
     f2_pete: () => reachTest({ titleColor: "red", cutinColor: "red", badge: "鬼がかり予告", category: "鬼がかったやり方SP", title: "vs ペテルギウス", sub: "見えざる手を断ち切れ!!" }),
@@ -1108,7 +1164,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { rip, rgSkip, lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）
