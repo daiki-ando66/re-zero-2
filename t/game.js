@@ -592,6 +592,7 @@ async function startNormalReach(res) {
   // ★v17.01 3000の見せ方：レム通過予告→鬼がかりリーチ（3000の1/50）／白バレ（3000の10%：先バレ無しのふつうのリーチ→1500に見せて7に昇格）／ほかは白鯨。演出の振り分けだけで当否・出玉には関与しない
   const fPass = TestMode.active && DevForce.nfPass; DevForce.nfPass = false;
   const fShiro = TestMode.active && DevForce.shiro; DevForce.shiro = false;
+  const fTotsu = TestMode.active && DevForce.totsu; DevForce.totsu = false;
   let nfPass = false, shiro = false;
   if (res.isHit && res.hesoType === '3000_RUSH') {
     const r = Math.random();
@@ -599,10 +600,16 @@ async function startNormalReach(res) {
     else if (fShiro || (state.custSakibare ? !res.bareType : r < 0.12)) shiro = true;     // ★v17.02 先バレ無しで来た当たり＝白バレ＝3000確定（1500には必ず先バレが付く）
   }
   const sc = buildNormalScenario(shiro ? Object.assign({}, res, { hesoType: '1500_RUSH', bareType: null }) : nfPass ? Object.assign({}, res, { bareType: null }) : res);
-  if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; }
+  if (shiro) { sc.hesoType = '3000_RUSH'; sc.shiro = true; sc.isPremier = false; sc.totsu = !!(window.Fx2 && Fx2.on()) && (fTotsu || (!fShiro && Math.random() < 0.5)); if (sc.totsu) { sc.tenpaiNum = 3; sc.ochiburu = false; } }     // ★v19.10 白バレの半分は凸当たり：リーチにならず、いきなりロゴが落ちて図柄が揃う
   if (nfPass) { sc.nfPass = true; sc.isWhale = false; sc.ochiburu = false; }
   if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, ...(TestMode.active ? { rot: Math.round(rotRate * 10) / 10 } : {}), bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   if (TestMode.active && DevForce.f2reach) { Object.assign(sc, { isWhale: false, isPremier: false, doGiji: false }, DevForce.f2reach); DevForce.f2reach = null; }     // テスト専用
+  if (sc.totsu) {     // 合図（先バレ・ミニランプ・レムぷる）は何も出さず、回っている画面のまま始める
+    setActiveScene('normal'); state.pendingReach = sc;
+    try { await Fx2.totsu(sc, tok); } catch (e) { if (sc.ttEnd) sc.ttEnd(); if (e === 'CANCELLED') return; console.error('totsu failed', e); }
+    if (tok === seqToken) resolveNormalReach(); else if (sc.ttEnd) sc.ttEnd();
+    return;
+  }
   if (window.Fx2) Fx2.reach(sc);
   state.pendingReach = sc; if (window.Fx2 && !sc.nfPass) Fx2.omen(sc, res);
 
@@ -789,9 +796,9 @@ async function resolveNormalReach() {
   try {
     if (sc.shiro) {     // ★v17.01 白バレ：1500の当たりに見せて、7に昇格（落ちブル音）→ RUSH直行
       pmNote('shirobare');
-      await wait(650, tok);
+      await wait(sc.totsu ? 120 : 650, tok);
       await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
-        onImpact: () => { if (window.Fx2) Fx2.land(); StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
+        onImpact: () => { if (sc.ttEnd) sc.ttEnd(); if (window.Fx2) Fx2.land(); StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
       if (window.Fx2) Fx2.unland();
       const t = sc.tenpaiNum || 3;
       setActiveScene('normal'); setReels(t, t, t);
@@ -1085,7 +1092,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.09';
+const APP_VERSION = 'v19.10';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
