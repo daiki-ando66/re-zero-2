@@ -4127,6 +4127,11 @@ async function runGoldenPromotionSequence({
 
   const finalLogoKey = finalSound === '6000' ? get6000LogoKey(rushMode) : 'oniRush';
   const ripSource = (fakeRestart || fakeSound === 'restart') ? 'restart' : (fakeSound === '300' ? '300' : (fakeSound === '1500' ? '1500' : null));
+  // ★v19.08 切り裂き：斬る → 止まって裂け目から光がもれる（溜め）→ 一気に開く。音は開く瞬間に合わせる
+  const tear = async (snds) => {
+    if (ripSource && window.Fx2 && Fx2.on()) { const open = await Fx2.rip(ripSource, token); snds(); open(); return; }
+    snds(); if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
+  };
 
   try {
     BgmEngine.cut();
@@ -4170,8 +4175,7 @@ async function runGoldenPromotionSequence({
     }
 
     if (waitRes === 'OK_INTERRUPT') {
-      StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
-      if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
+      await tear(() => { StudioAudio.playSlash(); StudioAudio.playOchiburu(true); });
       setAmbientBg('rainbow'); setSunburst(true);
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
       triggerLamp('rainbow', '6,000!!'); lcdFrame.classList.add('fx-rainbow', 'shake-burst'); 
@@ -4180,8 +4184,7 @@ async function runGoldenPromotionSequence({
     }
 
     if (mode === 'pokyun') {
-      StudioAudio.playFile('niji'); StudioAudio.playOchiburu(true); StudioAudio.playSlash();
-      if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
+      await tear(() => { StudioAudio.playFile('niji'); StudioAudio.playOchiburu(true); StudioAudio.playSlash(); });
       setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
       lcdFrame.classList.add('fx-rainbow', 'shake-burst'); 
@@ -4190,8 +4193,7 @@ async function runGoldenPromotionSequence({
     }
 
     if (mode === 'slash' && ripSource) {
-      StudioAudio.playFile('niji'); StudioAudio.playSlash(); StudioAudio.playOchiburu(true);
-      fireImageRipSlash(ripSource);
+      await tear(() => { StudioAudio.playFile('niji'); StudioAudio.playSlash(); StudioAudio.playOchiburu(true); });
       setAmbientBg('rainbow'); setSunburst(true);
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
       triggerLamp('rainbow', finalSound === '3000' ? 'RUSH!!' : '6,000!!');
@@ -4205,7 +4207,7 @@ async function runGoldenPromotionSequence({
       showUniversalBotan({ label: '一撃昇格!!', vibe: 'max', color: 'rainbow', drop: true });
       StudioAudio.playOchiburu(true); setPageMegaShake(true); await wait(1050, token);
       setPageMegaShake(false); hideUniversalBotan();
-      StudioAudio.playSlash(); if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
+      await tear(() => StudioAudio.playSlash());
       setAmbientBg('rainbow'); setSunburst(true);
       showFullscreenOverlay({ mode: 'rainbow', sub: finalSub, main: finalTitle, logoKey: finalLogoKey, premia: true, extra: finalExtra });
       triggerLamp('rainbow', finalSound === '3000' ? 'RUSH!!' : '6,000!!');
