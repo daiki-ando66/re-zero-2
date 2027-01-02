@@ -1479,10 +1479,10 @@ const Records = (() => {
          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#fde68a;margin-top:6px"><span>${tOk} / ${tower.length}</span><span>${tLeft ? `頂まで あと${tLeft}個` : '頂に到達!!'}</span></div>
          <div style="height:8px;border-radius:6px;background:#292524;overflow:hidden;margin:4px 0 2px"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#f59e0b,#fde68a)"></i></div>`
       : `<div class="rec-note" style="color:#fff">「頂への道」に入らない、やりこみの称号です。獲得 ${yOk}個。金色より上は、取るまで名前も条件も？？？です。隠し称号は取れたときだけ出ます。</div>`;
-    return `<div class="rec-sec"><div class="rec-h"><span>🎖 称号（${A.filter(x => x.ok).length}個 獲得）</span></div>
+    return `<div class="rec-sec"><div class="rec-h"><span>称号（${A.filter(x => x.ok).length}個 獲得）</span></div>
       <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="rec-sub">設定中：</span>${data.eq && TDEF[data.eq] ? tplate(data.eq) : '<span class="rec-sub">なし</span>'}<button class="rec-pt" style="flex:none;padding:3px 10px" data-ttl-eq="1">称号を変更</button></div>
-      <div style="display:flex;gap:6px;margin:6px 0 0">${tab('tower', `🗻 頂への道 ${tOk}/${tower.length}`)}${tab('yari', `🔥 やりこみ称号 ${yOk}`)}</div>
-      <div style="display:flex;gap:6px;margin:6px 0">${tab('zukan', `📖 演出図鑑 ${zp[0]}/${zp[1]}`)}</div>
+      <div style="display:flex;gap:6px;margin:6px 0 0">${tab('tower', `頂への道 ${tOk}/${tower.length}`)}${tab('yari', `やりこみ称号 ${yOk}`)}</div>
+      <div style="display:flex;gap:6px;margin:6px 0">${tab('zukan', `演出図鑑 ${zp[0]}/${zp[1]}`)}</div>
       ${book === 'zukan' ? zukanSection(S) : head + h}
       <div class="rec-note" style="margin-top:6px">称号は一度取ったら消えません。称号を押すと、くわしい条件と途中経過が見られます（金色より上は取るまで秘密）。</div></div>`;
   }
@@ -1492,7 +1492,7 @@ const Records = (() => {
     const old = document.querySelector('.rec-tp'); if (old) old.remove();
     const ov = document.createElement('div'); ov.className = 'rec-tp';
     let inner;
-    const bookLab = x.all ? '🗻 頂への道' : '🔥 やりこみ称号';
+    const bookLab = x.all ? '頂への道' : 'やりこみ称号';
     if (!x.open && x.condOpen) inner = `<div style="text-align:center;font-size:16px;font-weight:900;color:#a8a29e;margin:6px 0 6px">？？？</div><div style="text-align:center;font-size:11px;color:#cbd5e1">${bookLab}</div><div style="margin-top:10px;font-size:13px;color:#fff;line-height:1.6;background:rgba(0,0,0,.45);border-radius:10px;padding:8px 10px">${escapeHtml(x.d)}</div>${x.need ? `<div style="text-align:center;margin-top:8px;font-size:12px;color:#fcd34d;font-weight:900">${x.cur}／${x.need}</div>` : ''}<div style="text-align:center;margin-top:8px;font-size:12px;color:#e7e5e4">名前は取ったときのお楽しみ</div>`;
     else if (!x.open) inner = `<div style="text-align:center;font-size:16px;font-weight:900;color:#a8a29e;margin:6px 0 10px">？？？</div><div style="text-align:center;font-size:11px;color:#cbd5e1;margin-bottom:6px">${bookLab}</div><div style="text-align:center;font-size:13px;color:#e7e5e4">まだ秘密です</div>`;
     else {
