@@ -740,15 +740,16 @@ btnOniPush.addEventListener('click', () => { if (state.phase === 'REACH') resolv
 
 // ★v18.02 真ん中のPUSH：液晶に出ているボタンを押す（裏ボタンは廃止）
 const btnPush = document.getElementById('btnPush');
-let pushHeld = null;
+let pushHeld = null, dnAt = -1e4;
 function pushReady() {
+  if (typeof RushSelect !== 'undefined' && RushSelect.isOpen()) return RushSelect.canConfirm() ? { down: RushSelect.confirmNow } : null;     // ★v19.05 RUSH選択の決定
   const st = window.__spaceTarget; if (st && st.el && st.el.isConnected) return st;
   if (canTapUniBotan()) return { down: triggerUniBotanTap };
   if (state.phase === 'REACH' && !pushButtonArea.classList.contains('hidden')) return { down: () => btnOniPush.click() };
   return null;
 }
-btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); paintDock(); } });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); if (h && h.up) h.up(); }));
+btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (!pushHeld) { if (window.Fx2 && Fx2.on()) { dnAt = performance.now(); btnPush.classList.add('dn'); Fx2.idlePush(); } } if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); paintDock(); } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); setTimeout(() => { if (performance.now() - dnAt > 80) btnPush.classList.remove('dn'); }, Math.max(0, 90 - (performance.now() - dnAt))); if (h && h.up) h.up(); }));
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
   const rdy = !!pushReady(), f2 = !!(window.Fx2 && Fx2.on()), c = rdy && f2 ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
   if (btnPush.dataset.c !== c) { btnPush.dataset.c = c; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
@@ -854,8 +855,8 @@ async function resolveNormalReach() {
     hideUniversalBotan();
 
     if (isRush) {
-      // ★v19 復活は「レース → 鬼がかってますね」だけ。RUSHの1/20（赤ボタンを除いた62%の中で引く）
-      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = .05 / .62;
+      // ★v19 復活は「レース → 鬼がかってますね」だけ。★v19.05 リザルトまで来た時の10%（当落は50:50なので、RUSHの1/9。赤ボタンを除いた62%の中で引く）
+      const F2 = !!(window.Fx2 && Fx2.on()), ru = Math.random(), OKA = (1 / 9) / .62;
       const isRevival = f2c ? /^rev/.test(f2c) : !isRedButton && ru < (F2 ? OKA : 0.45);
       if (isRevival) {
         if (window.Fx2) Fx2.challengeLose();
@@ -907,7 +908,7 @@ async function resolveNormalReach() {
       bonusMainTitle.textContent = '通常 1,500 BONUS'; bonusMainTitle.className = 'text-lg sm:text-2xl font-black text-slate-200';
       bonusDesc.className = 'text-[10px] sm:text-xs font-bold text-slate-300';
       bonusDesc.textContent = 'RUSH非突入（実質純増 +1,400発獲得）';
-      if (window.Fx2 && Fx2.on()) { const r = await Fx2.failTotal(tok, f2c ? f2c === 'lace' : Math.random() < 0.05); try { await r.away(tok); } finally { setTimeout(r.close, 60); } } else await wait(1280, tok);
+      if (window.Fx2 && Fx2.on()) { const r = await Fx2.failTotal(tok, f2c ? f2c === 'lace' : Math.random() < 2 / 9 /* ★v19.05 リザルト全体の30%でレース。そのうち1/3が昇格 */); try { await r.away(tok); } finally { setTimeout(r.close, 60); } } else await wait(1280, tok);
 
       state.balls += SPEC.NET_1500; LiveSlump.record(true);
       try { Records.noteBonus(SPEC.DISP_1500); } catch (e) {}   // 総獲得出玉・最高出玉に反映（RUSH回数には入れない）
@@ -1083,7 +1084,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.04';
+const APP_VERSION = 'v19.05';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
