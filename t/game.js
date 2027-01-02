@@ -1081,7 +1081,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.01';
+const APP_VERSION = 'v19.02';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2389,7 +2389,7 @@ const TestMode = (() => {
     active = false; snapJson = null; infiniteRushMode = false; resetDevForce();
     promoTestMenu.classList.add('hidden');
     exchangeRate = 4.0; rotRate = RateEngine.current;            // テストで変えた換金率・回転率は通常に戻す（通常は等価固定＋日替わり回転率）
-    paint(); if (typeof DataPanel !== 'undefined' && DataPanel.isOpen('sim')) DataPanel.setTab('stats');
+    if (window.Fx2) Fx2.setOn(true); paint(); if (typeof DataPanel !== 'undefined' && DataPanel.isOpen('sim')) DataPanel.setTab('stats');
     state.phase = 'NORMAL'; setActiveScene('normal'); setControlMode('NORMAL');
     updateStatsUI(); LiveSlump.draw(); DataPanel.refresh();
   }
