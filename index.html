@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v19.05">
+  <meta name="app-version" content="v19.06">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -752,6 +752,9 @@
           <button data-fx="f2_door" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">終了：鉄の扉</button>
           <button data-fx="f2_door2" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">終了画面（少ない時＝金）</button>
           <button data-fx="f2_6000" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">6000の着地</button>
+          <button data-fx="f2_nlamp" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">ミニランプ（通常時）</button>
+          <button data-fx="f2_rlamp" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">ミニランプ（RUSH）</button>
+          <button data-fx="f2_npuru" class="py-2 px-2 rounded-xl font-black bg-slate-900 border border-fuchsia-200 text-white active:scale-95">レムぷる（通常時）</button>
         </div>
       </details>
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2" open>
@@ -917,7 +920,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 z-[900] bg-black/86 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="w-full max-w-md my-auto rounded-3xl bg-gradient-to-b from-[#2a1008] via-[#18080a] to-[#0c0406] border-2 border-amber-500/80 p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-amber-800/60 pb-2">
-        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.05</span></h3>
+        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.06</span></h3>
         <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
 
@@ -1061,6 +1064,7 @@
         <h3 class="text-sm font-black text-amber-300">📖 遊び方</h3>
         <button id="btnCloseHow" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
+      <div style="border-radius:12px;background:#eef2fb;padding:12px 14px;"><img src="kishu_logo.webp" alt="Re:ゼロから始める異世界生活 鬼がかり2" loading="lazy" style="display:block;width:min(100%,340px);margin:auto;"></div>
       <div class="howS"><h4>🎰 スペック</h4><table>
         <tr><th>通常時</th><td>1/349.9</td></tr>
         <tr><th>初当たり</th><td>3000個＋RUSH 10%、1500個＋RUSH 45%、1500個のみ 45%</td></tr>
@@ -1495,12 +1499,12 @@
   <script>if (window.KA) KA.enter('rezero');   // ★v17.04 KingAndoサウザンド：台番号（?no=）を確かめる。無ければホールへ</script>
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="effects.js?v=144"></script>
+  <script src="effects.js?v=145"></script>
   <script src="rem3d.js?v=1"></script>
   <script src="newfx.js?v=13"></script>
   <script src="records.js?v=127"></script>
-  <script src="game.js?v=169"></script>
-  <script src="fx2.js?v=4"></script>   <!-- ★v19 大幅アップデート -->
+  <script src="game.js?v=170"></script>
+  <script src="fx2.js?v=6"></script>   <!-- ★v19 大幅アップデート -->
   <script src="hall-link.js?v=7"></script>   <!-- ★v17.05 ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
