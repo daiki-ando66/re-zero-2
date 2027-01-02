@@ -758,10 +758,23 @@ function pushReady() {
 }
 btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = pushReady(); if (!pushHeld) { if (window.Fx2 && Fx2.on()) { dnAt = performance.now(); btnPush.classList.add('dn'); Fx2.idlePush(); } } if (pushHeld) { btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (pushHeld.up) btnPush.classList.add('held'); pushHeld.down(); paintDock(); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btnPush.addEventListener(ev, () => { const h = pushHeld; pushHeld = null; btnPush.classList.remove('held'); setTimeout(() => { if (performance.now() - dnAt > 80) btnPush.classList.remove('dn'); }, Math.max(0, 90 - (performance.now() - dnAt))); if (h && h.up) h.up(); }));
+// ★v19.18 ボタンを押す場面では、液晶のどこを押しても同じように反応する（表示は足さない）。選択画面と、液晶に元からあるボタンはそのまま
+{ let held = null, eat = 0;
+  const shell = document.getElementById('cabinetShell');
+  window.addEventListener('pointerdown', (e) => {
+    const t = e.target; if (!e.isTrusted || !e.isPrimary || !t.closest || !shell.contains(t) || t.closest('button, a, input, select') || (typeof RushSelect !== 'undefined' && RushSelect.isOpen())) return;
+    const r = lcdFrame.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    const st = window.__spaceTarget; if (st && st.el && st.el.contains(t)) return;
+    const h = pushReady(); if (!h) return;
+    e.preventDefault(); eat = performance.now(); held = h; btnPush.classList.remove('pop'); void btnPush.offsetWidth; btnPush.classList.add('pop'); if (h.up) btnPush.classList.add('held'); h.down(); paintDock();
+  });
+  ['pointerup', 'pointercancel'].forEach(v => window.addEventListener(v, () => { const h = held; if (!h) return; held = null; eat = performance.now(); btnPush.classList.remove('held'); if (h.up) h.up(); }));
+  window.addEventListener('click', (e) => { if (e.isTrusted && performance.now() - eat < 350 && shell.contains(e.target)) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);     // 押したあとに出た物まで、同じ指で押さない
+}
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
-  const rdy = !!pushReady(), f2 = !!(window.Fx2 && Fx2.on()), c = rdy && f2 ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = c === 'red' ? 'btn_red.webp' : c ? 'btn_gold.png' : 'btn.png';
-  if (btnPush.dataset.c !== c) { btnPush.dataset.c = c; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
-  btnPush.classList.toggle('ready', rdy); btnPush.classList.toggle('lcd', canTapUniBotan() || !!window.__spaceTarget); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy);
+  const rdy = !!pushReady(), f2 = !!(window.Fx2 && Fx2.on()), c = rdy && f2 ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = 'bt_' + (!rdy ? 'off' : { red: 'r', gold: 'g', rainbow: 'rb' }[c] || 'w') + '.webp';
+  if (btnPush.dataset.c !== c) btnPush.dataset.c = c; if (btnPush.dataset.s !== src) { btnPush.dataset.s = src; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
+  btnPush.classList.toggle('ready', rdy); btnPush.classList.toggle('lcd', canTapUniBotan() || !!window.__spaceTarget); btnPush.parentElement.parentElement.classList.toggle('push-on', rdy); const ta = rdy ? 'none' : ''; if (lcdFrame.style.touchAction !== ta) lcdFrame.style.touchAction = ta;
   if (rushControls.classList.contains('dim') && !rushControls.classList.contains('hidden')) { const b = document.getElementById('btnRushAuto'), t = state.longSb ? '先バレ中' : state.autoResume ? '停止' : 'RUSHオート'; if (b.textContent !== t) b.textContent = t; }
 }
 setInterval(() => { if (!document.hidden) paintDock(); }, 150);
@@ -1092,7 +1105,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.17';
+const APP_VERSION = 'v19.18';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1722,6 +1735,7 @@ async function playOniHitYokoku({ is6000, tok }) {
 
 // ★v12 演出が明けた時に図柄が揃っているように（鬼がかりRUSHのリール）
 function alignAfterFx(d) { if (state.rushMode !== 'onigakari') return; try { setOniReels(d, d, d, { spinning: false, hitLock: true }); if (d === 0 || d === 7) setPremiaFrame(true); } catch (e) {} }
+const OCHI_P = { onigakari: .236, brain: .195, rem: .194 };     // 落ちブルの割合（切り裂きにならなかった6000のうち）
 const RIP_P = { onigakari: .41, brain: .363, rem: .585 };     // 切り裂きの割合（v19.17）
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null, lastRe = false } = {}) {
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
@@ -1818,23 +1832,29 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         await runRush6000Sequence({ forceFake: 'restart', crash: 'slash', iwakanAnswer: currentIwakan, remainRoll: roll }); return;
       }
     }
+    // ★v19.18 落ちブル：切り裂きの次に多い6000（どのモードも約12%）。solo＝回っている所でいきなり落ちる／count＝鬼がかりのカウントダウンの途中／brain＝脳が震えるのボタン待ちの途中
+    if (is6000 && !ripKind && !infiniteRushMode && (forcedSurprise ? /^ochi/.test(forcedSurprise) : !forcing && Math.random() < OCHI_P[state.rushMode])) {
+      const k = forcedSurprise === 'ochi2' ? (state.rushMode === 'brain' ? 'brain' : 'count') : forcedSurprise || fromRemSakibare || state.rushMode === 'rem' || Math.random() < 0.5 ? 'solo' : state.rushMode === 'brain' ? 'brain' : 'count';
+      clearIwakanEffects(); state.pendingRushHit = null; state.rushIwakanNotes.push('突発落ちブル警報');
+      if (k === 'count') await playOnigakariCountdown({ isHit: true, is6000: true, bonusType: 'BONUS_6000', fixedDig: 0, ochi: true, token: tok });
+      else if (k === 'brain') await playBrainModeSequence({ isHit: true, is6000: true, bonusType: 'BONUS_6000', isHands: false, custOchiburu: true, plan: { kind: 'direct', dig: 7 }, ochi: true, token: tok });
+      else await Fx2.ochi(tok);
+      alignAfterFx(k === 'count' ? 0 : 7);
+      await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: true, iwakanAnswer: currentIwakan, token: tok });
+      award6000AndContinue(); return;
+    }
     if (is6000 && !ripKind && !fromRemSakibare && (forcedSurprise || !forcing)) {
       const surpriseRoll = forcedSurprise ? 0 : Math.random();
       const surpriseCap = state.rushMode === 'brain' ? 0.10 : state.rushMode === 'rem' ? 0.17 : 0.45;
       if (surpriseRoll < surpriseCap) {
         // 先に何も出さずに6000へ向かう「突発」系（300／1500／Re:Startからの突発の昇格は、上の切り裂きにまとめた）
-        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.09 : 0], ['ochi', 0.10], ['freeze', 0.10], ['countup', 0.08]];
+        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.09 : 0], ['freeze', 0.10], ['countup', 0.08]];
         let q = Math.random() * W.reduce((t, w) => t + w[1], 0), kind = 'countup';
         for (const w of W) { if (q < w[1]) { kind = w[0]; break; } q -= w[1]; }
         if (forcedSurprise) kind = forcedSurprise.replace('_roll', '');
         if (kind === 'oniRem') {
           state.rushIwakanNotes.push('鬼レム接近'); clearIwakanEffects(); state.pendingRushHit = null;
           await playOniRemApproach6000(tok); alignAfterFx(7); award6000AndContinue(); return;
-        }
-        if (kind === 'ochi') {
-          state.rushIwakanNotes.push('突発落ちブル警報'); clearIwakanEffects(); state.pendingRushHit = null;
-          await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, scroll: true, token: tok });   // ★v9.30 「落ちブル」の縦文字
-          award6000AndContinue(); return;
         }
         if (kind === 'restart' || kind === 'c300' || kind === 'c1500') {
           clearIwakanEffects(); state.pendingRushHit = null;
@@ -2631,6 +2651,8 @@ function nfTest(k) {
   if (k === 'nf_normal') { devReturnToNormal(); showToast('通常時の背景（初当たり後・300回転ごとに切り替わります）', 2400); return; }
 }
 const NEW_FX_TESTS = {
+  n_ochi2:    { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi2'; } },
+  n_ochib:    { hit: 'BONUS_6000', mode: 'brain', setup: () => { DevForce.surprise = 'ochi2'; } },
   n_ochi:     { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'ochi'; } },
   n_atk:      { hit: 'BONUS_6000', setup: () => { DevForce.hitFx = 'atk'; } },
   n_batk:     { hit: 'BONUS_6000', mode: 'brain', setup: () => { DevForce.hitFx = 'atk'; } },

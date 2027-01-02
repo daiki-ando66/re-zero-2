@@ -5,7 +5,7 @@
   <style>#nameModal{display:none!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v19.17">
+  <meta name="app-version" content="v19.18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -567,25 +567,26 @@
   .dk.dim > * { opacity:.38; } .dk.dim > :nth-child(n+2):not(#btnRushAuto) { pointer-events:none; } .dk.dim > #btnRushAuto { opacity:.8; }
   .push-on .dk.dim > * { opacity:.25; }
   #busyNotice:not(.hidden) { position:absolute; inset:0; z-index:5; pointer-events:none; } #busyNotice:not(:empty) { background:#1a0a07; }
-  .dk-push { position:absolute; left:50%; top:8px; height:86px; margin-left:-50px; width:100px; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:3; }
-  #btnPush { pointer-events:auto; width:78px; height:68px; padding:0; border:0; background:none; filter:brightness(.6) saturate(.7); transition:scale .2s cubic-bezier(.3,1.2,.5,1), filter .1s; touch-action:manipulation; }
-  /* アップデートON：ふだんは小さめ、押せる時だけ大きく。大きくなっても、下の帯（高さ102px）からはみ出さない */
-  html.fx2 #controlDock { overflow:hidden; } html.fx2 #btnPush { width:98px; height:85px; scale:.84; filter:brightness(.88) saturate(.9); } html.fx2 #btnPush.ready { scale:1.14; animation:bpPulse2 .5s ease-in-out infinite; } @keyframes bpPulse2 { 50% { transform:scale(1.035); } }
-  #btnPush img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
-  #btnPush.ready, html.fx2 #btnPush.ready { filter:none; } #btnPush.ready { animation:bpPulse .5s ease-in-out infinite; } html.fx2 #btnPush.ready { animation-name:bpPulse2; }
-  #btnPush[data-c=red] > img { filter:drop-shadow(0 0 7px #ff2038); } #btnPush[data-c=gold] > img { filter:drop-shadow(0 0 7px #ffc83a); }
-  #btnPush[data-c=rainbow]::before { content:''; position:absolute; inset:-16% -14%; border-radius:50%; background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 55%,transparent); mask:radial-gradient(closest-side,#000 55%,transparent); } #btnPush > img { position:relative; }
-  html.fx2 #btnPush.dn { scale:.74; translate:0 3px; filter:brightness(1.15); transition:scale .04s, translate .04s, filter .04s; }
-  html.fx2 #btnPush.held { animation:none !important; scale:1.04; filter:brightness(1.35); }
+  /* ★v19.18 真ん中のPUSH：実機と同じ「白い台に、透明な筒のボタンが立つ」形。うしろの壁・ボタン・手前の台の3枚を重ね、ボタンだけが動く。光り方（白・赤・金・虹）は、光が当たった台も一緒に変わる */
+  html.fx2 #controlDock { overflow:hidden; }
+  .dk-push { position:absolute; left:50%; top:0; margin-left:-58px; width:116px; height:104px; clip-path:inset(1px 3px 2px round 12px); pointer-events:none; z-index:3; }
+  .dk-push img { position:absolute; left:0; top:0; width:116px; height:104px; max-width:none; display:block; pointer-events:none; }
+  .bt-u, .bt-m { position:absolute; inset:0; z-index:1; } .bt-m { z-index:3; } .bt-l { opacity:0; transition:opacity .15s; }
+  #btnPush { position:absolute; left:0; top:0; z-index:2; width:116px; height:104px; padding:0; border:0; background:none; pointer-events:auto; touch-action:manipulation; transition:translate .14s cubic-bezier(.3,1.4,.5,1); }
+  #btnPush:is(.ready:not([data-c]), .ready[data-c=""], .oc-w) ~ span .w, #btnPush:is(.ready[data-c=red], .sb-r) ~ span .r, #btnPush.ready[data-c=gold] ~ span .g, #btnPush:is(.ready[data-c=rainbow], .sb-rb) ~ span .rb { opacity:1; }
+  #btnPush:is(.ready[data-c=rainbow], .sb-rb) ~ span .rb, #btnPush[data-c=rainbow] > img, #btnPush .sbg.rb img { animation:btHue .9s linear infinite; } @keyframes btHue { to { filter:hue-rotate(-360deg); } }
+  #btnPush.ready { animation:bpPulse .5s ease-in-out infinite; }
+  #btnPush.dn { translate:0 9px; transition:translate .04s; }      /* 押すと、筒ごと台へ沈む */
+  #btnPush.held { animation:none !important; translate:0 9px; }
   /* ★v19 押すボタンは下のPUSH1つだけ。液晶には「PUSH!!」の文字だけを出す。RUSHジャッジ・脳が震えるRUSH・プレミア（PUSH・長押し・白鯨・落ちブルATTACK）は液晶のボタンが主役で、その間は下のPUSHを大きくしない */
-  html.fx2 #btnPush.ready.lcd { scale:.92; animation:none; }
+  html.fx2 #btnPush.ready.lcd { animation:none; }
   html.fx2 #btnOniPush > * { display:none !important; }
   html.fx2 #btnOniPush { pointer-events:none !important; }
   html.fx2 #pushHintText { display:none; }
   html.fx2 #btnOniPush::before { display:none !important; } html.fx2 #btnOniPush::after { position:static; content:'PUSH!!'; display:block; text-align:center; white-space:nowrap; font:italic 900 44px/1.1 'Noto Sans JP',sans-serif; letter-spacing:.02em; background:linear-gradient(180deg,#fff 8%,#ffe98a 40%,#ff9d00 58%,#fff3b0 68%,#ff5a00 96%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 1px #200) drop-shadow(0 0 2px #200) drop-shadow(0 0 5px #000) drop-shadow(0 0 9px #000); animation:bpPulse .5s ease-in-out infinite; }
   #btnPush.pop { animation:bpPop .32s ease-out; }
-  @keyframes bpPop { 0% { transform:scale(.92); filter:brightness(1.6); } 45% { transform:scale(1.05); filter:brightness(1.35); } 100% { transform:none; } }
-  @keyframes bpPulse { 50% { transform:scale(1.07); } }
+  @keyframes bpPop { 0%, 30% { transform:translateY(11px); } 70% { transform:translateY(-2px); } 100% { transform:none; } }
+  @keyframes bpPulse { 50% { transform:translateY(3px); } }
   /* 遊び方 */
   .howS { border-radius:12px; background:rgba(0,0,0,.5); border:1px solid rgba(146,64,14,.6); padding:10px; } .howS h4 { margin:0 0 6px; font-size:13px; font-weight:900; color:#fcd34d; }
   .howS table { width:100%; border-collapse:collapse; font-size:12px; } .howS th { text-align:left; white-space:nowrap; padding:5px 10px 5px 0; color:#fcd34d; vertical-align:top; } .howS td { padding:5px 0; border-bottom:1px solid rgba(255,255,255,.08); color:#fff; }
@@ -863,7 +864,9 @@
       <details class="rounded-xl bg-black/40 border border-emerald-700/60 p-2">
         <summary class="cursor-pointer text-[11px] font-black text-emerald-200 list-none">💥 RUSHの当たり演出（12）</summary>
         <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button data-fx="n_ochi" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">突発の落ちブル→6000</button>
+          <button data-fx="n_ochi" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブル（突発）</button>
+          <button data-fx="n_ochi2" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブル（カウントダウン中）</button>
+          <button data-fx="n_ochib" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-yellow-200/70 text-yellow-100 active:scale-95">落ちブル（脳が震える）</button>
           <button data-fx="n_batk" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-fuchsia-300/70 text-fuchsia-100 active:scale-95">脳 落ちブルATTACK</button>
           <button data-fx="n_aru" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（当たり）</button>
           <button data-fx="n_arur" class="py-2 px-2 rounded-xl font-black bg-slate-800 border border-sky-300/70 text-sky-100 active:scale-95">アルヒューマ（レムの顔）</button>
@@ -934,7 +937,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 z-[900] bg-black/86 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="w-full max-w-md my-auto rounded-3xl bg-gradient-to-b from-[#2a1008] via-[#18080a] to-[#0c0406] border-2 border-amber-500/80 p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-amber-800/60 pb-2">
-        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.17</span></h3>
+        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.18</span></h3>
         <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
 
@@ -1462,7 +1465,8 @@
         </div>
 
         <div class="dk-push">
-          <button id="btnPush" aria-label="PUSH"><img src="btn.png" alt="PUSH"></button>
+          <button id="btnPush" aria-label="PUSH"><img src="bt_off.webp" alt="PUSH"></button>
+          <span class="bt-u"><img src="bt_u_off.webp" alt=""><img class="bt-l w" src="bt_u_w.webp" alt=""><img class="bt-l r" src="bt_u_r.webp" alt=""><img class="bt-l g" src="bt_u_g.webp" alt=""><img class="bt-l rb" src="bt_u_rb.webp" alt=""></span><span class="bt-m"><img src="bt_m_off.webp" alt=""><img class="bt-l w" src="bt_m_w.webp" alt=""><img class="bt-l r" src="bt_m_r.webp" alt=""><img class="bt-l g" src="bt_m_g.webp" alt=""><img class="bt-l rb" src="bt_m_rb.webp" alt=""></span>
         </div>
       </section>
 
@@ -1513,12 +1517,12 @@
   
   <script src="sound.js?v=73"></script>
   <script src="bgm.js?v=71"></script>
-  <script src="t/effects.js?v=36"></script>
+  <script src="t/effects.js?v=37"></script>
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=14"></script>
-  <script src="t/records.js?v=4"></script>
-  <script src="t/game.js?v=45"></script>
-  <script src="t/fx2.js?v=57"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/records.js?v=5"></script>
+  <script src="t/game.js?v=46"></script>
+  <script src="t/fx2.js?v=58"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>

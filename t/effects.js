@@ -2200,7 +2200,7 @@ async function playExcellentYokoku(token) {
 // =========================================================================
 const SpImg = (() => {
   // ★v18.00 開いた直後には読まない。通常時に出る絵は段2、RUSH・プレミアの絵は段3。読む前に出番が来たら、その場ですぐ読む
-  ['gold_bg.jpg', 'btn.png', 'btn_gold.png', 'akirame.jpg'].forEach(f => LoadQ.add(2, f));
+  ['bt_w.webp', 'bt_r.webp', 'bt_g.webp', 'bt_rb.webp', 'gold_bg.jpg', 'btn.png', 'btn_gold.png', 'akirame.jpg'].forEach(f => LoadQ.add(2, f));
   ['sel_oni.webp', 'sel_brain.webp', 'sel_rem.webp', 'ochiburu.webp', 'mini_rem.webp', 'ice.webp', 'oni_cm_bronze.webp', 'oni_cm_silver.webp', 'oni_cm_gold.webp', 'oni_cm6000.webp',
    'frame_gold.png', 'frame_gold_p.png', 'atk_title.jpg', 'atk_clap.jpg', 'gensitu_bride.jpg', 'gensitu_text.webp',
    'sp_rainrem.jpg', 'kaworu.jpg', 'kaworu_mid.jpg', 'kaworu2.jpg'].forEach(f => LoadQ.add(3, f));
@@ -3003,7 +3003,7 @@ function brainThrob(lv) {
   for (let i = 0; i < beats; i++) setTimeout(() => { try { if (!brainRushStage.classList.contains('hidden')) StudioAudio.playSoftHeartbeat(); } catch (e) {} }, i * gap);
 }
 
-async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false, custOchiburu = true, forceTargetLv = null, plan = null, token }) {
+async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false, custOchiburu = true, forceTargetLv = null, plan = null, ochi = false, token }) {
   brainRushStage.classList.remove('hidden');
   const fFuru = (typeof DevForce !== 'undefined' && TestMode.active && DevForce.furu); if (fFuru) DevForce.furu = false;   // テスト専用
   const isShakeReserve = isHit && (fFuru || Math.random() < 0.18);
@@ -3067,10 +3067,11 @@ async function playBrainModeSequence({ isHit, is6000, bonusType, isHands = false
 
   if (is6000 && (planDirect !== null ? planDirect : (isButtonGa || Math.random() < (custOchiburu ? 0.62 : 0.32)))) {
     triggeredOchiburu = true; note = note || '脳が震える・強';
+    if (ochi) await Fx2.ochi(token, { buru: 200 });     // ★v19.18 ボタンを待つ画面のまま、本当にボタンが落ちる
     BgmEngine.cut(); setPremiaFrame(true);
     setBrainPeteLevel(5, { withFlash: true });
     if (!hasFurueruLogo) setBrainTextSwarm(5, { isGoldButtonGa: true, customWord: '震える!!' });
-    setBrainButtonState('max', 'rainbow'); StudioAudio.playOchiburu(true);
+    setBrainButtonState('max', 'rainbow'); if (!ochi) StudioAudio.playOchiburu(true);
     lcdFrame.classList.add('shake-intense', 'fx-rainbow');
     setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
     FxCanvas.spawnLightning('#fef08a', 6); FxCanvas.burstRainbow(68);
@@ -3347,6 +3348,15 @@ const OniFx = (() => {
   }
 
   // 6000濃厚のプレミアカウント（本家）：ふつうに 3 から始まって…逆に 4→5→6 と増えていき、最後は「6000」の数字アートが虹の光とともに現れる
+  // ★v19.18 落ちブル入り：3で止まった所でボタンが落ち、消灯のまま4、虹に光って5 → 6000
+  async function ochiCount(token) {
+    const show = (n, rb) => countShow(String(n), { tone: rb ? '1' : '3', dur: 170, from: 1.9 });
+    let p = show(3); StudioAudio.playSoftHeartbeat(); const o = Fx2.ochi(token, { dark: 1030, buru: 0 }); o.catch(() => {}); await wait(900, token);
+    retire(p, 70); p = show(4); StudioAudio.playSoftHeartbeat(); await o;
+    retire(p, 70); p = show(5, true); await wait(620, token); setPremiaFrame(true); retire(p, 90);
+    const big = countShow('6000', { tone: 'rainbow', dur: 200, from: 2.1 }); StudioAudio.playFile('niji'); rays('255,255,255', true); beat(big, 220, 1.08); await wait(620, token); retire(big, 160, 1.5);
+  }
+
   async function premiumCount(token) {
     let prev = null;
     for (let n = 3; n <= 6; n++) {
@@ -3400,7 +3410,7 @@ const OniFx = (() => {
     setTimeout(() => { try { d.remove(); } catch (e) {} }, 2300);
     return d;
   }
-  return { clearAll, countHit, countMiss, premiumCount, tenpai, radiate };
+  return { clearAll, countHit, countMiss, premiumCount, ochiCount, tenpai, radiate };
 })();
 
 // ハズレのテンパイ図柄：1-6,8 のみ。0 / 7 のテンパイは必ず当たり（ガセ無し）
@@ -3460,13 +3470,13 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
   return winDig;
 }
 
-async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDig = null, token }) {
+async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDig = null, ochi = false, token }) {
   const bType = bonusType || (is6000 ? 'BONUS_6000' : 'BONUS_1500');
   // 当選時は揃う図柄を先に決める。6000のプレミアカウント(55%)は 0揃い、通常は図柄ルール通り（0 のときだけ最後に 0 まで数える）
   const cdF = (typeof DevForce !== 'undefined' && TestMode.active) ? DevForce.cdMode : null; if (cdF) DevForce.cdMode = null;   // テスト専用
   const premium = isHit && is6000 && (cdF === 'prem' || (!cdF && (fixedDig !== null ? fixedDig === 0 : Math.random() < 0.55)));
   let winDig = null, note = '';
-  if (premium) { note = 'プレミアカウント(3→4→5→6)'; winDig = Assets.getDigit(0) ? 0 : null; }
+  if (premium) { note = ochi ? '' : 'プレミアカウント(3→4→5→6)'; winDig = Assets.getDigit(0) ? 0 : null; }
   else if (isHit) winDig = fixedDig !== null ? fixedDig : pickRushRuleDigit(bType, true);
   if (isHit && winDig === null) winDig = pickRushRuleDigit(bType, true);
 
@@ -3485,7 +3495,8 @@ async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDi
   try {
     const small = isHit && is6000 && !premium && (cdF === 'small' || (!cdF && (fixedDig === null || [0, 3, 7].includes(fixedDig)) && Math.random() < 0.3));   // ★v9.30 文字が小さい＝6000濃厚
     if (small) note = 'カウントダウン(文字が小さい)';
-    if (premium) await OniFx.premiumCount(token);
+    if (ochi) await OniFx.ochiCount(token);
+    else if (premium) await OniFx.premiumCount(token);
     else if (isHit) await OniFx.countHit(winDig === 0, token, winDig, { small });
     else { const r = cdF === 'stop1' ? 0 : Math.random(); await OniFx.countMiss(r < 0.15 ? 1 : 2, token); }   // ★v19 ハズレの段数を減らす：3だけで終わるのは無し。1まで進んだら、ほぼ当たり
   } finally {
