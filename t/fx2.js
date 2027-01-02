@@ -212,10 +212,12 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
   .f2-rip { position:absolute; inset:0; z-index:90; overflow:hidden; background:#050308; pointer-events:none; } .f2-rip img { max-width:none; max-height:none; }
   .f2-rip .bk { position:absolute; inset:0; overflow:hidden; } .f2-rip .nz { position:absolute; left:0; top:50%; height:100%; width:auto; filter:brightness(1.15) saturate(1.15); } .f2-rip .kn { position:absolute; left:0; top:50%; width:120%; mix-blend-mode:screen; opacity:.55; } .f2-rip.go .kn { display:none; } .f2-rip.go .nz { left:50%; transform:translate(-50%,-50%) !important; }
-  .f2-rip .g { position:absolute; inset:0; transform-origin:100% 47%; will-change:transform; } .f2-rip .g > * { position:absolute; inset:0; } .f2-rip .g > i { background:#fff8d6; } .f2-rip .p { background:#000; overflow:hidden; }
+  .f2-rip .g { position:absolute; inset:0; transform-origin:100% 47%; will-change:transform; } .f2-rip .g > * { position:absolute; inset:0; } .f2-rip .g > i { background:#fff8d6; } .f2-rip .p { background:#000; overflow:hidden; isolation:isolate; }
   .f2-rip .cp { position:absolute !important; inset:0 !important; width:100%; height:100%; } .f2-rip .cp, .f2-rip .cp * { animation:none !important; transition:none !important; } .f2-rip .fs, .f2-rip .hb { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-rip .hb { mix-blend-mode:screen; opacity:0; z-index:2; }
   .f2-rip .ln { position:absolute; left:-4%; right:-4%; top:50%; height:5px; margin-top:-2px; background:#fff; transform-origin:0 50%; transform:scaleX(0); box-shadow:0 0 10px 3px #ffe9a0; } .f2-rip .w { position:absolute; inset:0; background:#fff; opacity:0; }
-  .f2-rip .ey { position:absolute; inset:0; overflow:hidden; background:#000; } .f2-rip .ey img { position:absolute; left:-2%; top:20%; height:165%; transform-origin:64% 62%; }
+  .f2-rip.br .bk { visibility:hidden; } .f2-rip.br .nz { left:50%; } .f2-rip.br.go .bk { visibility:visible; } .f2-rip .ym, .f2-rip .bd, .f2-rip .bd > *, .f2-rip .sl { position:absolute; inset:0; } .f2-rip .ym { overflow:hidden; } .f2-rip .ym img { position:absolute; left:50%; top:50%; height:125%; filter:brightness(.8) saturate(1.3) hue-rotate(8deg); }
+  .f2-rip .bd { transform-origin:50% 49%; } .f2-rip .bd > i { background:#ff6df0; } .f2-rip .sl { z-index:3; opacity:0; background:url(niziiro.jpg) 50%/cover; filter:brightness(1.7) saturate(1.2); } .f2-rip .sl.k { background:#0a0210; }
+  .f2-rip .ey { position:absolute; inset:0; overflow:hidden; background:#000; } .f2-rip .ey img { position:absolute; left:-43%; top:-54%; width:172%; transform-origin:54% 59%; }
   #f2Mini { display:none; } html.fx2 #f2Mini { display:block; position:absolute; inset:0; z-index:41; pointer-events:none; --r:max(0px, calc((var(--fw) - 100vw) / 2)); } #f2Mini img { position:absolute; }
   #f2Mini .lp { right:calc(var(--r) + 3px); top:17.2%; width:25px; border-radius:3px; border:1px solid rgba(235,245,255,.75); filter:brightness(.42) saturate(.55); transition:filter .12s; }
   #cabinetShell:is(.mini-lit, .cabinet-rainbow-glow):not(:has(.f2-chal, .f2-total)) #f2Mini .lp { filter:brightness(1.18) saturate(1.15) drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px #62d0ff); }
@@ -703,27 +705,31 @@ const Fx2 = (() => {
   ['6000', '1500'].forEach(k => { const e = $('res' + k); if (e && e.parentNode) e.parentNode.id = `res${k}Cell`; });
 
   // ---------------- 5.5 切り裂き（実機の動画をコマ送りで見て作った順番）
-  //   レムの目（モノクロ→色）→ 白い線が走る → 斜めに裂けて止まる。上下は色が抜けて暗く、裂け目の左から虹の光が右へ伸びる（溜め）→ 一拍の静止 → 返り値 open() で一気に開く
-  const RIP = { eye: 360, cut: 90, hold: 1500, still: 130 };
+  //   白黒の反転 → 白い線が走る → 斜めに裂けて止まる。上下は色が抜けて暗く、裂け目の左から虹の光が右へ伸びる（溜め）→ 一拍の静止 → 返り値 open() で一気に開く
+  const RIP = { neg: 110, cut: 90, hold: 1500, still: 130 };
+  // 今の画面の写しを入れる（切る絵）
+  function ripPic(p, kind) {
+    const add = (e, z) => { e.classList.add('cp'); e.style.zIndex = z; p.append(e); }, img = (f, c) => Object.assign(document.createElement('img'), { src: f, className: c });
+    if (kind === 'restart') p.append(img('restart_tate.webp', 'fs')); else { const bg = ensureBonusBgLayer(); if (bg) add(bg.cloneNode(true), 0); add($('scene-bonus').cloneNode(true), 1); }
+    p.append(img('hibi.webp', 'hb'));
+  }
   async function rip(kind, tok) {
-    await NewFx.ready(['hibi.webp', 'ci_rem_gold.webp', 'kin_hikari.webp', 'niziiro.jpg'], 1500);
+    if (state.rushMode === 'brain') return ripBrain(kind, tok);
+    await NewFx.ready(['hibi.webp', 'kin_hikari.webp', 'niziiro.jpg'], 1500);
     lcdFrame.querySelectorAll('.f2-rip').forEach(e => e.remove());
-    const d = mk('f2-rip', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""><img class="kn" src="kin_hikari.webp" alt=""></div><div class="g t"><i></i><div class="p"></div></div><div class="g b"><i></i><div class="p"></div></div><div class="ln"></div><div class="ey"><img src="ci_rem_gold.webp" alt=""></div><div class="w"></div>');
+    const d = mk('f2-rip', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""><img class="kn" src="kin_hikari.webp" alt=""></div><div class="g t"><i></i><div class="p"></div></div><div class="g b"><i></i><div class="p"></div></div><div class="ln"></div><div class="w"></div>');
     const q = (s) => d.querySelector(s), an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
     // ぎざぎざの裂け目：上下で同じ線を使う
     const P = []; for (let x = 0; x <= 100; x += 4 + Math.random() * 5) P.push([x, 54 - x * .07 + (Math.random() - .5) * (x < 70 ? 5.2 : 2.6)]); P.push([100.5, 47]);
     const pts = (dy) => P.map(([x, y]) => `${x.toFixed(1)}% ${(y + dy).toFixed(1)}%`), top = (dy) => `polygon(0 -20%,100.5% -20%,${pts(dy).reverse().join(',')})`, bot = (dy) => `polygon(${pts(dy).join(',')},100.5% 120%,0 120%)`;
-    const src = kind === 'restart' ? Object.assign(document.createElement('img'), { src: 'restart_tate.webp', className: 'fs' }) : $('scene-bonus');
-    ['t', 'b'].forEach(k => { const c = src.cloneNode(true), bg = kind !== 'restart' && ensureBonusBgLayer(); c.classList.add('cp'); c.style.zIndex = 1; if (bg) { const x = bg.cloneNode(true); x.classList.add('cp'); x.style.zIndex = 0; q(`.g.${k} .p`).append(x); } q(`.g.${k} .p`).append(c, Object.assign(document.createElement('img'), { src: 'hibi.webp', className: 'hb' }));
+    ['t', 'b'].forEach(k => { ripPic(q(`.g.${k} .p`), kind);
       q(`.g.${k} .p`).style.clipPath = k === 't' ? top(0) : bot(0); q(`.g.${k} i`).style.clipPath = k === 't' ? top(.9) : bot(-.9); });
     const T = q('.g.t'), B = q('.g.b'), PP = d.querySelectorAll('.p'), HB = d.querySelectorAll('.hb');
     const pose = (r, y) => [`translateY(${-y}%) rotate(${r}deg) scale(1.07)`, `translateY(${y}%) rotate(${-r}deg) scale(1.07)`];
     try {
-      // 1 レムの目
-      const ey = q('.ey'); snd('playFile', 'cutin'); BgmEngine.cut();
-      ey.firstChild.style.filter = 'grayscale(1) contrast(2.2) brightness(1.25) invert(1)'; setTimeout(() => { ey.firstChild.style.filter = 'none'; }, 130);
-      an(ey.firstChild, [{ transform: 'translate(-50%,-50%) scale(1.75)' }, { transform: 'translate(-50%,-50%) scale(1.3)' }], RIP.eye);
-      await wait(RIP.eye, tok); ey.remove();
+      // 1 一瞬だけ白黒が反転して、音が消える
+      BgmEngine.cut(); snd('playFile', 'cutin'); PP.forEach(e => { e.style.filter = 'grayscale(1) contrast(1.9) invert(1)'; });
+      await wait(RIP.neg, tok); PP.forEach(e => { e.style.filter = ''; });
       // 2 線が走る
       snd('playSlash'); an(q('.ln'), [{ transform: 'rotate(-4deg) scaleX(0)', opacity: 1 }, { transform: 'rotate(-4deg) scaleX(1)', opacity: 1 }], RIP.cut, { easing: 'linear' });
       await wait(RIP.cut, tok); an(q('.ln'), [{ opacity: 1 }, { opacity: 0 }], 120);
@@ -750,6 +756,45 @@ const Fx2 = (() => {
   }
 
   // ---------------- 6. 6000の着地：一瞬の暗転 → 切り裂く光 → ロゴがドンと落ちる（待ち時間は増やさない）
+  // 脳が震えるRUSHの切り裂き（実機の順番）：ペテルギウスの顔 → 紫の闇が上下から画面を押しつぶす → 残った帯に爪あとが走り、虹がもれる（溜め）→ 握りつぶして真っ暗 → 一気に開く
+  const RIPB = { face: 420, hold: 1550, crush: 110, dark: 100 };
+  async function ripBrain(kind, tok) {
+    await NewFx.ready(['hibi.webp', 'pete_tate.webp', 'bg_uzu.webp', 'niziiro.jpg'], 1500);
+    lcdFrame.querySelectorAll('.f2-rip').forEach(e => e.remove());
+    const d = mk('f2-rip br', '<div class="bk"><img class="nz" src="niziiro.jpg" alt=""></div><div class="ym"><img src="bg_uzu.webp" alt=""></div><div class="bd"><i></i><div class="p"></div></div><div class="ey"><img src="pete_tate.webp" alt=""></div><div class="w"></div>');
+    const q = (s) => d.querySelector(s), an = (e, k, ms, o = {}) => e.animate(k, { duration: ms, fill: 'both', easing: 'ease-out', ...o });
+    const p = q('.p'), rim = q('.bd i'), bd = q('.bd'); ripPic(p, kind);
+    // 帯の形：上の線と下の線（ゆるい波）。a＝上、b＝下の位置、s＝傾き
+    const ph = Math.random() * 6, N = 12, band = (a, b, s, wv, g = 0) => { const X = [...Array(N + 1).keys()].map(i => i * 100 / N), y = (x, c, k) => c + (50 - x) * s + Math.sin(x / 15 + ph + k) * wv;
+      return `polygon(${X.map(x => `${x.toFixed(1)}% ${(y(x, a, 0) - g).toFixed(1)}%`).concat(X.reverse().map(x => `${x.toFixed(1)}% ${(y(x, b, 2) + g).toFixed(1)}%`)).join(',')})`; };
+    const morph = (ms, K, ez) => { an(p, K.map(k => ({ clipPath: band(...k) })), ms, { easing: ez }); an(rim, K.map(k => ({ clipPath: band(...k, k === K[0] ? 0 : 1.7) })), ms, { easing: ez }); };
+    // 爪あと：ななめの細い裂け目。虹が見える物と、黒い物を交互に
+    const sl = [...Array(13)].map((_, i) => { const e = document.createElement('div'), x = 2 + i * 7.4 + Math.random() * 3, w = 2.2 + Math.random() * 3.4, t = 30 + Math.random() * 9, b = 63 + Math.random() * 9; e.className = 'sl' + (i % 3 === 2 ? ' k' : ''); e.style.clipPath = `polygon(${x + 20}% ${t}%,${x + 10 + w}% ${(t + b) / 2}%,${x - 4}% ${b}%,${x + 8}% ${(t + b) / 2}%)`; p.append(e); return e; });
+    try {
+      // 1 顔：白黒の反転 → 色
+      const ey = q('.ey'), im = ey.firstChild; BgmEngine.cut(); snd('playFile', 'cutin'); im.style.filter = 'grayscale(1) contrast(1.8) invert(1)'; setTimeout(() => { im.style.filter = 'none'; }, 130);
+      an(im, [{ transform: 'scale(1.25) rotate(-3deg)' }, { transform: 'scale(1) rotate(2deg)' }], RIPB.face); im.animate([{ translate: '0 0' }, { translate: '-5px 3px' }, { translate: '5px -3px' }, { translate: '0 0' }], { duration: 80, iterations: Math.ceil(RIPB.face / 80) });
+      try { vibe([30, 30, 30, 30, 30, 30, 30]); } catch (e) {}
+      await wait(RIPB.face, tok); ey.remove();
+      // 2 闇が上下から押しつぶす
+      snd('playFile', 'slam'); snd('playSlash'); shake(16, 320); try { vibe([90]); setCabinetGlow('off'); } catch (e) {}
+      an(q('.w'), [{ opacity: .9 }, { opacity: 0 }], 260); morph(170, [[-8, 108, 0, 0], [33, 68, .08, 2.6], [29, 71, .05, 2.2]], 'ease-out'); an(q('.hb'), [{ opacity: 0 }, { opacity: .45 }], 300); p.querySelectorAll('.cp, .fs').forEach(e => an(e, [{ filter: 'none' }, { filter: 'grayscale(.45) brightness(.62)' }], RIPB.hold * .6, { delay: 170 }));
+      an(q('.ym img'), [{ transform: 'translate(-50%,-50%) rotate(0deg) scale(1.15)' }, { transform: 'translate(-50%,-50%) rotate(38deg) scale(1.45)' }], RIPB.hold + 500, { easing: 'linear' });
+      await wait(190, tok);
+      // 3 溜め：帯がねじれながら細くなり、爪あとがだんだん速く増える
+      morph(RIPB.hold, [[29, 71, .05, 2.2], [32, 68, .1, 3], [36, 63, .2, 4]], 'ease-in'); snd('playWhoosh', RIPB.hold / 1000);
+      sl.forEach((e, i) => { const at = RIPB.hold * .9 * Math.pow(i / 12, .62); an(e, [{ opacity: 0 }, { opacity: 1 }], 50, { delay: at }); setTimeout(() => { if (d.isConnected && tok === seqToken) { if (i % 2 === 0) snd('playCursor'); try { vibe(14 + i * 2); } catch (x) {} } }, at); });
+      const tr = bd.animate([{ translate: '0 0' }, { translate: '1.5px -1px' }, { translate: '-1.5px 1px' }, { translate: '0 0' }], { duration: 85, iterations: Infinity });
+      await wait(RIPB.hold, tok); tr.cancel();
+      // 4 握りつぶして、真っ暗
+      an(bd, [{ transform: 'none' }, { transform: 'scaleY(0)' }], RIPB.crush, { easing: 'ease-in' }); an(q('.ym'), [{ opacity: 1 }, { opacity: 0 }], RIPB.crush);
+      await wait(RIPB.crush + RIPB.dark, tok);
+    } catch (e) { d.remove(); throw e; }
+    return () => {     // 5 白く光って、虹が開く
+      ripAt = performance.now(); d.classList.add('go'); an(q('.nz'), [{ transform: 'translate(-50%,-50%) scale(1.02)' }, { transform: 'translate(-50%,-50%) scale(1.3)' }], 300); an(q('.w'), [{ opacity: 1 }, { opacity: 0 }], 300); shake(22, 520); try { vibe([160, 40, 220]); } catch (e) {} setTimeout(() => d.remove(), 290);
+    };
+  }
+
   let ripAt = -1e9;
   function hit6000() {
     if (!on()) return;
@@ -1026,6 +1071,7 @@ const Fx2 = (() => {
     f2_rsel: () => { devReturnToNormal(); RushSelect.open("onigakari").then(() => devReturnToNormal()); },
     f2_restart: () => runRushFxTest({ setup: () => { state.stRemaining = 89; state.stLookaheadQueue = [{ hit: true, bonusType: 'RESTART', isReserve: false, remSakibare: false, remPat: 'NORMAL' }]; updateStatsUI(); } }),
     f2_rip: (k = '1500') => runRushFxTest({ setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }),
+    f2_ripb: (k = '1500') => runRushFxTest({ mode: 'brain', setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }), f2_ripb3: () => TEST.f2_ripb('300'),
     f2_rip3: () => TEST.f2_rip('300'), f2_ripr: () => TEST.f2_rip('restart'),
     f2_nlamp: () => { devReturnToNormal(); DevForce.f2mini = 'lamp'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
     f2_npuru: () => { devReturnToNormal(); DevForce.f2mini = 'puru'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
