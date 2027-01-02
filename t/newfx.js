@@ -505,7 +505,7 @@ const NewFx = (() => {
     await wt(1900, tok);
     try {
       setOniReels(7, 7, 7, { hitLock: true }); setPremiaFrame(true);
-      StudioAudio.playOchiburu(true); triggerLamp('rainbow', '6,000!!');
+      StudioAudio.playAtari(true); triggerLamp('rainbow', '6,000!!');
       FxCanvas.spawnLightning('#f0abfc', 6); FxCanvas.burstRainbow(60);
     } catch (e) {}
     a.cancel(); w.style.opacity = '0';
@@ -632,7 +632,7 @@ const NewFx = (() => {
       if (window.Fx2 && Fx2.on() && window.Rem3D) { r3 = Rem3D.show(2700); if (r3) st.querySelector('.nf-or3d').style.visibility = 'hidden'; }     // 立体のレム（枠より手前）
       const g3 = st.querySelector('.nf-or3d'), gr = st.querySelector('.nf-gr'), kl = st.querySelector('.nf-kl');
       flash(d, '#fff', 600, 40); shake(lcd, 18, 620); fx.burst(90, 'gold'); fx.shock('#fff7cc');
-      try { StudioAudio.playDon(); StudioAudio.playOchiburu(true); vibe([90, 40, 140]); } catch (e) {}
+      try { StudioAudio.playDon(); StudioAudio.playAtari(true); vibe([90, 40, 140]); } catch (e) {}
       g3.animate([
         { transform: 'translateZ(-1400px) rotateY(32deg) rotateX(14deg) scale(.4)', opacity: 0 },
         { transform: 'translateZ(160px) rotateY(-6deg) rotateX(-3deg) scale(1.16)', opacity: 1, offset: .62 },

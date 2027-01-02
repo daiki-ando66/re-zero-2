@@ -812,13 +812,13 @@ async function resolveNormalReach() {
       pmNote('shirobare');
       await wait(sc.totsu ? 120 : 650, tok);
       await triggerYakumonoDrop({ color: 'rainbow', holdMs: 1150, withNiziiroBack: true, timeStop: 200, withSound: false, skipBurst: true,
-        onImpact: () => { if (sc.ttEnd) sc.ttEnd(); if (window.Fx2) Fx2.land(); StudioAudio.playOchiburu(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
+        onImpact: () => { if (sc.ttEnd) sc.ttEnd(); if (window.Fx2) Fx2.land(); StudioAudio.playAtari(false); setTimeout(() => StudioAudio.playSlash(), 45); setTimeout(() => StudioAudio.play1500Jackpot(false), 170); setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110); }, token: tok });
       if (window.Fx2) Fx2.unland();
       const t = sc.tenpaiNum || 3;
       setActiveScene('normal'); setReels(t, t, t);
       normalTitle.textContent = '1,500 BONUS'; normalTitle.className = 'text-2xl sm:text-3xl font-black gold-grad-text pop-in'; normalSub.textContent = '図柄揃い大当り';
       await wait(1100, tok);
-      try { StudioAudio.playOchiburu(true); vibe([90, 40, 160]); } catch (e) {}
+      try { StudioAudio.playAtari(true); vibe([90, 40, 160]); } catch (e) {}
       try { if (window.NewFx) { NewFx.flash(lcdFrame, '#fff', 520, 60); NewFx.shake(lcdFrame, 16, 520); } } catch (e) {}
       setReels(7, 7, 7, { chara: true }); setPremiaFrame(true); triggerLamp('gold', '3,000!!'); FxCanvas.burstGold(70); FxCanvas.spawnRing('#fde68a', 320, 9);
       normalTitle.textContent = '3,000 BONUS!!'; normalTitle.className = 'text-2xl sm:text-4xl font-black gold-grad-text cutin-slam'; normalSub.textContent = '7図柄に昇格!! 鬼がかりRUSH直行!!';
@@ -842,7 +842,7 @@ async function resolveNormalReach() {
       onImpact: () => {
         if (window.Fx2) Fx2.land();     // ★v19 着地の瞬間に虹
         // 鬼がかってますねの締めと同じ：落下音＋衝撃音＋当たり音
-        StudioAudio.playOchiburu(false);
+        StudioAudio.playAtari(false);
         setTimeout(() => StudioAudio.playSlash(), 45);
         setTimeout(() => StudioAudio.play1500Jackpot(false), 170);
         setTimeout(() => fireRainbowBurst('大当り!!', { withBackNiziiro: true }), 110);     // ★v12 着地の瞬間に処理が重ならないよう少しずらす
@@ -1106,7 +1106,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.20';
+const APP_VERSION = 'v19.21';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
