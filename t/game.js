@@ -771,6 +771,7 @@ btnPush.addEventListener('pointerdown', (e) => { e.preventDefault(); pushHeld = 
   ['pointerup', 'pointercancel'].forEach(v => window.addEventListener(v, () => { const h = held; if (!h) return; held = null; eat = performance.now(); btnPush.classList.remove('held'); if (h.up) h.up(); }));
   window.addEventListener('click', (e) => { if (e.isTrusted && performance.now() - eat < 350 && shell.contains(e.target)) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);     // 押したあとに出た物まで、同じ指で押さない
 }
+{ const on = (b) => b.classList.toggle('on', /停止|中$/.test(b.textContent)); ['btnAutoSakibare', 'btnAutoHit', 'btnRushAuto'].forEach(id => { const b = document.getElementById(id); new MutationObserver(() => on(b)).observe(b, { childList: true, characterData: true, subtree: true }); }); }     // ★v19.19 動いている間は、ボタンが光る
 function paintDock() {     // 演出中：RUSHオートは「このあと続けるか」を切り替えられる
   const rdy = !!pushReady(), f2 = !!(window.Fx2 && Fx2.on()), c = rdy && f2 ? window.__btnC || '' : '', im = btnPush.firstElementChild, src = 'bt_' + (!rdy ? 'off' : { red: 'r', gold: 'g', rainbow: 'rb' }[c] || 'w') + '.webp';
   if (btnPush.dataset.c !== c) btnPush.dataset.c = c; if (btnPush.dataset.s !== src) { btnPush.dataset.s = src; im.src = src; }     // 期待度の色（白・赤・金・虹）も、下のPUSHで見せる
@@ -1105,7 +1106,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.18';
+const APP_VERSION = 'v19.19';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;

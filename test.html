@@ -5,7 +5,7 @@
   <style>#nameModal{display:none!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="v19.18">
+  <meta name="app-version" content="v19.19">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -287,8 +287,7 @@
     /* 下部ドック（操作ボタンを画面下に固定） */
     #controlDock {
       position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 42;
-      width: min(100%, 680px); border-radius: 16px 16px 0 0;
-      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+      width: min(100%, 680px); height: calc(104px + env(safe-area-inset-bottom, 0px));
       background: #1a0a07;      /* ★v18.00 後ろをぼかすのをやめて、ふつうの色に（毎コマのぼかし計算をなくす） */
     }
 
@@ -561,15 +560,31 @@
   @media (max-width:350px) { .kbar .kl { display:none; } }
   .kbar:has(#testPill:not(.hidden)) .kl { display:none; }
   /* 真ん中のPUSH：液晶にボタンが出ている間だけ、起き上がって大きくなる */
-  .dk { display:grid; grid-template-columns:1fr 108px 1fr; grid-template-rows:40px 40px; gap:6px 4px; transition:opacity .15s; }
+  /* ★v19.19 操作枠：実機の白い台。左右のランプの帯は、筐体のランプと同じ色に光る（data-lc）。ボタンは黒つやの板で、ふちの色が種類、光っている間がオン */
+  .dk-w { position:absolute; top:0; left:0; width:calc(50% - 38px); height:104px; pointer-events:none; } .dk-w.wr { left:auto; right:0; transform:scaleX(-1); } .dk-w img { position:absolute; inset:0; width:100%; height:100%; max-width:none; } .dk-w .l { opacity:0; transition:opacity .16s; }
+  #controlDock:not([data-lc]) .dk-w .white, #controlDock[data-lc=white] .dk-w .white, #controlDock[data-lc=blue] .dk-w .blue, #controlDock[data-lc=green] .dk-w .green, #controlDock[data-lc=purple] .dk-w .purple, #controlDock[data-lc=red] .dk-w .red, #controlDock[data-lc=gold] .dk-w .gold, #controlDock[data-lc=rainbow] .dk-w .rainbow { opacity:1; }
+  #controlDock[data-lc=rainbow] .dk-w .rainbow { animation:btHue .9s linear infinite; }
+  #controlDock:has(#btnPush.oc-w) .dk-w .l { opacity:0; } #controlDock:has(#btnPush.oc-w) .dk-w .white { opacity:1; }
+  #controlDock.lampoff .dk-w .l { opacity:0 !important; } #controlDock.lampoff :is(.dk-w, .dk-push) { filter:brightness(.4); } #controlDock:has(.dk-push.oc-d) :is(.dk-w, .dk-push) { filter:brightness(.3) saturate(.6); }
+  .dk { position:absolute; left:8px; right:8px; top:22px; display:grid; grid-template-columns:1fr calc(15.8% + 66px) 1fr; grid-template-rows:37px 37px; gap:2px 0; transition:opacity .15s; }
+  #controlDock .dk > button { position:relative; width:100%; height:100%; padding:0; border:0; border-radius:0; box-shadow:none; background:0 0/100% 100% no-repeat; color:#fff; font-weight:900; font-size:12px; white-space:nowrap; text-shadow:0 1px 2px #000, 0 0 3px #000; user-select:none; -webkit-user-select:none; transition:filter .1s, translate .06s, opacity .15s; }
+  #controlDock .dk > button:active { translate:0 2px; filter:brightness(1.35); }
+  #controlDock .dk > .dk-h { background-image:url(dk_h_off.webp); padding-left:42px; touch-action:none; } #controlDock .dk-h.handle-btn-active { background-image:url(dk_h_on.webp); transform:none; box-shadow:none !important; translate:0 1px; }
+  .dk-h::before { content:''; position:absolute; left:2px; top:50%; width:44px; height:44px; margin-top:-22px; background:url(dk_knob.webp) 0 0/100% 100%; transition:rotate .18s ease-out; } .dk-h.handle-btn-active::before { rotate:48deg; }      /* 回している間は、ハンドルがひねられる */
+  .dk-h small { display:block; font-size:9px; font-weight:700; opacity:.8; margin-top:2px; line-height:1.3; }
+  #btnAutoSakibare { background-image:url(dk_sb_off.webp) !important; } #btnAutoSakibare.on { background-image:url(dk_sb_on.webp) !important; } #btnAutoHit { background-image:url(dk_at_off.webp) !important; } #btnAutoHit.on { background-image:url(dk_at_on.webp) !important; }
+  #btnRushAuto { background-image:url(dk_ru_off.webp) !important; } #btnRushAuto.on { background-image:url(dk_ru_on.webp) !important; }
+  .bt-u, .bt-m { -webkit-mask:linear-gradient(90deg,transparent 1px,#000 7px,#000 calc(100% - 7px),transparent calc(100% - 1px)); mask:linear-gradient(90deg,transparent 1px,#000 7px,#000 calc(100% - 7px),transparent calc(100% - 1px)); }
+  @media (max-width:350px) { #controlDock .dk > .dk-h { padding-left:34px; } .dk-h::before { left:0; width:36px; height:36px; margin-top:-18px; } .dk-h small { font-size:7.5px; } #controlDock .dk > #btnRushAuto { font-size:13px; } #controlDock .dk > button { font-size:11px; } }
+  #controlDock.lampoff .dk > button { filter:brightness(.6); }
   .dk.hidden { display:none; } .dk > :nth-child(1) { grid-area:1/1/3/2; } .dk > :nth-child(2) { grid-area:1/3; } .dk > :nth-child(3) { grid-area:2/3; }
-  #btnRushAuto { grid-area:1/3/3/4 !important; height:86px !important; font-size:14px !important; }
+  #controlDock #btnRushAuto { grid-area:1/3/3/4; font-size:15px; }
   .dk.dim > * { opacity:.38; } .dk.dim > :nth-child(n+2):not(#btnRushAuto) { pointer-events:none; } .dk.dim > #btnRushAuto { opacity:.8; }
   .push-on .dk.dim > * { opacity:.25; }
   #busyNotice:not(.hidden) { position:absolute; inset:0; z-index:5; pointer-events:none; } #busyNotice:not(:empty) { background:#1a0a07; }
   /* ★v19.18 真ん中のPUSH：実機と同じ「白い台に、透明な筒のボタンが立つ」形。うしろの壁・ボタン・手前の台の3枚を重ね、ボタンだけが動く。光り方（白・赤・金・虹）は、光が当たった台も一緒に変わる */
   html.fx2 #controlDock { overflow:hidden; }
-  .dk-push { position:absolute; left:50%; top:0; margin-left:-58px; width:116px; height:104px; clip-path:inset(1px 3px 2px round 12px); pointer-events:none; z-index:3; }
+  .dk-push { position:absolute; left:50%; top:0; margin-left:-58px; width:116px; height:104px; pointer-events:none; z-index:3; }
   .dk-push img { position:absolute; left:0; top:0; width:116px; height:104px; max-width:none; display:block; pointer-events:none; }
   .bt-u, .bt-m { position:absolute; inset:0; z-index:1; } .bt-m { z-index:3; } .bt-l { opacity:0; transition:opacity .15s; }
   #btnPush { position:absolute; left:0; top:0; z-index:2; width:116px; height:104px; padding:0; border:0; background:none; pointer-events:auto; touch-action:manipulation; transition:translate .14s cubic-bezier(.3,1.4,.5,1); }
@@ -591,7 +606,6 @@
   .howS { border-radius:12px; background:rgba(0,0,0,.5); border:1px solid rgba(146,64,14,.6); padding:10px; } .howS h4 { margin:0 0 6px; font-size:13px; font-weight:900; color:#fcd34d; }
   .howS table { width:100%; border-collapse:collapse; font-size:12px; } .howS th { text-align:left; white-space:nowrap; padding:5px 10px 5px 0; color:#fcd34d; vertical-align:top; } .howS td { padding:5px 0; border-bottom:1px solid rgba(255,255,255,.08); color:#fff; }
   .howS ol { margin:0; padding-left:1.4em; list-style:decimal; font-size:12px; line-height:1.6; color:#fff; } .howS b { color:#fcd34d; }
-    .handle-btn-active { transform: scale(0.96); box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), inset 0 0 12px rgba(255, 255, 255, 0.5) !important; border-color: #fef08a !important; }
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #1a0b05; }
@@ -937,7 +951,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 z-[900] bg-black/86 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="w-full max-w-md my-auto rounded-3xl bg-gradient-to-b from-[#2a1008] via-[#18080a] to-[#0c0406] border-2 border-amber-500/80 p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-amber-800/60 pb-2">
-        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.18</span></h3>
+        <h3 class="text-sm font-black text-amber-300">⚙️ 設定 <span id="verText" class="text-[10px] font-bold text-amber-200/80">v19.19</span></h3>
         <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-black/60 text-amber-200 border border-amber-700/70 active:scale-95">閉じる</button>
       </div>
 
@@ -1448,17 +1462,18 @@
       </div>
 
       <!-- ③ 親指操作コントロールパネル（1文字改行ゼロ・高さ完全統一） -->
-      <section id="controlDock" class="rounded-2xl bg-[#1a0a07]/92 border border-amber-700/50 p-2 shadow-xl flex items-center gap-2">
-        <div class="flex-1 min-w-0">
+      <section id="controlDock">
+        <span class="dk-w wl"><img src="dk_w_off.webp" alt=""><img class="l white" src="dk_w_w.webp" alt=""><img class="l blue" src="dk_w_b.webp" alt=""><img class="l green" src="dk_w_n.webp" alt=""><img class="l purple" src="dk_w_p.webp" alt=""><img class="l red" src="dk_w_r.webp" alt=""><img class="l gold" src="dk_w_g.webp" alt=""><img class="l rainbow" src="dk_w_rb.webp" alt=""></span><span class="dk-w wr"><img src="dk_w_off.webp" alt=""><img class="l white" src="dk_w_w.webp" alt=""><img class="l blue" src="dk_w_b.webp" alt=""><img class="l green" src="dk_w_n.webp" alt=""><img class="l purple" src="dk_w_p.webp" alt=""><img class="l red" src="dk_w_r.webp" alt=""><img class="l gold" src="dk_w_g.webp" alt=""><img class="l rainbow" src="dk_w_rb.webp" alt=""></span>
+        <div>
           <div id="normalControls" class="dk">
-            <button id="btnTouchHandle" class="dk-h px-1 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転<br>長押しで連続</small></button>
-            <button id="btnAutoSakibare" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-rose-600 to-red-800 hover:from-rose-500 text-white shadow border border-rose-400/60 active:scale-95 transition whitespace-nowrap">先バレ</button>
-            <button id="btnAutoHit" class="h-10 px-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-gradient-to-b from-amber-500 to-rose-700 hover:from-amber-400 text-white shadow border border-amber-300/70 active:scale-95 transition whitespace-nowrap">当たりオート</button>
+            <button id="btnTouchHandle" class="dk-h">ハンドル<small>タップで1回転<br>長押しで連続</small></button>
+            <button id="btnAutoSakibare">先バレ</button>
+            <button id="btnAutoHit">当たりオート</button>
           </div>
 
           <div id="rushControls" class="hidden dk">
-            <button id="btnRushTouchHandle" class="dk-h px-1 rounded-xl font-black text-xs bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-slate-950 shadow border border-yellow-200/80 transition select-none touch-none whitespace-nowrap">ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転<br>長押しで連続</small></button>
-            <button id="btnRushAuto" class="h-10 px-2 rounded-xl font-black text-xs bg-gradient-to-b from-fuchsia-700 to-purple-900 hover:from-fuchsia-600 text-white shadow active:scale-95 transition whitespace-nowrap">RUSHオート</button>
+            <button id="btnRushTouchHandle" class="dk-h">ハンドル<small>タップで1回転<br>長押しで連続</small></button>
+            <button id="btnRushAuto">RUSHオート</button>
           </div>
 
           <div id="busyNotice" class="hidden flex items-center justify-center text-xs font-black text-amber-300 whitespace-nowrap"></div>
@@ -1521,8 +1536,8 @@
   <script src="t/rem3d.js?v=6"></script>
   <script src="t/newfx.js?v=14"></script>
   <script src="t/records.js?v=5"></script>
-  <script src="t/game.js?v=46"></script>
-  <script src="t/fx2.js?v=58"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
+  <script src="t/game.js?v=47"></script>
+  <script src="t/fx2.js?v=59"></script>   <!-- ★v19 大幅アップデート（いまはテストモードの中だけ） -->
    <script src="t/start.js?v=3"></script>
 </body>
 </html>
