@@ -1724,9 +1724,9 @@ function fireImageRipSlash(sourceKind = 'restart') {
   } else if (sourceKind === '300' && Assets.getVStock('bg300')) {
     const b = Assets.getVStock('bg300'), v = Assets.getVStock('v300');
     frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${b}" class="absolute inset-0 w-full h-full object-cover">${v ? `<img src="${v}" class="relative z-10 max-h-[60%] object-contain">` : ''}</div>`;
-  } else if (sourceKind === '1500' && Assets.getVStock('bg1500')) {
-    const b = Assets.getVStock('bg1500'), v = Assets.getVStock('v1500');
-    frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${b}" class="absolute inset-0 w-full h-full object-cover">${v ? `<img src="${v}" class="relative z-10 max-h-[60%] object-contain">` : ''}</div>`;
+  } else if (/^(15|45)00$/.test(sourceKind) && Assets.getVStock('bg1500')) {
+    const b = sourceKind === '4500' ? 'kin_hikari.webp' : Assets.getVStock('bg1500'), v = Assets.getVStock('v1500');
+    frontHtml = `<div class="w-full h-full bg-black relative flex items-center justify-center"><img src="${b}" class="absolute inset-0 w-full h-full object-cover">${v ? `<img src="${v}" class="relative z-10 max-h-[60%] object-contain">` : ''}${sourceKind === '4500' ? `<div class="rip-num">${bonusMainTitle.innerHTML}</div>` : ''}</div>`;
   } else {
     firePhysicalSplitSlash();
     return;
@@ -3236,7 +3236,7 @@ const OniFx = (() => {
     el.style.setProperty('--n', String(String(str).length));
     [...String(str)].forEach(ch => {
       const n = parseInt(ch, 10);
-      const url = (String(str) === '6000' && n === 6 && Gold6.get()) || Assets.getDigit(clampDigit08(n));   // 「6000」の6だけ0と同じ金色
+      const url = (/^6(000)?$/.test(String(str)) && n === 6 && Gold6.get()) || Assets.getDigit(clampDigit08(n));   // 「6000」の6だけ0と同じ金色
       const cell = document.createElement('div'); cell.className = 'oni-count-cell';
       if (url) { const im = document.createElement('img'); im.src = url; im.alt = ch; im.className = 'oni-count-img'; cell.appendChild(im); }
       else cell.innerHTML = `<span class="oni-count-fallback ${n % 2 === 1 || n === 0 ? 'gold-grad-text' : 'cyan-grad-text'}">${ch}</span>`;
@@ -3270,7 +3270,24 @@ const OniFx = (() => {
     popIn(el, dur, from);
     return el;
   }
+  // ★v19.23 うしろで弾ける光・炎は、全部絵で出す（動かすのは大きさと透明度だけ）
+  const fx2 = () => !!(window.Fx2 && Fx2.on());
+  function pic(src, { o = 1, from = 1.5, to = 1, dur = 260, drift = 1.12 } = {}) {
+    const d = layer('back', 'ofx'); d.innerHTML = `<img src="${src}" alt="">`;
+    d.animate([{ opacity: 0, transform: `scale(${from})` }, { opacity: o, transform: `scale(${to})` }], { duration: dur, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' });
+    d.firstChild.animate([{ transform: 'scale(1)' }, { transform: `scale(${drift})` }], { duration: 1600, easing: 'linear', fill: 'both' });
+    return d;
+  }
+  function fire(o = .8, sp = 620) {     // 下から上へ流れ続ける炎
+    const d = layer('back', 'ofx ofk'), i = '<img src="ku_hikari.webp" alt="">'; d.innerHTML = `<div>${i}${i.replace('<img', '<img class="fl"')}${i}</div>`;
+    d.animate([{ opacity: 0 }, { opacity: o }], { duration: 130, fill: 'both' });
+    d.firstChild.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-66.6667%)' }], { duration: sp, iterations: Infinity });
+    return d;
+  }
+  const fade = (d, ms = 160) => { if (d) d.animate([{ opacity: getComputedStyle(d).opacity }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).onfinish = () => d.remove(); };
+  function flash(ms = 260) { const d = layer('front'); d.style.background = '#fff'; d.animate([{ opacity: .95 }, { opacity: 0 }], { duration: ms, fill: 'both' }).onfinish = () => d.remove(); }
   function rays(rgb = '254,240,138', hue = false) {
+    if (fx2()) return pic(hue ? 'niziiro.jpg' : 'kin_hikari.webp', { o: hue ? 1 : .9 });
     const d = layer('back', `oni-rays${hue ? ' oni-rays-hue' : ''}`);
     d.style.setProperty('--ray-rgb', rgb);
     d.animate([{ transform: 'rotate(0deg)', opacity: 0 }, { transform: 'rotate(40deg)', opacity: 1, offset: 0.15 }, { transform: 'rotate(360deg)', opacity: 1 }],
@@ -3308,6 +3325,8 @@ const OniFx = (() => {
     await wait(430, token);
   }
 
+  let heatEl = null;
+  function heat(n) { if (!fx2()) return; if (heatEl && heatEl.isConnected) fade(heatEl, 120); heatEl = n === 3 ? null : n === 2 ? fire(.4, 900) : n === 1 ? fire(.95, 420) : null; }
   const RING = { 3: ['#7dd3fc', 200, 5], 2: ['#fbbf24', 240, 6], 1: ['#fef08a', 300, 9], 0: ['#f9a8d4', 340, 10] };
 
   // ★v9.30 本家どおり：当たりは必ず 0 まで数える（0＝大当り濃厚）。1 は約60%（ハズレでも1で割れることがある）
@@ -3317,6 +3336,7 @@ const OniFx = (() => {
     for (const n of seq) {
       if (prev) retire(prev, 100);
       const el = countShow(String(n), { tone: n === 0 ? (withZero ? 'rainbow' : '1') : String(n), from: n === 3 ? 1.9 : 1.7, small });
+      heat(n);
       const [col, r, lw] = RING[n];
       FxCanvas.spawnRing(col, r, lw);
       if (n === 3) StudioAudio.playSoftHeartbeat();
@@ -3343,6 +3363,7 @@ const OniFx = (() => {
     for (const n of seq) {
       if (prev) retire(prev, 100);
       const el = countShow(String(n), { tone: String(n), from: n === 3 ? 1.9 : 1.7 });
+      heat(n);
       const [col, r, lw] = RING[n];
       FxCanvas.spawnRing(col, r, lw);
       if (n === 3) StudioAudio.playSoftHeartbeat();
@@ -3359,11 +3380,22 @@ const OniFx = (() => {
     const show = (n, rb) => countShow(String(n), { tone: rb ? '1' : '3', dur: 170, from: 1.9 });
     let p = show(3); StudioAudio.playSoftHeartbeat(); const o = Fx2.ochi(token, { dark: 1030, buru: 0 }); o.catch(() => {}); await wait(900, token);
     retire(p, 70); p = show(4); StudioAudio.playSoftHeartbeat(); await o;
-    retire(p, 70); p = show(5, true); await wait(620, token); setPremiaFrame(true); retire(p, 90);
-    const big = countShow('6000', { tone: 'rainbow', dur: 200, from: 2.1 }); StudioAudio.playFile('niji'); rays('255,255,255', true); beat(big, 220, 1.08); await wait(620, token); retire(big, 160, 1.5);
+    retire(p, 70); p = show(5, true); pic('kin_hikari.webp'); await wait(560, token); setPremiaFrame(true); retire(p, 70);
+    p = show(6, true); pic('niziiro.jpg', { from: 1.9 }); StudioAudio.playFile('niji'); beat(p, 200, 1.08); await wait(480, token); retire(p, 150, 2.6); await wait(110, token);
   }
 
   async function premiumCount(token) {
+    if (fx2()) {     // ★v19.23 3 → 4 → 5 → 6 と、数字とうしろの光が1つずつ大きくなる。6がそのまま飛び出して、6000の画面へつながる
+      const B = { 4: ['kin_hikari.webp', .55], 5: ['kin_hikari.webp', 1], 6: ['niziiro.jpg', 1] }; let p = null, bg = null;
+      for (let n = 3; n <= 6; n++) {
+        if (p) retire(p, 70);
+        p = countShow(String(n), { tone: n >= 4 ? '1' : '3', dur: n === 3 ? 170 : 130, from: 1.5 + (n - 3) * .25 }); p.parentElement.style.scale = .8 + (n - 3) * .1;
+        if (n === 3) StudioAudio.playSoftHeartbeat(); else { const old = bg; bg = pic(B[n][0], { o: B[n][1], from: 1.3 + (n - 3) * .2 }); if (old) setTimeout(() => old.remove(), 260); StudioAudio.playFile(n === 6 ? 'niji' : n === 5 ? 'ban' : 'slam'); spShake(lcdFrame, (n - 3) * 4); }
+        if (n === 6) setPremiaFrame(true);
+        await wait([420, 360, 380, 620][n - 3], token);
+      }
+      retire(p, 170, 2.8); await wait(120, token); return;
+    }
     let prev = null;
     for (let n = 3; n <= 6; n++) {
       if (prev) retire(prev, 70);
@@ -3386,6 +3418,12 @@ const OniFx = (() => {
 
   // テンパイ煽り：図柄の列を上下から挟む光のビーム＋中央リールの脈動（プレミア図柄は放射光つき）。文字は出さない
   function tenpai({ premium = false, dig = 0 } = {}) {
+    if (fx2()) {     // ★v19.23 赤い線と丸い光をやめて、左右の図柄がドンと止まり、うしろを炎が駆け上がる。7・0は金の光が弾ける
+      const f = premium && (dig === 7 || dig === 0) ? [pic(dig === 0 ? 'niziiro.jpg' : 'kin_hikari.webp')] : [fire(.9, 460)];
+      [0, 2].forEach(i => { const e = oniReels[i]; if (e) e.animate([{ scale: 1.45 }, { scale: .94, offset: .6 }, { scale: 1 }], { duration: 240, easing: 'ease-out' }); });
+      StudioAudio.playFile('slam'); spShake(lcdFrame, 4);
+      return { stop: () => f.forEach(d => fade(d, 130)) };
+    }
     const nodes = [];
     const rowR = oniReels[1] ? oniReels[1].getBoundingClientRect() : null;
     const stR = oniRushStage.getBoundingClientRect();
@@ -3416,7 +3454,9 @@ const OniFx = (() => {
     setTimeout(() => { try { d.remove(); } catch (e) {} }, 2300);
     return d;
   }
-  return { clearAll, countHit, countMiss, premiumCount, ochiCount, tenpai, radiate };
+  // 中の図柄が止まって揃った瞬間：白い爆発が、図柄のうしろで弾ける
+  function align() { if (!fx2()) return; const d = layer('back', 'ofx ofb'); d.innerHTML = '<img src="kiri_baku.webp" alt="">'; d.animate([{ opacity: 1, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.5)', offset: .5 }, { opacity: 0, transform: 'scale(1.9)' }], { duration: 420, easing: 'ease-out', fill: 'both' }).onfinish = () => d.remove(); const m = oniReels[1]; if (m) m.animate([{ scale: 1.6 }, { scale: .95, offset: .6 }, { scale: 1 }], { duration: 220, easing: 'ease-out' }); }
+  return { align, clearAll, countHit, countMiss, premiumCount, ochiCount, tenpai, radiate };
 })();
 
 // ハズレのテンパイ図柄：1-6,8 のみ。0 / 7 のテンパイは必ず当たり（ガセ無し）
@@ -3456,7 +3496,7 @@ async function playOniTotsuAtariPause({ is6000, bonusType = null, fixedDig = nul
   BgmEngine.cut();
   const bType = bonusType || (state.pendingRushHit && state.pendingRushHit.type) || (is6000 ? 'BONUS_6000' : 'BONUS_1500');
   const winDig = fixedDig !== null ? fixedDig : pickRushRuleDigit(bType, hadNotice);
-  setOniReels(winDig, winDig, winDig, { spinning: false, hitLock: true });
+  setOniReels(winDig, winDig, winDig, { spinning: false, hitLock: true }); if (!quick) OniFx.align();
 
   if (winDig === 0 || winDig === 7) setPremiaFrame(true);
   if (!quick) StudioAudio.playSoftHeartbeat();     // quick：予告の中でもう揃っている時は、止まる間を置かない
@@ -3513,8 +3553,9 @@ async function playOnigakariCountdown({ isHit, is6000, bonusType = null, fixedDi
 
   if (!isHit) { setOniReels(tpDig, tpMid, tpDig, { tenpaiSide: false, midSpin: false }); }
   if (isHit) {
+    if (premium && window.Fx2 && Fx2.on()) { setOniReels(0, 0, 0, { spinning: false, hitLock: true }); return { note, winDig: 0, straight: true }; }     // 6まで数えたら、間を置かずに6000の画面へ
     const wd = await playOniTotsuAtariPause({ is6000, bonusType, fixedDig: winDig, hadNotice: true, token });
-    return { note, winDig: wd };
+    return { note, winDig: wd, big: premium || /小さい/.test(note) };
   }
   return { note: '', winDig: null };
 }
@@ -3903,11 +3944,13 @@ async function runCountUpBreak6000({ rushMode = 'onigakari', iwakanAnswer = '', 
       bonusMainTitle.className = 'text-3xl sm:text-4xl font-black rainbow-grad-text count-break-pop num-fixed';
       scenePanes.bonus.dataset.pay = `${st.val}個 獲得`; bonusMainTitle.textContent = `${st.val} BONUS!!`; bonusDesc.textContent = st.desc;
       FxCanvas.spawnRing(st.color, 300, 9); FxCanvas.burstRainbow(52);
+      if (window.Fx2 && Fx2.on()) Fx2.upStep(st.val === '3,000' ? 1 : 2);
       await wait(680, token);
     }
 
+    bonusMainTitle.getAnimations().filter(x => x.id === 'upstep').forEach(x => x.cancel());
     lcdFrame.classList.remove('shake-mid');
-    StudioAudio.playAtari(true); StudioAudio.playSlash(); fireImageRipSlash('1500');
+    StudioAudio.playAtari(true); StudioAudio.playSlash(); fireImageRipSlash(window.Fx2 && Fx2.on() ? '4500' : '1500');
     setAmbientBg('rainbow'); setSunburst(true); triggerLamp('rainbow', '6,000!!');
     showFullscreenOverlay({
       mode: 'rainbow', sub: '限界突破', main: '超・鬼がかり 6,000 BONUS!!',

@@ -378,6 +378,11 @@ const Fx2 = (() => {
       if (buru) await wait(buru, tok);
     } catch (e) { end(); throw e; }
   }
+  // ★v19.23 1500 → 3000 → 4500 の上乗せ：段が上がるたびに、うしろで金の光が強く弾けて、数字が一回り大きくなる。4500で虹縁、6000で全部が虹
+  function upStep(n) {
+    const l = ensureBonusBgLayer(); if (!l) return; const im = document.createElement('img'); im.className = 'art-bg'; im.src = 'kin_hikari.webp'; im.alt = ''; l.appendChild(im);
+    im.animate([{ opacity: 0, scale: 1.9 }, { opacity: n === 1 ? .6 : 1, scale: 1.25, offset: .4 }, { opacity: n === 1 ? .55 : 1, scale: n === 1 ? 1.1 : 1.35 }], { duration: 420, easing: 'ease-out', fill: 'both' }); bonusMainTitle.animate([{ scale: 1.9 }, { scale: .94, offset: .6 }, { scale: 1 + n * .07 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }).id = 'upstep'; shake(6 + n * 4, 320); if (n === 2) setPremiaFrame(true);
+  }
   const drop = (mute = false) => { if (on()) ochi(0, { dark: 240, buru: 0, quick: true, mute }).catch(() => {}); };     // 落ちブルの音が鳴る所では、どこでもボタンが落ちる
   // ★v19.05 押す所がない時も、沈む・短い音・軽い振動だけは返す（裏ボタンのふるえは消さない）
   function idlePush() { snd('playPush'); if (!$('btnPush').classList.contains('sb-buru')) try { vibe(12); } catch (e) {} }
@@ -1196,7 +1201,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, ochi, drop, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, ochi, drop, upStep, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）
