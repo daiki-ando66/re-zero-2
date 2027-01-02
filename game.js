@@ -1085,7 +1085,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.06';
+const APP_VERSION = 'v19.07';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1412,11 +1412,10 @@ async function afterBonusReserveCheck(prevType) {
     state.reserveQueue = skip > 0 ? slots.slice(skip) : slots; updateRes4Dots(state.reserveQueue.length);
     state.stLookaheadQueue = skip > slots.length ? extSlots.slice(skip - slots.length) : extSlots;      // 判定窓で前倒し抽選した5回転目以降（6000以外の当選を含む）をそのまま消化
     state.stRemaining = SPEC.ST_TOTAL - skip;
-    // ★v19 Re:ady → GO!：突入・Re:Start・6000のあとだけ。オートの時は再開までの間に重ねて出すので、待ち時間は増えない
+    // ★v19 Re:ady → GO!：突入・Re:Start・6000のあとだけ。重ねて出すだけで、操作は待たせない（★v19.07 手動でも、出ている間から回せる）
     if (window.Fx2 && Fx2.on()) {
       const gold = !!(hitSlot && !initRun && hitSlot.bonusType !== 'RESTART' && (state.hasVStock || Math.random() < 0.5));     // 保留の中に当たりがある時だけ、金になることがある
-      if (!state.autoResume) { clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); updateStatsUI(); setControlMode('BUSY'); const ms = Fx2.readyGo(prevType, { gold }); if (ms) await wait(ms, tok); }
-      else setTimeout(() => { if (tok === seqToken && state.phase === 'RUSH') Fx2.readyGo(prevType, { gold }); }, 0);
+      setTimeout(() => { if (tok === seqToken && state.phase === 'RUSH') Fx2.readyGo(prevType, { gold }); }, 0);
     }
     state.phase = 'RUSH';
     state.rgGap = prevType === 'BONUS_1500' || prevType === 'BONUS_300' ? 0 : 700;
@@ -1955,6 +1954,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 }
 
 function handleRushEvent(ev, { fromAuto = false } = {}) {
+  if (window.Fx2) Fx2.rgSkip();
   if (!ev) return;
   dropIwAns();
   if (window.Fx2) Fx2.tension(ev.type === 'MISS' && !infiniteRushMode ? state.stRemaining : 0);

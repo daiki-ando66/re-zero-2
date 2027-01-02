@@ -146,7 +146,6 @@ const Fx2 = (() => {
   .f2-total .tt { position:absolute; left:12%; right:2%; bottom:5%; } .f2-total .t { display:block; height:7.5cqh; margin:0 0 .5cqh 2%; } .f2-total .n { display:flex; align-items:flex-end; justify-content:center; will-change:transform; } .f2-total .n img { height:16.5cqh; } .f2-total .n .p { height:8.5cqh; margin-left:1cqw; }
   .f2-total .la { position:absolute; inset:0; width:100%; height:100%; }
   .f2-total .wh { position:absolute; inset:0; background:#fff; opacity:0; }
-  html.fx2 #cabinetShell:has(.f2-total .rm) #railRem { translate:-115% 0; }
   /* ウルガルムとの対決 */
   html.fx2 #f2Art.urga i { display:block; left:0; right:0; bottom:0; top:0; height:100%; background:url(urga_tate.webp) 50% 60%/cover no-repeat; }
   /* Re:Start */
@@ -175,7 +174,7 @@ const Fx2 = (() => {
   .f2-ku { position:absolute; inset:0; z-index:3; overflow:hidden; } .f2-ku img { display:block; max-width:none; max-height:none; } .f2-ku .k3 { position:absolute; left:0; top:0; width:100%; height:300%; will-change:transform; } .f2-ku .k3 img { width:100%; height:33.3334%; } .f2-ku .fl { transform:scaleY(-1); } .f2-ku .ks { position:absolute; left:10.4%; top:0; width:49.8%; height:59.9%; will-change:transform; }
   .f2-get { position:absolute; inset:0; z-index:40; overflow:hidden; background:#140600; pointer-events:none; }
   .f2-get img { max-width:none; max-height:none; } .f2-get .cv { width:100%; height:100%; object-fit:cover; } .f2-get .em { position:relative; width:112%; } .f2-get .rd { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .f2-get .rm { width:100%; height:100%; object-fit:cover; object-position:50% 20%; background:url(gold_bg.jpg) center/cover; }
-  .f2-get .g1 { width:106%; margin:0 -3%; display:inline-block; }
+  .f2-get .g1 { width:93%; margin:0 0 0 8%; display:inline-block; }
   .f2-get .lt { position:absolute; left:50%; top:50%; width:86%; aspect-ratio:420/520; background:url(get_lt2.webp) calc(var(--i)*33.333%) 50%/400% 100% no-repeat; }
   /* 鉄の扉 */
   #f2Door { position:fixed; inset:0; z-index:49; overflow:hidden; background:#000; }
@@ -215,9 +214,9 @@ const Fx2 = (() => {
   #f2Mini .lp { right:calc(var(--r) + 3px); top:17.2%; width:25px; border-radius:3px; border:1px solid rgba(235,245,255,.75); filter:brightness(.42) saturate(.55); transition:filter .12s; }
   #cabinetShell:is(.mini-lit, .cabinet-rainbow-glow):not(:has(.f2-chal, .f2-total)) #f2Mini .lp { filter:brightness(1.18) saturate(1.15) drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px #62d0ff); }
   #cabinetShell.mini-lit #f2Mini .lp { animation:f2MiniOn .5s cubic-bezier(.2,1.4,.4,1); } @keyframes f2MiniOn { 0% { scale:1; } 35% { scale:1.5; } 100% { scale:1; } }
-  #f2Mini .pr { right:calc(var(--r) + 1px); bottom:.6%; width:62px; transform-origin:50% 96%; filter:none; }
+  #f2Mini .pr { right:var(--r); bottom:0; width:47px; transform-origin:50% 96%; filter:none; }
   html.fx2 #cabinetShell.cabinet-blackout #f2Mini { filter:brightness(.25); }
-  html.fx2 body:is(.lcd-cover, .nf-cutting, [data-wed="1"], [data-nffs="1"]) #f2Mini { opacity:0; }
+  html.fx2 body:is([data-wed="1"], [data-nffs="1"]) #f2Mini { opacity:0; }     /* 画面まるごとの演出だけ。液晶の演出では消さない */
   /* ---- レムの役物：液晶の左にいつも居る。ふだんは少し引っ込み、光る・揺れる合図の時に身を乗り出す */
   html.fx2 #cabinetShell #railRem { --in:-20%; left:max(0px, calc((var(--fw) - 100vw) / 2)); top:30%; bottom:auto; height:61%; width:auto; aspect-ratio:268/1150; z-index:42; opacity:1 !important; translate:var(--in) 0; transform-origin:0 100%; filter:drop-shadow(3px 2px 5px rgba(0,0,0,.6)); }
   @media (min-width:481px) { html.fx2 #cabinetShell #railRem { --in:0%; } }
@@ -230,7 +229,8 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell:is(.iwakan-rempuru, :has(.rem-glow-strobe)) #railRem { animation:f2Pop 1.1s cubic-bezier(.3,.9,.3,1) both; }
   @keyframes f2Pop { 0%,100% { translate:var(--in) 0; } 14% { translate:4% 0; } 20%,76% { translate:0% 0; } }
   html.fx2 #cabinetShell.rail-rem-off #railRem { filter:brightness(0) drop-shadow(0 0 5px #7fd4ff); } html.fx2 #cabinetShell.cabinet-blackout #railRem { filter:brightness(.2); }
-  html.fx2.f2-norem #cabinetShell #railRem, html.fx2 body:is([data-wed="1"], [data-nffs="1"]) #cabinetShell #railRem { opacity:0 !important; }
+  html.fx2 #cabinetShell #yakumonoRail:has(.yakumono-dropped) { z-index:43; }      /* 落ちてきたロゴは、左のレムより手前 */
+  html.fx2 body:is([data-wed="1"], [data-nffs="1"]) #cabinetShell #railRem { opacity:0 !important; }
   /* ---- RUSH中の表示：左上 RUSH×、右上 残りと RUSH TIME、左下 出玉（実機と同じ数字） */
   .f2n { display:none; } html.fx2 .f2n { display:inline-flex; } html.fx2 :is(#rhN, #rhD, #rushHudPlate small) { display:none; }
   html.fx2 #rushHudPlate { inset:0; padding:0; background:none; border:0; box-shadow:none; border-radius:0; }
@@ -276,7 +276,7 @@ const Fx2 = (() => {
   .sp-full div:has(> img.sp-feather) { width:100%; height:100%; } .sp-full img.sp-feather { width:100%; height:100%; max-height:none !important; object-fit:cover; object-position:50% 100%; filter:none !important; -webkit-mask-image:none; mask-image:none; }
   .sp-full > :not(:has(img.sp-feather)) { display:none !important; }      /* 絵の中に光も虹もあるので、上に重ねていたキラキラと枠は出さない */
   html.fx2 #cabinetShell:has(.f2-seven) #premiaFrameOverlay, html.fx2 #cabinetShell:has(.sp-full, .f2-get) :is(#premiaFrameOverlay, #railHud, #rushHudPlate), .sp-full .sp-imgstars { display:none !important; }
-  html.fx2 #cabinetShell #railRem { transition:translate .25s ease-in; } html.fx2 #cabinetShell:has(.sp-full, .f2-seven, .f2-land, .f2-wk, .f2-get, .f2-re, .f2-rs, .f2p, .f2-gen, .wh-bg) #railRem { translate:-115% 0; }      /* 左の文字に重なるので、この間だけ横へよける */
+
   html.fx2 #lcdFrame:has(#fullscreenOverlay:not(.hidden) .art-hero) .f2-cnt { display:none !important; }
   html.fx2 #lcdFrame:has(.sp-full) div:has(> .sp-btn-img) { bottom:1.5% !important; width:35% !important; }
   /* 鬼がかってますね：液晶いっぱい */
@@ -622,9 +622,12 @@ const Fx2 = (() => {
     rd.animate([{ transform: 'translateX(-46%) skewX(-16deg)', opacity: 0 }, { transform: 'translateX(-1.5%)', opacity: 1, offset: .3 }, { transform: 'translateX(1.5%)', opacity: 1, offset: .88 }, { transform: 'translateX(4%) scale(.84)', opacity: 0 }], { duration: T, fill: 'both' });
     go.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .24 }, { transform: 'scale(1)', opacity: 1, offset: .55 }, { transform: 'scale(2.5)', opacity: 0 }], { duration: 400, delay: T, easing: 'ease-out', fill: 'both' });
     setTimeout(() => { if (d.isConnected) { snd('playDon'); snd('playSlash'); shake(10, 240); try { FxCanvas.spawnRing(gold ? '#fde047' : '#ffb347', 320, 9); } catch (e) {} } }, T);
-    setTimeout(() => d.remove(), 860);
+    setTimeout(() => d.remove(), 860); rg = d;
     return 800;
   }
+  // ★v19.07 Re:ady → GO! の間に回し始めたら、文字はすぐ消す
+  let rg = null;
+  function rgSkip() { const d = rg; if (!d) return; rg = null; if (d.isConnected) d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(() => d.remove(), () => d.remove()); }
 
   // ---------------- 4. 残り10回転：ふちの紫と、右上の小さな札（真ん中の大きな数字は「カウントダウン予告」と紛らわしいので使わない）
   let last = null;
@@ -789,12 +792,10 @@ const Fx2 = (() => {
   }
   // RUSH中：当たりの時だけ、ごくたまに点く
   function rushLamp() { const f = TestMode.active && DevForce.f2mini === 'lamp'; if (f) DevForce.f2mini = null; if (!on() || !(f || Math.random() < MINI.lampR)) return false; lamp(true); return true; }
-  // 左のレム：お試し中は筐体の前に出す。綾波・カヲル・ウェディングの間は出さない（今までの見え方のまま）
+  // 左のレム：お試し中は筐体の前に出す。★v19.07 筐体の物なので、液晶の演出では消さない・動かさない（画面まるごとの演出の間だけ出さない）
   const rem = () => { const e = $('railRem'), s = $('railRemSlot'), host = on() ? $('cabinetShell') : $('lcdBox'); if (!e || !s) return;
     if (!s.querySelector('.f2y')) s.insertAdjacentHTML('beforeend', '<img class="f2y" src="rem_yaku.webp" alt="">');
-    if (e.parentNode !== host) host.prepend(e); noRem(); };
-  const noRem = () => document.documentElement.classList.toggle('f2-norem', !!(keep || lcdFrame.classList.contains('aya-bonus') || (typeof state !== 'undefined' && state.rushAya)));
-  new MutationObserver(noRem).observe(lcdFrame, { attributes: true, attributeFilter: ['class'] });
+    if (e.parentNode !== host) host.prepend(e); };
   // ロゴ役物の色：ランプ・今の画面とそろえる（7色の絵を重ねて、1枚だけ見せる）
   const LOGO = ['white', 'blue', 'green', 'purple', 'red', 'gold', 'rainbow'];
   function logoKey() {
@@ -873,7 +874,7 @@ const Fx2 = (() => {
     return { el: d, shatter, pulse: () => one.animate([{ transform: 'scale(1)', opacity: .55 }, { transform: 'scale(1.05)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, easing: 'ease-out' }) };
   }
   function setOn(v) { want = !!v; sync(); }
-  if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; noRem(); try { return await org(...a); } finally { keep--; noRem(); } }; }
+  if (typeof playKaworuSequence === 'function') { const org = playKaworuSequence; window.playKaworuSequence = async (...a) => { keep++; try { return await org(...a); } finally { keep--; } }; }
 
   // ---------------- 白鯨攻略戦（初当たり3000だけ）：月の夜 → 白鯨が枠の外まで飛びかかる → 長押しで力をためて撃破 → 白鯨討伐3000
   const WH = ['wh_moon.webp', 'wh_gekiha.webp', 'wh_3000.webp', 'wh_bg.webp', 'wh_kujira.webp', 'wh_hou.webp', 'wh_btn.webp', 'wh_naga.webp', 'niziiro.jpg'];
@@ -1004,7 +1005,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { rgSkip, lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）
