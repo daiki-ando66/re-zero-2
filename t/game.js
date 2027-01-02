@@ -1092,7 +1092,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.14';
+const APP_VERSION = 'v19.15';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -2003,28 +2003,17 @@ async function runLastSpin(ev) {
   finishRush(ev.revival || null, !!ev.kaworu);
 }
 
-// ★v19.11 遅い昇格：本物と同じようにRUSHの画面へ戻して見せる（記録・出玉はまだ入れない）。回そうとして押したら、その瞬間に引き裂く
-async function promoBackToRush(type, tok, spin = false) {     // spin：もう一度回り始めてから引き裂く
-  const s = state, keep = [s.rushChains, s.rushDisp, s.rushNet]; setSunburst(false); setBonusSceneBackdrop(null); lcdFrame.classList.remove('fx-restart');
+// ★v19.11 レディーゴーの途中で引き裂く：本物と同じようにRUSHの画面で『Re:ady → GO!』を見せる。回そうとして押したら、その瞬間に引き裂く
+async function promoReadyGo(tok) {
+  const s = state; setSunburst(false); setBonusSceneBackdrop(null); lcdFrame.classList.remove('fx-restart');
   s.hasVStock = s.hasVStockRed = false; setVStockBadge(false); updateRes4Dots(SPEC.ST_RESERVE); s.stRemaining = SPEC.ST_TOTAL; s.phase = 'RUSH';
   clearVisualEffects(); setActiveScene('rush-idle'); applyRushModeVisuals(); setControlMode('RUSH');
-  const hud = () => {     // 画面の数字だけを、当たったあとの値にする
-    if (type !== 'RESTART') { const a = type === 'BONUS_300'; s.rushChains++; s.rushDisp += a ? SPEC.DISP_300 : SPEC.DISP_1500; s.rushNet += a ? SPEC.NET_300 : SPEC.NET_1500; }
-    try { RushHud.update(); UiBatch.text('hudRushRemain', s.stRemaining); } catch (e) {} [s.rushChains, s.rushDisp, s.rushNet] = keep;
-  };
-  hud();
-  s.phase = 'ANIMATING';
-  const re = type === 'RESTART'; if (re) Fx2.readyGo('RESTART');
-  const ms = spin ? (s.autoResume ? (re ? 700 : 160) : 1700) : re ? (Math.random() < .35 ? 250 : 570) : 200 + Math.random() * 600; let hit = null;
+  try { RushHud.update(); UiBatch.text('hudRushRemain', s.stRemaining); } catch (e) {}
+  s.phase = 'ANIMATING'; Fx2.readyGo('RESTART'); let hit = null;     // 裂けるのは『Re:ady』か『GO!』の文字が出ている間（文字の無いすき間では裂けない）
   const press = (e) => { if (e.target.closest && e.target.closest('#rushControls, #btnPush')) { e.preventDefault(); e.stopPropagation(); if (hit) hit(); } };
   ['pointerdown', 'click'].forEach(v => window.addEventListener(v, press, true));
-  try { await Promise.race([wait(ms, tok), new Promise(r => { hit = r; })]);
-    if (spin) {     // オートなら1〜8回転、手で回した時は1〜2回転してから（回転は見せるだけ。抽選も記録もしない）
-      hit = null; Fx2.rgSkip(); const n = s.autoResume ? 1 + Math.floor(Math.random() * 8) : 1 + (Math.random() < .4);
-      for (let i = 0; i < n; i++) { s.stRemaining--; (s.rushMode === 'brain' ? randomBrainMissReels : s.rushMode === 'rem' ? randomRemMissReels : randomOniMissReels)(!!s.autoResume); hud(); await wait(s.autoResume ? 110 : 330, tok); }
-      await wait(60, tok);
-    }
-    lcdFrame.querySelectorAll(':scope > .f2-rg').forEach(e => e.getAnimations({ subtree: true }).forEach(x => x.pause())); } finally { setTimeout(() => ['pointerdown', 'click'].forEach(v => window.removeEventListener(v, press, true)), 400); }
+  try { await Promise.race([wait(Math.random() < .4 ? 200 + Math.random() * 120 : 520 + Math.random() * 90, tok), new Promise(r => { hit = r; })]);
+    lcdFrame.querySelectorAll(':scope > .f2-rg').forEach(e => { e.hold = true; e.getAnimations({ subtree: true }).forEach(x => x.pause()); }); } finally { setTimeout(() => ['pointerdown', 'click'].forEach(v => window.removeEventListener(v, press, true)), 400); }
 }
 
 async function runRush6000Sequence({ forceFake = null, iwakanAnswer = '', crash = null, remainRoll = false } = {}) {
