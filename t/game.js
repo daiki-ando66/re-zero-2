@@ -1081,7 +1081,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.02';
+const APP_VERSION = 'v19.03';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -4021,7 +4021,8 @@ updateStatsUI();
       const r = await fetch(location.pathname + '?vchk=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
       const m = /<meta name="app-version" content="(v[\d.]+)"/.exec(await r.text()); if (!m || !newer(m[1], APP_VERSION)) return;
       shown = true;
-      const b = document.createElement('div'); b.id = 'updBanner'; b.textContent = `🆕 新しいバージョン（${m[1]}）があります　タップで更新`;
+      const b = document.createElement('div'); b.id = 'updBanner'; b.textContent = `新しい${m[1]}があります　タップで更新`;
+      const idle = () => { b.style.display = state.phase === 'NORMAL' && !state.rushOpen && !state.pendingRushHit ? '' : 'none'; }; idle(); setInterval(idle, 300);      // 演出やRUSHの途中では出さない（途中で押すとRUSHが消えるため）
       b.addEventListener('click', () => { try { lifeSync(); if (Records.flushNow) Records.flushNow(); } catch (e) {} setTimeout(() => location.reload(), 150); });
       document.body.appendChild(b);
     } catch (e) {}
