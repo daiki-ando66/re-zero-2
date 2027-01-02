@@ -297,14 +297,14 @@ const Fx2 = (() => {
   html.fx2-res #f2Break { display:block; margin:0 0 8px; font-family:'Noto Sans JP',sans-serif; color:#fff; font-weight:900; }
   html.fx2-res #f2Break > div { background:none; border:0; padding:0; }
   html.fx2-res #f2Break .tt { font-size:22px; letter-spacing:.06em; text-align:left; padding-left:8px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; color:#d8b4fe; } html.fx2-res #f2Break .tt img { height:46px; display:block; }
-  .f2-dg { display:inline-flex; align-items:flex-end; justify-content:center; } .f2-dg img { height:var(--h); width:auto; margin:0 -.5px; } .f2-dg em { font-style:normal; font-size:calc(var(--h)*.3); margin-left:4px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; }
+  .f2-dg { display:inline-flex; align-items:flex-end; justify-content:center; } .f2-dg img { height:var(--h); width:auto; margin:0 -.5px; } .f2-dg em { font-style:normal; color:#ffd54a; font-size:calc(var(--h)*.3); margin-left:4px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; }
   html.fx2-res #f2Break .tm { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0 8px; font-size:30px; line-height:1; font-variant-numeric:tabular-nums; -webkit-text-stroke:5px #0b0612; paint-order:stroke fill; }
-  html.fx2-res #f2Break .tm span { font-size:13px; line-height:1.05; color:#a5c8ff; text-align:center; }
+  html.fx2-res #f2Break .tm span { font-size:13px; line-height:1.05; color:#ffd54a; text-align:center; }
   .f2-dg.gt { vertical-align:middle; } .f2-dg.gt img { margin:0 .5px; }
   html.fx2-res #f2Break .rw { display:grid; grid-template-columns:1.15fr auto 1fr; align-items:center; gap:10px; margin-top:4px; } html.fx2-res #f2Break .rw > img { justify-self:end; height:84px; max-width:100%; object-fit:contain; }
   html.fx2-res #f2Break .rw > u { color:#ffd54a; text-decoration:none; font-size:28px; -webkit-text-stroke:5px #1b0630; paint-order:stroke fill; } html.fx2-res #f2Break .rw .f2-dg { justify-self:start; }
-  html.fx2-res #f2Break .sb { font-size:15px; margin-top:10px; -webkit-text-stroke:4px #0b0612; paint-order:stroke fill; } html.fx2-res #f2Break .sb b { font-size:20px; margin:0 12px 0 3px; }
-  html.fx2-res #resSummaryText { -webkit-text-stroke:3px #0b0612; paint-order:stroke fill; color:#fff; margin-bottom:10px; }
+  html.fx2-res #f2Break .sb { font-size:15px; margin-top:10px; color:#ffd54a; -webkit-text-stroke:4px #0b0612; paint-order:stroke fill; } html.fx2-res #f2Break .sb b { font-size:20px; color:#ffd54a; margin:0 0 0 3px; } html.fx2-res #f2Break .sb s { display:inline-block; white-space:nowrap; text-decoration:none; margin:0 6px 4px; }
+  html.fx2-res #resSummaryText { -webkit-text-stroke:3px #0b0612; paint-order:stroke fill; color:#ffe9a8; margin-bottom:10px; }
   /* 6000の一瞬の間 */
   .f2-hit { z-index:60; } .f2-hit .b, .f2-hit .w { position:absolute; inset:0; background:#000; } .f2-hit .w { background:#fff; opacity:0; }
   .f2-hit .c { position:absolute; left:-20%; width:140%; top:50%; height:7px; margin-top:-3px; background:linear-gradient(90deg,transparent,#fff 15%,#fff 85%,transparent); box-shadow:0 0 22px 5px #c4b5fd; transform:rotate(-24deg) scaleX(0); }
@@ -670,11 +670,11 @@ const Fx2 = (() => {
     document.documentElement.classList.add('fx2-res');
     const sec = Math.max(0, Math.round((Date.now() - (window.__rushT0 || Date.now())) / 1000)), p2 = (n) => String(n).padStart(2, '0');
     const L = (k) => Assets.getLogo(k) || `cut_${k}.webp`, brain = S.rushMode === 'brain';
-    b.innerHTML = `<div class="tt"><img src="gd_total.webp" alt="TOTAL"></div>${(S.rushWeddingCount > 0 && typeof DiaNum !== 'undefined' && DiaNum.html(S.rushDisp, 'min(14vw,68px)', '個')) || digits(S.rushDisp, 'min(17.5vw,84px)', '個', S.rushDisp >= BIG ? 'rd' : 'gd')}
+    b.innerHTML = `<div class="tt"><img src="gd_total.webp" alt="TOTAL"></div>${digits(S.rushDisp, 'min(17.5vw,84px)', '個', S.rushDisp >= BIG || S.rushWeddingCount > 0 ? 'rd' : 'gd')}
       <div class="tm"><span>RUSH<br>TIME</span>${gt(`${p2(Math.floor(sec / 3600))}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)}`, '32px')}</div>
       <div class="rw"><img src="${L(brain ? 'brainRush' : 'oniRush')}" alt="RUSH"><u>×</u>${digits(p2(S.rushChains || 0), '50px')}</div>
       <div class="rw"><img src="${L(brain ? 'brain6000' : 'oni6000')}" alt="6000"><u>×</u>${digits(p2(n6), '50px')}</div>
-      <div class="sb">${rest > 0 ? `${gt(3000, '20px')}<b>×${gt(rest, '20px')}</b>` : ''}${gt(1500, '20px')}<b>×${gt(n15, '20px')}</b>${gt(300, '20px')}<b>×${gt(n3, '20px')}</b>${S.rushRestartCount ? `Re:Start<b>×${gt(S.rushRestartCount, '20px')}</b>` : ''}</div>`;
+      <div class="sb">${rest > 0 ? `<s>${gt(3000, '20px')}<b>×${gt(rest, '20px')}</b></s>` : ''}<s>${gt(1500, '20px')}<b>×${gt(n15, '20px')}</b></s><s>${gt(300, '20px')}<b>×${gt(n3, '20px')}</b></s>${S.rushRestartCount ? `<s>Re:Start<b>×${gt(S.rushRestartCount, '20px')}</b></s>` : ''}</div>`;
     const big = b.querySelector('.tt').nextElementSibling; big.querySelectorAll('img').forEach((e, i) => e.animate([{ transform: 'translateY(-40px) scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: 480 + i * 60, easing: 'ease-out', fill: 'both' }));
   }
   const BIG = 10000;      // 終了画面の合計：1万発からが虹。それより少ない時は金
