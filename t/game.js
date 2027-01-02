@@ -1323,6 +1323,9 @@ async function afterBonusReserveCheck(prevType) {
     DevForce.wedding = false; extSlots = [];
     hitSlot = { hit: true, hitIndex: 1, bonusType: 'BONUS_6000', isReserve: true, remSakibare: false, remPat: 'NORMAL' };
   }
+  if (TestMode.active && DevForce.horyu) {     // テスト専用：保留連
+    hitSlot = { hit: true, hitIndex: 2, bonusType: DevForce.horyu, isReserve: true, remSakibare: false, remPat: 'NORMAL' };
+  }
   const initRun = prevType === 'INIT_1500' || prevType === 'INIT_3000';     // ★v17.02 初当たり直後のRUSH1周目は保留連扱いにしない（告知なし・回数に数えない。ふつうのST当たりとして消化）
   try { if (prevType === 'BONUS_6000' || (hitSlot && hitSlot.isReserve && !initRun)) PlayLog.add('RS', { prev: prevType, idx: hitSlot ? hitSlot.hitIndex : 0, bt: hitSlot ? hitSlot.bonusType : null }); } catch (e) {}
   updateRes4Dots(SPEC.ST_RESERVE);
@@ -1356,12 +1359,18 @@ async function afterBonusReserveCheck(prevType) {
       }
 
       if (hitSlot.bonusType !== 'RESTART') {
-        if (Math.random() < SPEC.HORYUREN_NOTICE_RATE) {
+        const fHr = TestMode.active && DevForce.horyu; DevForce.horyu = null;
+        if (Math.random() < SPEC.HORYUREN_NOTICE_RATE || fHr) {
           state.rushHoryurenCount++; state.reserveQueue = [];
           state.phase = 'ANIMATING'; setControlMode('BUSY'); BgmEngine.cut();
-          await wait(520, tok);
           const isB6 = hitSlot.bonusType === 'BONUS_6000', isB300 = hitSlot.bonusType === 'BONUS_300';
+          const f2h = !!(window.Fx2 && Fx2.on());
+          if (f2h) await Fx2.horyu(tok); else await wait(520, tok);
 
+          if (f2h && !isB6) {     // ★v19 「保留連」の帯のあと、ふだんと同じ 1500／300 の画面をもう一度出す（虹の画面は使わない）
+            showRushFace(hitSlot.bonusType, state.rushMode); triggerLamp('gold', `残保${hitSlot.hitIndex}連!!`);
+            await wait(isB300 ? 1200 : 1280, tok); setSunburst(false); setBonusSceneBackdrop(null);
+          } else {
           StudioAudio.playFile('niji'); setAmbientBg('rainbow'); setSunburst(true);
           triggerLamp('rainbow', `残保${hitSlot.hitIndex}連!!`); FxCanvas.burstRainbow(68);
           const label = isB6 ? '超・鬼がかり 6,000 BONUS!!' : isB300 ? '鬼がかり 300 BONUS!!' : '鬼がかり 1,500 BONUS!!';
@@ -1375,6 +1384,7 @@ async function afterBonusReserveCheck(prevType) {
             extra: '大当り直後の奇跡の連荘!!'
           });
           await wait(1750, tok); hideFullscreenOverlay();
+          }
 
           try { PlayLog.add('I', { bt: hitSlot.bonusType, idx: hitSlot.hitIndex }); } catch (e) {}
           if (isB6) { state.rushChains++; state.rush6000Count++; state.rushDisp += SPEC.DISP_6000; state.rushNet += SPEC.NET_6000; state.balls += SPEC.NET_6000; }
@@ -2291,7 +2301,7 @@ const promoTestMenu = document.getElementById('promoTestMenu');
 const DevForce = { nextRushHit: null, wedding: false, cleanReserve: false, normalHit: null, fx: null, prem: null, kaworu: false,
   hitFx: null, missFx: null, hold: null, cdMode: null, surprise: null, furu: false, akirame: false };   // v9.30：本家演出のテスト用
 function resetDevForce() { DevForce.nextRushHit = null; DevForce.wedding = false; DevForce.cleanReserve = false; DevForce.normalHit = null; DevForce.fx = null; DevForce.prem = null; DevForce.kaworu = false;
-  DevForce.hitFx = null; DevForce.missFx = null; DevForce.hold = null; DevForce.cdMode = null; DevForce.surprise = null; DevForce.furu = false; DevForce.akirame = false; DevForce.f2chal = null; DevForce.f2reach = null; }
+  DevForce.hitFx = null; DevForce.missFx = null; DevForce.hold = null; DevForce.cdMode = null; DevForce.surprise = null; DevForce.furu = false; DevForce.akirame = false; DevForce.f2chal = null; DevForce.f2reach = null; DevForce.horyu = null; }
 
 const TEST_DATA_KEYS = [
   'phase', 'activeScene', 'currentSpin', 'totalNormalSpins', 'firstHits', 'rushHits', 'sakibareTotal', 'sakibareWins',
@@ -2593,6 +2603,8 @@ const NEW_FX_TESTS = {
   n_cdsmall:  { hit: 'BONUS_6000', setup: () => { DevForce.cdMode = 'small'; } },
   n_cd36:     { hit: 'BONUS_6000', setup: () => { DevForce.cdMode = 'prem'; } },
   n_blinksp:  { hit: 'BONUS_6000', setup: () => { DevForce.hold = 'BLINK_SP'; } },
+  n_horyu:    { hit: 'BONUS_1500', setup: () => { DevForce.horyu = 'BONUS_1500'; } },
+  n_horyu6:   { hit: 'BONUS_1500', setup: () => { DevForce.horyu = 'BONUS_6000'; } },
   n_restart:  { hit: 'BONUS_6000', setup: () => { DevForce.surprise = 'restart_roll'; } },
   n_furu:     { hit: 'BONUS_1500', mode: 'brain', setup: () => { DevForce.furu = true; } },
   n_vibe:     { hit: 'BONUS_1500', mode: 'brain', setup: () => { DevForce.hitFx = 'vibe'; } },
