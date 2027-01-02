@@ -204,7 +204,7 @@ const Fx2 = (() => {
   html.fx2 #yakumonoRail { position:absolute; inset:0 0 auto 0; height:13%; background:none; border:0; z-index:40; } html.fx2 #yakumonoLogoImg { width:calc(var(--fw) * .5); height:calc(var(--fw) * .268); } html.fx2 #yakumonoLogoWrap #yakumonoLogoImg { filter:none; opacity:0; } html.fx2 #yakumonoLogoWrap.yakumono-off { filter:none; opacity:1; } #f2Logo { display:none; } html.fx2 #f2Logo { display:block; position:absolute; left:50%; top:50%; width:calc(var(--fw) * .5325); height:calc(var(--fw) * .2928); transform:translate(-50%,-50%); } #f2Logo img { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .14s; } #f2Logo.off { opacity:.25; } html.fx2 #logoPocketShadow { display:none; } html.fx2 #yakumonoRail::before { display:none; }
   html.fx2 #lcdBox { position:absolute; left:8.59%; top:14.04%; width:82.7%; height:77.8%; container-type:size; border:0; border-radius:0; } html.fx2 #lcdFrame { border-radius:0; }
   html.fx2 #lcdBox::before, html.fx2 #lcdBox::after { display:none; }
-  html.fx2 #reserveBar { position:absolute; z-index:41; left:27.3%; width:45.3%; top:93.7%; height:5.2%; padding:0; background:none; border:0; } html.fx2 #reserveLabel, html.fx2 #lampStatusText { display:none; }
+  html.fx2 #reserveBar { display:none; }      /* 保留の丸は画面に出さない（中の抽選はそのまま） */
   html.fx2 #railHud { top:132%; right:10.4%; transform:none; }
   html.fx2 #cabinetShell.cabinet-red-glow #f2Cab .red, html.fx2 #cabinetShell.cabinet-gold-glow #f2Cab .gold, html.fx2 #cabinetShell.cabinet-rem-glow #f2Cab .blue { opacity:1; }
   html.fx2 #cabinetShell.cabinet-rainbow-glow #f2Cab .rb { opacity:1; animation:f2Lamp .7s ease-in-out infinite alternate; } @keyframes f2Lamp { from { opacity:.72; } to { opacity:1; } }
@@ -247,9 +247,7 @@ const Fx2 = (() => {
   html.fx2.f2-br #rushHudPlate .n::before { background-image:url(hd_x_p.webp); } html.fx2.f2-br #rushHudPlate .d::after { width:7.6cqw; aspect-ratio:117/90; background-image:url(hd_pt_p.webp); } html.f2-br .f2n:is(.red, .cyan) { filter:none; }
   .f2-cnt .s6 { height:46px; width:auto; max-width:none; margin-left:-2px; }
   .f2-sp1.gt { --r:.703; background-image:url(sp_gt.webp); } .f2-sp1.gb { --r:.922; margin:0 calc(var(--h) * -.08); background-image:url(sp_gb.webp); } .f2-sp1.gd { --r:.781; margin:0 calc(var(--h) * -.07); background-image:url(sp_gd.webp); } .f2-sp1.rd { --r:.797; background-image:url(sp_rd.webp); }
-  /* 保留：中身の無い丸は出さない。意味のある時（先バレ・違和感）だけ光る */
-  html.fx2 #reserveBar[data-pos] [data-off] { visibility:hidden; }
-  html.fx2 #reserveBar:not([data-pos]) [data-off], html.fx2 #rushMetaHud > [title^="残保留"] { display:none; }
+  html.fx2 #rushMetaHud > [title^="残保留"] { display:none; }
   html.fx2 .lamp-ripple { display:none; } html.fx2 #oniRushStage > .relative { translate:0 -4%; }
   html.fx2 #railHud { max-width:none; margin-top:22px; } html.fx2 #railHud .rush-meta-pill { background:none; border:0; box-shadow:none; padding:0; align-items:center; gap:3px; } html.fx2 #railHud .rush-meta-pill > span:not(.f2n) { font-size:12px; color:#f0dcff; -webkit-text-stroke:3px #1b0630; paint-order:stroke fill; }
   html.fx2 #hudRushRemain { display:none; } .f2n.fade { opacity:0; transition:opacity .2s; } .f2n.red { filter:hue-rotate(115deg) saturate(1.5); } .f2n.cyan { filter:hue-rotate(-50deg) brightness(1.3); }
