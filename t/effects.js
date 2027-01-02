@@ -4128,8 +4128,18 @@ async function runGoldenPromotionSequence({
   const finalLogoKey = finalSound === '6000' ? get6000LogoKey(rushMode) : 'oniRush';
   const ripSource = (fakeRestart || fakeSound === 'restart') ? 'restart' : (fakeSound === '300' ? '300' : (fakeSound === '1500' ? '1500' : null));
   // ★v19.08 切り裂き：斬る → 止まって裂け目から光がもれる（溜め）→ 一気に開く。音は開く瞬間に合わせる
+  // ★v19.11 昇格のタイミングを散らす。どれも、引き裂かれる瞬間までは本物の当たりと同じ流れ
+  //   Re:Start … rew 35% 巻き戻して色が戻った所／go 65% RUSHに戻った『Re:ady → GO!』
+  //   300・1500 … fast 20% 出てすぐ／mid 50% 見終わるころ／idle 30% RUSHに戻って油断した所
+  const fromRe = ripSource === 'restart', r01 = Math.random(), devAt = TestMode.active ? DevForce.promoAt : null; DevForce.promoAt = null;
+  const at = !(ripSource && fakeIsRush && !remainRoll && (mode === 'slash' || mode === 'pokyun') && window.Fx2 && Fx2.on()) ? '' : devAt || (fromRe ? (r01 < .35 ? 'rew' : 'go') : r01 < .2 ? 'fast' : r01 < .7 ? 'mid' : 'idle');
+  let ripNow = false;
   const tear = async (snds) => {
-    if (ripSource && window.Fx2 && Fx2.on()) { const open = await Fx2.rip(ripSource, token); snds(); open(); return; }
+    if (ripSource && window.Fx2 && Fx2.on()) {
+      const open = await Fx2.rip(ripNow ? 'now' : ripSource, token);
+      if (ripNow) { state.phase = 'ANIMATING'; setControlMode('BUSY'); setActiveScene('bonus'); lcdFrame.querySelectorAll(':scope > .f2-rg, :scope > .f2-re').forEach(e => e.remove()); }
+      snds(); open(); return;
+    }
     snds(); if (ripSource) fireImageRipSlash(ripSource); else firePhysicalSplitSlash();
   };
 
@@ -4160,7 +4170,7 @@ async function runGoldenPromotionSequence({
       rollT = setInterval(() => { hudRushRemain.textContent = String(Math.floor(Math.random() * 144) + 1); }, 60);
     }
     let waitRes;
-    try { waitRes = mode === 'hold' ? (await wait(1700, token), null) : await waitInterruptible(rollT ? 1900 : (fakeRestart || fakeSound === 'restart') && window.Fx2 && Fx2.on() ? 900 : 1280, token)     /* ★v19 本物のRe:Startと、止まっている長さをそろえる */; }
+    try { waitRes = mode === 'hold' ? (await wait(1700, token), null) : await waitInterruptible(rollT ? 1900 : at === 'fast' ? 560 : (fakeRestart || fakeSound === 'restart') && window.Fx2 && Fx2.on() ? 900 : 1280, token)     /* ★v19 本物のRe:Startと、止まっている長さをそろえる */; }
     finally { if (rollT) { clearInterval(rollT); hudRushRemain.textContent = rollOrig; } }
 
     if (mode === 'hold') {      // ★ボタン長押し（超プレミア）：1500画面のまま→ヒビ→長押し→押し切ると割れて6000
@@ -4182,6 +4192,9 @@ async function runGoldenPromotionSequence({
       await wait(1100, token); StudioAudio.play6000Fanfare(false); await wait(2000, token);
       lcdFrame.classList.remove('shake-burst'); return;
     }
+
+    if (at === 'rew') { await Fx2.restartGo(token, { stop: true }); await wait(260, token); ripNow = true; }
+    if (at === 'go' || at === 'idle') { if (at === 'go') await Fx2.restartGo(token); await promoBackToRush(fromRe ? 'RESTART' : fakeSound === '300' ? 'BONUS_300' : 'BONUS_1500', token); ripNow = true; }
 
     if (mode === 'pokyun') {
       await tear(() => { StudioAudio.playFile('niji'); StudioAudio.playOchiburu(true); StudioAudio.playSlash(); });
