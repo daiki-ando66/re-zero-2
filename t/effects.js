@@ -4112,10 +4112,9 @@ async function runGoldenPromotionSequence({
     if (finalSound === '6000') {
       const r = Math.random();
       if (fakeRestart || fakeSound === 'restart') mode = r < 0.45 ? 'pokyun' : 'slash';
-      else if (r < 0.22) mode = 'pokyun';
-      else if (r < 0.36) mode = 'freeze3s';
+      else if (r < 0.46) mode = 'freeze3s';     // ★v19.17 切り裂きは呼ぶ側で決める（crash:'slash'）。ここは、それ以外の昇格だけ
       else {
-        const pool = ['slash', 'drop', 'shatter', 'quake', 'botan'];
+        const pool = ['drop', 'shatter', 'quake'];
         mode = pool[Math.floor(Math.random() * pool.length)];
         if (Math.random() < 0.22) useRareWhisper = true;
       }

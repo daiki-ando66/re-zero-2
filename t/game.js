@@ -1016,7 +1016,7 @@ function fillStLookaheadQueue(spare = 0) {
       const spinsAhead = state.stLookaheadQueue.length - 1;
       if (spinsAhead >= 1 && (infiniteRushMode || spinsAhead < state.stRemaining - 1 + spare) && Math.random() < 0.85) {
         const is6 = bonusType === 'BONUS_6000';
-        let pat = (is6 && Math.random() < 0.65) ? ['SLOW_GLOW', 'CLASSIC_FLASH', 'RAINBOW'][Math.floor(Math.random() * 3)] : 'NORMAL';
+        let pat = (is6 && Math.random() < 0.45) ? ['SLOW_GLOW', 'CLASSIC_FLASH', 'RAINBOW'][Math.floor(Math.random() * 3)] : 'NORMAL';
         if (pat === 'NORMAL' && bonusType !== 'BONUS_300' && Math.random() < 0.22) pat = Math.random() < 0.5 ? 'SP_BLINK' : 'SILENT';   // ★v9.30 特殊点滅／無音点灯（1500以上濃厚）
         if (spinsAhead > 3) { slot.remDefer = { pat }; state.remSakibareActive = true; }     // ★v10 まだ遠い：点灯はあとで（遠い先バレに回るか、4回転以内に入った時）
         else { slot.remSakibare = true; slot.remPat = pat; state.remSakibareActive = true; triggerRemSakibareBack({ is6000: is6, pat, countdownSpins: spinsAhead }); }
@@ -1092,7 +1092,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.16';
+const APP_VERSION = 'v19.17';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1722,6 +1722,7 @@ async function playOniHitYokoku({ is6000, tok }) {
 
 // ★v12 演出が明けた時に図柄が揃っているように（鬼がかりRUSHのリール）
 function alignAfterFx(d) { if (state.rushMode !== 'onigakari') return; try { setOniReels(d, d, d, { spinning: false, hitLock: true }); if (d === 0 || d === 7) setPremiaFrame(true); } catch (e) {} }
+const RIP_P = { onigakari: .41, brain: .363, rem: .585 };     // 切り裂きの割合（v19.17）
 async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPat = null, cmSudden = null, lastRe = false } = {}) {
   if (state.rushAya) { try { AyaAfter.hitFlash(); } catch (e) {} }     // ★綾波の余韻：当たりの瞬間だけ赤く
   const tok = ++seqToken;
@@ -1743,7 +1744,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
 
     if (is6000 && state.vPromoNow) {   // 青V保留から当選：すぐ300→6000へ昇格
       state.vPromoNow = false; clearIwakanEffects(); state.pendingRushHit = null;
-      await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
+      await runRush6000Sequence({ forceFake: '300', crash: 'slash', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
     // ★v19.06 ミニランプ：当たりの時だけ点く。点いた時は、ほかの違和感は出さない
@@ -1803,12 +1804,26 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       }
     }
     const forcedSurprise = (TestMode.active && DevForce.surprise) ? DevForce.surprise : null; DevForce.surprise = null;
-    if (is6000 && !fromRemSakibare && (forcedSurprise || !forcing)) {
+    // ★v19.17 6000の主役は切り裂き：どのモードも6000の約35%。昇格元は 1500／Re:Start／300。1500と300は、本物と同じ前ぶれ（リーチやレムの点灯）を通ってから、その場で裂ける
+    //   RIP_P は「ここまで来た6000のうち」の割合（超プレミア・鬼図柄・レムの虹点灯に取られる分を足してある。数えて35%に合わせた値）
+    let ripKind = null;
+    if (is6000 && !forcedSurprise && !forcing && !infiniteRushMode && !(fromRemSakibare && REM6_PATS.includes(remPat)) && Math.random() < RIP_P[state.rushMode]) {
+      const q = Math.random();
+      if (fromRemSakibare) ripKind = q < 0.10 ? 'restart' : q < 0.35 && remPat === 'NORMAL' ? '300' : '1500';     // 点灯のあとのRe:Startは、本物では出ない＝6000へ昇格濃厚。特殊点滅・無音点灯は1500以上濃厚なので300は出さない
+      else if (state.rushMode === 'rem') ripKind = q < 0.50 ? 'restart' : q < 0.70 ? '300' : '1500';
+      else ripKind = q < 0.30 ? 'restart' : q < 0.55 ? '300' : '1500';
+      if (ripKind === 'restart') {
+        clearIwakanEffects(); state.pendingRushHit = null; const roll = Math.random() < 0.08; if (roll) state.rushIwakanNotes.push('Re:Start中に残り回数が回る');
+        if (fromRemSakibare) state.rushIwakanNotes.push('レム点灯からRe:Start');
+        await runRush6000Sequence({ forceFake: 'restart', crash: 'slash', iwakanAnswer: currentIwakan, remainRoll: roll }); return;
+      }
+    }
+    if (is6000 && !ripKind && !fromRemSakibare && (forcedSurprise || !forcing)) {
       const surpriseRoll = forcedSurprise ? 0 : Math.random();
-      const surpriseCap = state.rushMode === 'brain' ? 0.10 : state.rushMode === 'rem' ? 0.17 : 0.55;
+      const surpriseCap = state.rushMode === 'brain' ? 0.10 : state.rushMode === 'rem' ? 0.17 : 0.45;
       if (surpriseRoll < surpriseCap) {
-        // 先に何も出さずに6000へ向かう「突発」系。昇格は300／1500／Re:Startの3種（どの昇格も、最初に出る音は昇格元の音）
-        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.09 : 0], ['ochi', 0.10], ['restart', 0.18], ['c300', 0.20], ['c1500', 0.18], ['freeze', 0.10], ['countup', 0.08]];
+        // 先に何も出さずに6000へ向かう「突発」系（300／1500／Re:Startからの突発の昇格は、上の切り裂きにまとめた）
+        const W = [['oniRem', state.rushMode === 'onigakari' ? 0.09 : 0], ['ochi', 0.10], ['freeze', 0.10], ['countup', 0.08]];
         let q = Math.random() * W.reduce((t, w) => t + w[1], 0), kind = 'countup';
         for (const w of W) { if (q < w[1]) { kind = w[0]; break; } q -= w[1]; }
         if (forcedSurprise) kind = forcedSurprise.replace('_roll', '');
@@ -1844,7 +1859,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
     }
 
     const cmHit = !!state.cmStreak && state.rushMode === 'onigakari' && !fromRemSakibare;     // 鬼図柄が揃う回転：ほかの演出は挟まない
-    const pTrust = (is6000 && !cmHit) ? pickPremiumTrust() : null;
+    const pTrust = (is6000 && !cmHit && !ripKind) ? pickPremiumTrust() : null;
     if (pTrust) {   // プレミア信頼度：一拍おいて金の花火。出た時点で6000濃厚
       pmNote(pTrust.id); try { PlayLog.add('T', { v: pTrust.txt, hit: 1, prem: 1 }); } catch (e) {}
       await showTrustBadge(pTrust.txt, { prem: true, tok });
@@ -1875,12 +1890,14 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       if ((cmHit || pTrust) && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };     // ★v12 鬼図柄・6000濃厚の信頼度のあとは、300や1500を挟まずそのまま6000
     }
 
+    if (ripKind) plan = { kind: ripKind, dig: ripKind === '300' ? [2, 4, 6, 8][Math.floor(Math.random() * 4)] : Math.random() < 0.5 ? 1 : 5, after1500: 'fake' };
+
     // ★v10 言質とりました・6000群は全モードで出る（鬼がかりは playOniHitYokoku の中で抽選）。出たら当たり確定なので、モードの演出は挟まない
     let pmConfirm = null;
     if (state.rushMode !== 'onigakari' && !state.rushCustNoNotice) {
       let pk = null;
       if (TestMode.active && (DevForce.hitFx === 'gen' || DevForce.hitFx === 'swarm')) { pk = DevForce.hitFx; DevForce.hitFx = null; }
-      else { const r = Math.random(); pk = r < 0.005 ? 'gen' : (is6000 && r < 0.015) ? 'swarm' : null; }
+      else { const r = Math.random(); pk = r < 0.005 ? 'gen' : (is6000 && !ripKind && r < 0.015) ? 'swarm' : null; }
       if (pk === 'gen') { pmNote('gen'); pmConfirm = await playGensituYokoku(tok); }
       else if (pk === 'swarm') { pmNote('swarm'); pmConfirm = await play6000Swarm(tok); if (plan) plan = { ...plan, kind: 'direct', dig: 7 }; }
       if (pmConfirm) { state.rushIwakanNotes.push(pmConfirm); if (!currentIwakan) currentIwakan = window.__iwAns = pmConfirm; }
@@ -1906,7 +1923,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       const preDig = is6000 ? (plan ? plan.dig : 7) : pickRushRuleDigit(bonusType, true);
       window.__preAligned = null;
       window.__preAlign = (d) => { const g = d == null ? preDig : d; window.__preAlign = null; window.__preAligned = g; try { setOniReels(g, g, g, { spinning: false, hitLock: true }); if (g === 0 || g === 7) setPremiaFrame(true); } catch (e) {} };
-      const nt = await playOniHitYokoku({ is6000, tok });
+      const nt = await playOniHitYokoku({ is6000: is6000 && !ripKind, tok });
       window.__preAlign = null;
       if (nt.note) { if (!currentIwakan) currentIwakan = window.__iwAns = nt.note; state.rushIwakanNotes.push(nt.note); }
       if (nt.reveal6000 && plan && plan.kind !== 'direct') plan = { ...plan, kind: 'direct', dig: 7 };   // 6000濃厚の予告を見せたら、1500や300の画面は挟まない
@@ -1945,12 +1962,12 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         await runSuddenOchiburu6000({ sub: state.rushMode === 'brain' ? '脳が震えるRUSH' : '鬼がかりRUSH', rushMode: state.rushMode, skipAlarm: alarmAlreadyPlaying, iwakanAnswer: currentIwakan, token: tok });     // ★v16.02 6000直撃でも違和感の答え合わせを出す
         award6000AndContinue();
       } else if (plan.kind === '300') {
-        await runRush6000Sequence({ forceFake: '300', iwakanAnswer: currentIwakan });
+        await runRush6000Sequence({ forceFake: '300', crash: ripKind ? 'slash' : null, iwakanAnswer: currentIwakan });
       } else if (plan.after1500 === 'countup') {
         await runCountUpBreak6000({ rushMode: state.rushMode, iwakanAnswer: currentIwakan, token: tok });
         award6000AndContinue();
       } else {
-        await runRush6000Sequence({ forceFake: '1500', iwakanAnswer: currentIwakan });
+        await runRush6000Sequence({ forceFake: '1500', crash: ripKind ? 'slash' : null, iwakanAnswer: currentIwakan });
       }
     } else {
       await runNormalRushBonusSequence(bonusType, currentIwakan);
