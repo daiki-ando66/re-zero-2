@@ -166,9 +166,7 @@ const Fx2 = (() => {
   .f2-hibi { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
   .f2-hibi i { position:absolute; background:url(hibi.webp) center/100% 100%; will-change:transform,opacity; }
   /* RUSHジャッジ成功 */
-  #btnPush { position:relative; } #btnPush:is(.sb-on, .sb-buru) { filter:none; } #btnPush.sb-on > img { filter:brightness(.6) saturate(.7); } #btnPush .sbg { position:absolute; inset:0; pointer-events:none; will-change:opacity; } #btnPush .sbg img { position:absolute; inset:0; }
-  #btnPush .sbg i { position:absolute; inset:-38% -30%; background:radial-gradient(closest-side, rgba(255,30,40,.95), rgba(255,0,30,.45) 55%, transparent); } #btnPush .sbg b { display:none; } #btnPush .sbg.rb img { filter:brightness(1.5); }
-  #btnPush .sbg.rb i { background:conic-gradient(#ff4d6d,#ffb03a,#fff04a,#3de08a,#35c6ff,#8a5cff,#ff4de1,#ff4d6d); -webkit-mask:radial-gradient(closest-side,#000 45%,transparent); mask:radial-gradient(closest-side,#000 45%,transparent); } #btnPush .sbg.rb b { display:block; position:absolute; inset:0; background:linear-gradient(100deg,#ff4d6d,#ffb03a 22%,#f6ff4a 38%,#3de08a 54%,#35c6ff 70%,#a25cff 86%,#ff4de1); mix-blend-mode:multiply; -webkit-mask:url(btn.png) center/contain no-repeat; mask:url(btn.png) center/contain no-repeat; }
+  #btnPush .sbg { position:absolute; inset:0; pointer-events:none; will-change:opacity; } .dk-push.oc-d :is(#btnPush, .bt-u, .bt-m) { filter:brightness(.3) saturate(.6); }
   #btnPush.sb-buru { animation:sbBuru .07s linear infinite !important; } @keyframes sbBuru { 0%,100% { transform:translate(-3px,1px) rotate(-2deg); } 50% { transform:translate(3px,-1px) rotate(2deg); } }
   .f2-land { position:absolute; inset:0; z-index:32; overflow:hidden; } .f2-land img { width:100%; height:100%; max-width:none; object-fit:cover; will-change:transform; } .f2-land i { position:absolute; inset:0; background:#fff; } html.fx2 #lcdFrame:has(.f2-land) :is(#stageBgCanvas, #stageFxLayer) { visibility:hidden; }
   .f2-ku { position:absolute; inset:0; z-index:3; overflow:hidden; } .f2-ku img { display:block; max-width:none; max-height:none; } .f2-ku .k3 { position:absolute; left:0; top:0; width:100%; height:300%; will-change:transform; } .f2-ku .k3 img { width:100%; height:33.3334%; } .f2-ku .fl { transform:scaleY(-1); } .f2-ku .ks { position:absolute; left:10.4%; top:0; width:49.8%; height:59.9%; will-change:transform; }
@@ -347,8 +345,8 @@ const Fx2 = (() => {
     return true;
   }
   function btnGlow(rb) {
-    const b = $('btnPush'); b.querySelectorAll('.sbg').forEach(e => e.remove()); const e = document.createElement('span'); e.className = 'sbg' + (rb ? ' rb' : ''); e.innerHTML = rb ? '<i></i><img src="btn.png" alt=""><b></b>' : '<i></i><img src="btn_red.webp" alt="">'; b.appendChild(e); b.classList.add('sb-on');
-    e.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 520, iterations: 3 }).finished.then(() => { e.remove(); b.classList.remove('sb-on'); }, () => {});
+    const b = $('btnPush'); b.querySelectorAll('.sbg').forEach(e => e.remove()); const e = document.createElement('span'); e.className = 'sbg' + (rb ? ' rb' : ''); e.innerHTML = `<img src="bt_${rb ? 'rb' : 'r'}.webp" alt="">`; b.appendChild(e); const c = rb ? 'sb-rb' : 'sb-r'; b.classList.add(c);
+    e.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 520, iterations: 3 }).finished.then(() => { e.remove(); b.classList.remove(c); }, () => {});
   }
   // 裏ボタン：先バレから3秒以内の最初の1回だけ。ふるえたらRUSH確定
   function uraPush() {
@@ -356,6 +354,29 @@ const Fx2 = (() => {
     const b = $('btnPush'); b.classList.add('sb-buru'); snd('playBuru', 1.1); try { vibe([90, 30, 90, 30, 90, 30, 90, 30, 200]); } catch (e) {} setTimeout(() => b.classList.remove('sb-buru'), 1150);
   }
   $('btnPush').addEventListener('pointerdown', uraPush);
+  // ★v19.18 落ちブル（実機の動画の順番）：ボタンとランプが白く光る → ボタンが台の中へガクッと落ちる → ランプもボタンも真っ暗（液晶はそのまま動く） → 虹に光って、落ちたまま震える。6000確定
+  //   液晶の演出とは別に動くので、どの場面にも割り込める。落ちたボタンは、しばらくして勝手に戻る
+  const OC = { white: 300, fall: 130, up: 3600 }; let ocOn = null;
+  async function ochi(tok, { dark = 900, buru = 900 } = {}) {
+    if (!on()) { await playOchiburuScroll(tok, { alarm: true }); return; }
+    if (ocOn) ocOn(); const b = $('btnPush'), slot = b.parentNode, lay = (c, n) => { const e = document.createElement('span'); e.className = 'sbg ' + c; e.innerHTML = `<img src="${n}" alt="">`; b.appendChild(e); return e; }, lt = lay('', 'bt_w.webp');
+    let done = false; const A = [], an = (e, k, ms, o = {}) => { const a = e.animate(k, { duration: ms, fill: 'both', ...o }); A.push(a); return a; };
+    const end = () => { if (done) return; done = true; ocOn = null; A.forEach(a => a.cancel()); lt.remove(); b.querySelectorAll('.oc-r').forEach(e => e.remove()); b.classList.remove('sb-buru', 'sb-rb', 'oc-w'); slot.classList.remove('oc-d'); }; ocOn = end;
+    const DOWN = '0 34px';
+    try {
+      try { pmNote('ochiscroll'); } catch (e) {}
+      an(lt, [{ opacity: 0 }, { opacity: 1 }], 60); b.classList.add('oc-w'); setCabinetGlow(''); await wait(OC.white, tok);
+      BgmEngine.cut(); snd('playFile', 'slam'); snd('playGashan'); try { vibe([70]); } catch (e) {}
+      an(b, [{ translate: '0 0' }, { translate: '0 39px', offset: .55, easing: 'ease-out' }, { translate: '0 30px', offset: .78 }, { translate: DOWN }], OC.fall * 1.8, { easing: 'cubic-bezier(.6,0,1,.7)' }); an(slot, [{ translate: '0 0' }, { translate: '0 4px', offset: .5 }, { translate: '0 0' }], 220, { delay: 110 });
+      await wait(OC.fall, tok); lt.remove(); b.classList.remove('oc-w'); slot.classList.add('oc-d'); setCabinetGlow('off');
+      await wait(dark, tok);
+      slot.classList.remove('oc-d'); const rb = lay('rb oc-r', 'bt_rb.webp'); an(rb, [{ opacity: 0 }, { opacity: 1 }], 120); b.classList.add('sb-rb', 'sb-buru'); setCabinetGlow('rainbow'); try { triggerLamp('rainbow', '6,000!!'); } catch (e) {}
+      snd('playOchiburu', true); snd('playBuru', 1.6); try { vibe([110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 110, 25, 260]); } catch (e) {}
+      setTimeout(() => { if (!done) b.classList.remove('sb-buru'); }, 1700);
+      setTimeout(() => { if (done) return; an(b, [{ translate: DOWN }, { translate: '0 0' }], 420, { easing: 'cubic-bezier(.3,0,.3,1)' }); an(rb, [{ opacity: 1 }, { opacity: 0 }], 420); setTimeout(end, 600); }, OC.up);
+      if (buru) await wait(buru, tok);
+    } catch (e) { end(); throw e; }
+  }
   // ★v19.05 押す所がない時も、沈む・短い音・軽い振動だけは返す（裏ボタンのふるえは消さない）
   function idlePush() { snd('playPush'); if (!$('btnPush').classList.contains('sb-buru')) try { vibe(12); } catch (e) {} }
 
@@ -1173,7 +1194,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { rip, totsu, rgSkip, lamp, puru, omen, rushLamp, idlePush, ochi, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）
