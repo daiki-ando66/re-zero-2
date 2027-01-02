@@ -638,7 +638,7 @@ const Fx2 = (() => {
     rd.animate([{ transform: 'translateX(-46%) skewX(-16deg)', opacity: 0 }, { transform: 'translateX(-1.5%)', opacity: 1, offset: .3 }, { transform: 'translateX(1.5%)', opacity: 1, offset: .88 }, { transform: 'translateX(4%) scale(.84)', opacity: 0 }], { duration: T, fill: 'both' });
     go.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .24 }, { transform: 'scale(1)', opacity: 1, offset: .55 }, { transform: 'scale(2.5)', opacity: 0 }], { duration: 400, delay: T, easing: 'ease-out', fill: 'both' });
     setTimeout(() => { if (d.isConnected) { snd('playDon'); snd('playSlash'); shake(10, 240); try { FxCanvas.spawnRing(gold ? '#fde047' : '#ffb347', 320, 9); } catch (e) {} } }, T);
-    setTimeout(() => d.remove(), 860); rg = d;
+    setTimeout(() => { if (d.hold) setTimeout(() => d.remove(), 1500); else d.remove(); }, 860); rg = d;     // hold：この文字ごと引き裂く時は、裂けるまで残す
     return 800;
   }
   // ★v19.07 Re:ady → GO! の間に回し始めたら、文字はすぐ消す
@@ -1151,7 +1151,7 @@ const Fx2 = (() => {
     f2_restart: () => runRushFxTest({ setup: () => { state.stRemaining = 89; state.stLookaheadQueue = [{ hit: true, bonusType: 'RESTART', isReserve: false, remSakibare: false, remPat: 'NORMAL' }]; updateStatsUI(); } }),
     f2_rip: (k = '1500') => runRushFxTest({ setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }),
     f2_ripb: (k = '1500') => runRushFxTest({ mode: 'brain', setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }), f2_ripb3: () => TEST.f2_ripb('300'),
-    f2_ripgo: (k = 'restart', t = 'go', m) => { DevForce.promoAt = t; runRushFxTest({ mode: m, setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }); }, f2_riprw: () => TEST.f2_ripgo('restart', 'rew'), f2_ripsp: () => TEST.f2_ripgo('1500', 'spin'), f2_ripid: () => TEST.f2_ripgo('1500', 'idle'), f2_ripgob: () => TEST.f2_ripgo('restart', 'go', 'brain'),
+    f2_ripgo: (k = 'restart', t = 'go', m) => { DevForce.promoAt = t; runRushFxTest({ mode: m, setup: () => { setTimeout(() => runRush6000Sequence({ forceFake: k, crash: 'slash' }), 900); } }); }, f2_riprw: () => TEST.f2_ripgo('restart', 'rew'), f2_ripfa: () => TEST.f2_ripgo('1500', 'fast'), f2_ripla: () => TEST.f2_ripgo('300', 'late'), f2_ripgob: () => TEST.f2_ripgo('restart', 'go', 'brain'),
     f2_rip3: () => TEST.f2_rip('300'), f2_ripr: () => TEST.f2_rip('restart'),
     f2_nlamp: () => { devReturnToNormal(); DevForce.f2mini = 'lamp'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
     f2_npuru: () => { devReturnToNormal(); DevForce.f2mini = 'puru'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
