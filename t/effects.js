@@ -3645,7 +3645,7 @@ async function playIwakanEffect({ is6000, rushMode, token, force = null }) {
   ];
   if (typeof Yakumono !== 'undefined' && Yakumono.canFeint()) commonPool.push('LOGO_FEINT');   // 落下フェイントは間隔を空けて
   if (rushMode === 'onigakari') commonPool.push('ONI_BG_FREEZE', 'ONI_BG_BLUE', 'ONI_BG_DARK', 'ONI_MID_LATE');   // 鬼ラッシュ専用
-  const pool = (is6000 ? [...commonPool, 'COUNT_6000', 'REMAIN_77', 'PT_77777', 'RAINBOW_GLINT'] : commonPool).filter(k => rushMode !== 'brain' || !IWAKAN_NOT_BRAIN.includes(k));
+  const pool = (is6000 ? [...commonPool, 'COUNT_6000', 'REMAIN_77', 'PT_77777', 'RAINBOW_GLINT'] : commonPool).filter(k => rushMode !== 'brain' || !IWAKAN_NOT_BRAIN.includes(k)).filter(k => k !== 'ALL_ONI_RES' || !(window.Fx2 && Fx2.on()));     // 保留の丸は出さないので選ばない
   const pick = force || pickWeighted(pool);
   if (IWAKAN_HOLD[pick]) return playIwakanHold(pick, { rushMode, token });     // ★v10 見た目が変わる違和感は当たりまで残す
   const baseLed = rushMode === 'brain' ? 'brain' : rushMode === 'rem' ? 'rem' : 'red';

@@ -931,6 +931,8 @@ function longSbEligible() {
   return (state.autoMode === 'RUSH' || !!state.skipping) && !state.longSb && !infiniteRushMode && !state.rushCustNoNotice && state.phase === 'RUSH'
     && state.reserveQueue.length === 0 && !state.kaworuHidden && !state.cmStreak && (SPEC.ST_TOTAL - state.stRemaining) >= 10;
 }
+// ★v19 保留の丸は画面に出さない（中の抽選はそのまま）。保留だけで見せていた合図と、その待ち時間も出さない
+const holdOff = () => !!(window.Fx2 && Fx2.on());
 const LONG_SB_KINDS = { pokyun: '先バレ音（役物レム点灯）', rempuru: 'レムぷる', botaburu: 'ボタブル', rainbowbg: '虹背景キープ', resoni: '保留すべて「鬼」' };
 function tryLongSb() {
   const forced = TestMode.active && DevForce.longSb; 
@@ -943,7 +945,7 @@ function tryLongSb() {
   let kind = null;
   if (state.rushMode === 'rem') { if (s.remDefer && (forced || Math.random() < 0.5)) kind = 'remlamp'; }
   else if (forced || Math.random() < (state.rushCustIwakan ? 0.68 : 0.24) * 0.5) {
-    const W = [['pokyun', 2], ['rempuru', 1], ['botaburu', 1], ['rainbowbg', 1], ['resoni', state.rushMode === 'brain' ? 0 : 1], ['iwakan', 3]];
+    const W = [['pokyun', 2], ['rempuru', 1], ['botaburu', 1], ['rainbowbg', 1], ['resoni', state.rushMode === 'brain' || holdOff() ? 0 : 1], ['iwakan', 3]];
     if (typeof forced === 'string' && W.some(w => w[0] === forced)) kind = forced;
     else { let r = Math.random() * W.reduce((t, w) => t + w[1], 0); for (const [k, w] of W) { if (r < w) { kind = k; break; } r -= w; } }
   }
@@ -977,7 +979,7 @@ async function playLongSbFx(tok, L) {
   } else if (L.kind === 'resoni') {
     StudioAudio.playSlash(); await wait(400, tok);
   } else if (L.kind === 'iwakan') {
-    const ks = Object.keys(IWAKAN_HOLD).filter(k => !/^ONI_/.test(k) || state.rushMode === 'onigakari').filter(k => state.rushMode !== 'brain' || !IWAKAN_NOT_BRAIN.includes(k))
+    const ks = Object.keys(IWAKAN_HOLD).filter(k => !/^ONI_/.test(k) || state.rushMode === 'onigakari').filter(k => state.rushMode !== 'brain' || !IWAKAN_NOT_BRAIN.includes(k)).filter(k => k !== 'ALL_ONI_RES' || !holdOff())
       .filter(k => L.is6000 || !['COUNT_6000', 'REMAIN_77', 'PT_77777'].includes(k));     // ★v17.03 6000専用の違和感は6000の時だけ（遠い先読みでも）
     label = await playIwakanEffect({ is6000: L.is6000, rushMode: state.rushMode, token: tok, force: ks[Math.floor(Math.random() * ks.length)] });
   }
@@ -1081,7 +1083,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.03';
+const APP_VERSION = 'v19.04';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1591,8 +1593,8 @@ function spinRushOnce() {
     const r = Math.random();
     // ★v19 テンポのため、ガセを約1/3に（1.66%→0.5%）。当たりの確率は同じで、出た時の期待度が上がる
     if (r < 0.0015) teaser = 'ONI_CD_GAZE'; else if (r < 0.0035) teaser = 'ONI_TENPAI_GAZE';
-    else if (r < 0.0042) teaser = 'ONI_BLINK_GAZE';
-    else if (r < 0.0045) teaser = 'ONI_BLINK_SP_GAZE';
+    else if (r < 0.0042) teaser = holdOff() ? null : 'ONI_BLINK_GAZE';
+    else if (r < 0.0045) teaser = holdOff() ? null : 'ONI_BLINK_SP_GAZE';
     else if (r < 0.0050) teaser = 'ONI_ARU_GAZE1';     // 刺さって終わる短い方だけ
   }
   if (TestMode.active && DevForce.missFx) { teaser = DevForce.missFx; DevForce.missFx = null; }   // テスト専用
@@ -1811,7 +1813,7 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
           clearIwakanEffects(); state.pendingRushHit = null;
           let roll = false;
           if (kind === 'restart') {     // ★v9.30 本家の法則：点滅保留からのRe:Start／残り回数が回り続けるRe:Start は6000へ昇格濃厚（本物のRe:Startでは出ない）
-            if (state.rushMode === 'onigakari' && (forcedSurprise === 'restart_roll' || Math.random() < 0.08)) {
+            if (!holdOff() && state.rushMode === 'onigakari' && (forcedSurprise === 'restart_roll' || Math.random() < 0.08)) {
               updateReserveSlots('NORMAL', 'BLINK', 0); await wait(560, tok); updateReserveSlots('NORMAL', null); state.rushIwakanNotes.push('点滅保留からRe:Start');
             }
             roll = forcedSurprise === 'restart_roll' || Math.random() < 0.08;     // ★v19 昇格前に分かってしまう合図は、たまに出る違和感くらいまで減らす
@@ -1901,7 +1903,8 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
         if (!nt.oniAligned && !(is6000 && plan.kind === 'direct')) alignedDig = await playOniTotsuAtariPause({ is6000, bonusType, fixedDig: window.__preAligned != null ? window.__preAligned : (is6000 && plan) ? plan.dig : null, hadNotice: true, quick: window.__preAligned != null, token: tok });
       } else {
       const fHold = (TestMode.active && DevForce.hold) ? DevForce.hold : null; DevForce.hold = null;
-      if (!fHold && is6000 && plan.kind === 'direct' && Math.random() < 0.28) { updateReserveSlots('NORMAL', 'BLINK_RED', 0); await wait(420, tok); }
+      if (holdOff()) { /* 保留の点滅は出さず、そのまま次へ */ }
+      else if (!fHold && is6000 && plan.kind === 'direct' && Math.random() < 0.28) { updateReserveSlots('NORMAL', 'BLINK_RED', 0); await wait(420, tok); }
       else if (fHold === 'BLINK_SP' || (!fHold && is6000 && Math.random() < (plan.kind === 'direct' ? 0.35 : 0.05))) { updateReserveSlots('NORMAL', 'BLINK_SP', 0); await wait(560, tok); state.rushIwakanNotes.push('特殊点滅保留'); }   // ★v9.30 特殊点滅（当たれば6000）
       else if (!fHold && !is6000 && Math.random() < 0.12) { updateReserveSlots('NORMAL', 'BLINK', 0); await wait(480, tok); }    // ★v9.30 点滅保留（約35%）
       const fd = (is6000 && plan) ? plan.dig : null;
