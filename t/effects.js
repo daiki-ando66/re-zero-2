@@ -4361,6 +4361,7 @@ async function playOchiburuScroll(token, { alarm = true } = {}) {
 // ---------------------------------------------------------------- レムぷる（盤面右下のミニレムが震える）
 async function showMiniRemPuru(token, { strong = true, buzz = false } = {}) {   // buzz：先バレ（確定）の時だけ振動
   if (!lcdFrame) return;
+  if (window.Fx2 && Fx2.on()) { Fx2.puru(1300); if (buzz) try { vibe([30, 30, 30, 30, 30, 30, 60]); } catch (e) {} await wait(1350, token); return; }     // ★v19.06 筐体の右下のレムを揺らす
   const src = SpImg.get('mini_rem.webp');
   if (!src) return;
   const im = v9Img(lcdFrame, src, 'v9-minirem v9-abs');

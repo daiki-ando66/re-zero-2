@@ -211,6 +211,13 @@ const Fx2 = (() => {
   html.fx2 #cabinetShell:has(.f2-chal) #f2Cab .l { opacity:0; animation:none; } html.fx2 #cabinetShell:has(.f2-chal:not(.red)) #f2Cab .purple, html.fx2 #cabinetShell:has(.f2-chal.red) #f2Cab .red { opacity:1; }     /* 虹は当たった時だけ */
   html.fx2 #cabinetShell[data-lc] #f2Cab .l { opacity:0; animation:none; } html.fx2 #cabinetShell[data-lc=purple] #f2Cab .purple, html.fx2 #cabinetShell[data-lc=blue] #f2Cab .blue, html.fx2 #cabinetShell[data-lc=red] #f2Cab .red, html.fx2 #cabinetShell[data-lc=gold] #f2Cab .gold { opacity:1; } html.fx2 #cabinetShell[data-lc=rainbow] #f2Cab .rb { opacity:1; animation:f2Lamp .7s ease-in-out infinite alternate; }     /* ランプ＝ロゴ役物と同じ色 */
   html.fx2 #cabinetShell.cabinet-blackout #f2Cab { filter:brightness(.22); }
+  #f2Mini { display:none; } html.fx2 #f2Mini { display:block; position:absolute; inset:0; z-index:41; pointer-events:none; --r:max(0px, calc((var(--fw) - 100vw) / 2)); } #f2Mini img { position:absolute; }
+  #f2Mini .lp { right:calc(var(--r) + 3px); top:17.2%; width:25px; border-radius:3px; border:1px solid rgba(235,245,255,.75); filter:brightness(.42) saturate(.55); transition:filter .12s; }
+  #cabinetShell:is(.mini-lit, .cabinet-rainbow-glow):not(:has(.f2-chal, .f2-total)) #f2Mini .lp { filter:brightness(1.18) saturate(1.15) drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px #62d0ff); }
+  #cabinetShell.mini-lit #f2Mini .lp { animation:f2MiniOn .5s cubic-bezier(.2,1.4,.4,1); } @keyframes f2MiniOn { 0% { scale:1; } 35% { scale:1.5; } 100% { scale:1; } }
+  #f2Mini .pr { right:calc(var(--r) + 1px); bottom:.6%; width:62px; transform-origin:50% 96%; filter:none; }
+  html.fx2 #cabinetShell.cabinet-blackout #f2Mini { filter:brightness(.25); }
+  html.fx2 body:is(.lcd-cover, .nf-cutting, [data-wed="1"], [data-nffs="1"]) #f2Mini { opacity:0; }
   /* ---- レムの役物：液晶の左にいつも居る。ふだんは少し引っ込み、光る・揺れる合図の時に身を乗り出す */
   html.fx2 #cabinetShell #railRem { --in:-20%; left:max(0px, calc((var(--fw) - 100vw) / 2)); top:30%; bottom:auto; height:61%; width:auto; aspect-ratio:268/1150; z-index:42; opacity:1 !important; translate:var(--in) 0; transform-origin:0 100%; filter:drop-shadow(3px 2px 5px rgba(0,0,0,.6)); }
   @media (min-width:481px) { html.fx2 #cabinetShell #railRem { --in:0%; } }
@@ -763,6 +770,25 @@ const Fx2 = (() => {
 
   function clear() { endChallenge(); artOff(); tension(0); lcdFrame.querySelectorAll('.f2-layer').forEach(e => e.remove()); }
   { const d = document.createElement('div'); d.id = 'f2Cab'; $('cabinetShell').appendChild(d); }
+  // ★v19.06 筐体の小さな役物：右上のミニランプ（点いたら当たり濃厚）と、右下のレムぷる（揺れたらチャンス）
+  { const d = document.createElement('div'); d.id = 'f2Mini'; d.innerHTML = '<img class="lp" src="mini_lamp.webp" alt=""><img class="pr" src="puru_rem.webp" alt="">'; $('cabinetShell').appendChild(d); }
+  const MINI = { lampN: .05, lampR: .04, puruHit: .15, puruMiss: .056 };     // 点く・揺れる割合。先バレの信頼度60%の中で、揺れた時は約80%になる
+  const lamp = (v) => { const c = $('cabinetShell').classList; if (v && !c.contains('mini-lit')) snd('playFile', 'charin'); c.toggle('mini-lit', !!v); };     // RUSHジャッジの間は消す（RUSH濃厚と間違えないように）
+  function puru(ms = 1100, sound = false) {
+    const im = document.querySelector('#f2Mini .pr'); im.getAnimations().forEach(a => a.cancel());
+    im.animate([{ translate: '0 0', rotate: '0deg' }, { translate: '-2px 1px', rotate: '-6deg' }, { translate: '2px -1px', rotate: '6deg' }, { translate: '-1px -1px', rotate: '-4deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 110, iterations: Math.round(ms / 110) });
+    im.animate([{ scale: '1', filter: 'brightness(1)' }, { scale: '1.14', filter: 'brightness(1.3)', offset: .12 }, { scale: '1.14', filter: 'brightness(1.3)', offset: .85 }, { scale: '1', filter: 'brightness(1)' }], { duration: ms, easing: 'ease-out' });
+    if (sound) for (let i = 0; i < 7; i++) setTimeout(() => snd('playCursor'), i * 130);
+  }
+  // 通常時：リーチの始まりに重ねて出す（待ち時間は増やさない）
+  function omen(sc, res) {
+    const f = (TestMode.active && DevForce.f2mini) || null; DevForce.f2mini = null; if (!on()) return;
+    const tok = seqToken, hit = !!res.isHit, later = (ms, fn) => setTimeout(() => { if (tok === seqToken && state.phase === 'REACH') fn(); }, ms);
+    if (f === 'lamp' || (!f && hit && Math.random() < MINI.lampN)) later(650, () => lamp(true));
+    else if (f === 'puru' || (!f && res.bareType === 'red' && Math.random() < (hit ? MINI.puruHit : MINI.puruMiss))) later(450, () => puru(1100, true));
+  }
+  // RUSH中：当たりの時だけ、ごくたまに点く
+  function rushLamp() { const f = TestMode.active && DevForce.f2mini === 'lamp'; if (f) DevForce.f2mini = null; if (!on() || !(f || Math.random() < MINI.lampR)) return false; lamp(true); return true; }
   // 左のレム：お試し中は筐体の前に出す。綾波・カヲル・ウェディングの間は出さない（今までの見え方のまま）
   const rem = () => { const e = $('railRem'), s = $('railRemSlot'), host = on() ? $('cabinetShell') : $('lcdBox'); if (!e || !s) return;
     if (!s.querySelector('.f2y')) s.insertAdjacentHTML('beforeend', '<img class="f2y" src="rem_yaku.webp" alt="">');
@@ -943,6 +969,9 @@ const Fx2 = (() => {
     f2_ara: () => reachTest({ titleColor: "red", cutinColor: "red", badge: "抗えチャンス", category: "抗えSPリーチ", title: "死の運命に抗え", sub: "ボタン一撃で突破せよ!!" }),
     f2_rsel: () => { devReturnToNormal(); RushSelect.open("onigakari").then(() => devReturnToNormal()); },
     f2_restart: () => runRushFxTest({ setup: () => { state.stRemaining = 89; state.stLookaheadQueue = [{ hit: true, bonusType: 'RESTART', isReserve: false, remSakibare: false, remPat: 'NORMAL' }]; updateStatsUI(); } }),
+    f2_nlamp: () => { devReturnToNormal(); DevForce.f2mini = 'lamp'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
+    f2_npuru: () => { devReturnToNormal(); DevForce.f2mini = 'puru'; startNormalReach({ isHit: true, hesoType: '1500_RUSH', bareType: 'red' }); },
+    f2_rlamp: () => runRushFxTest({ hit: 'BONUS_1500', setup: () => { DevForce.f2mini = 'lamp'; } }),
     f2_ura: () => sbTest('1500_RUSH', { ura: 1 }),
     f2_sbrb: () => sbTest('3000_RUSH', { rb: 1 }),
     f2_popo: () => sbTest('3000_RUSH', { popo: 1 }),
@@ -975,7 +1004,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { lamp, puru, omen, rushLamp, idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）

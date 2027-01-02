@@ -394,6 +394,7 @@ function updateSessionBest() {
 
 // ★v17.07 RUSHオートは、当たり・先読みのあとRUSHに戻ったら自動で再開（自分で止めた時・リザルトでは再開しない）
 function setControlMode(mode) {
+  if (mode !== 'BUSY' && window.Fx2) Fx2.lamp(false);     // ★v19.06 ミニランプは、その回転が終わるまで点けておく
   if (mode === 'NORMAL') state.autoResume = false;
   if (mode === 'RUSH' && state.autoResume) setTimeout(() => { if (state.autoResume && state.phase === 'RUSH' && !state.autoMode && !state.skipping) startRushAutoLoop(); }, state.rgGap || 160);     // ★v19 再開までの空き時間を 0.7秒→0.16秒（Re:ady → GO! を出す時だけ 0.7秒）
   const busy = mode !== 'NORMAL' && mode !== 'RUSH';     // ★v19 演出中も、直前のボタンを薄く残す（枠を空にしない）
@@ -603,7 +604,7 @@ async function startNormalReach(res) {
   if (res.isHit) { try { PlayLog.add('N', { gap: state.currentSpin, h: res.hesoType, ...(TestMode.active ? { rot: Math.round(rotRate * 10) / 10 } : {}), bare: res.bareType || null, ochi: sc.ochiburu ? 1 : 0, whale: sc.isWhale ? 1 : 0, sp: sc.isPremier ? 1 : 0 }); } catch (e) {} }
   if (TestMode.active && DevForce.f2reach) { Object.assign(sc, { isWhale: false, isPremier: false, doGiji: false }, DevForce.f2reach); DevForce.f2reach = null; }     // テスト専用
   if (window.Fx2) Fx2.reach(sc);
-  state.pendingReach = sc;
+  state.pendingReach = sc; if (window.Fx2 && !sc.nfPass) Fx2.omen(sc, res);
 
   if (sc.nfPass) {
     reachYokokuBadge.textContent = ''; reachYokokuBadge.className = 'hidden'; reachTitle.textContent = ''; reachSub.textContent = '';
@@ -1084,7 +1085,7 @@ const RushHud = (() => {
 //   ・書き出しファイルには「理論値」と「実測との比較」の集計も入る（AIがそのまま読める）
 //   ・記録するだけで、抽選や演出には一切関与しない
 // =========================================================================
-const APP_VERSION = 'v19.05';
+const APP_VERSION = 'v19.06';
 const PlayLog = (() => {
   // ★保存方式：IndexedDB に「後ろに足すだけ」（以前は数秒おきにログ全体を書き直していた）。細かいログは90日分、日ごとの集計はずっと残す
   const KEY = 'rezero-oni2:playlog', DKEY = 'rezero-oni2:pldays', SKEY = 'rezero-oni2:plsince', KEEP_MS = 90 * 864e5, NCOL = 19, FB_CAP = 6000;
@@ -1739,11 +1740,15 @@ async function handleRushHitSequence(bonusType, { fromRemSakibare = false, remPa
       await runRush6000Sequence({ forceFake: '300', iwakanAnswer: '' }); return;
     }
     state.vPromoNow = false;
+    // ★v19.06 ミニランプ：当たりの時だけ点く。点いた時は、ほかの違和感は出さない
+    if (window.Fx2 && !currentIwakan && !fromRemSakibare && !fromLong && !state.cmStreak && !state.rushCustNoNotice && Fx2.rushLamp()) {
+      currentIwakan = window.__iwAns = 'ミニランプ点灯'; state.rushIwakanNotes.push(currentIwakan); await wait(520, tok);
+    }
     // ★v17 鬼がかりRUSHの新演出（当たりの入り口）：鬼文字が虹（6000の3%・先バレ）／レムが消える（当たりの3%・違和感）。演出の振り分けだけで当否・出玉には関与しない
     if (window.NewFx && NewFx.isOn() && state.rushMode === 'onigakari' && !infiniteRushMode && !state.cmStreak && !fromRemSakibare && !fromLong) {
       let k = NewFx.takeQueued(['kanji', 'vanish', 'walkR', 'rev', 'revL']);
       // ★v17.02 レムの違和感を追加（当たりのうち）：右へ歩き去る1%／逆向き1%／逆向きのまま左へ0.4%
-      if (!k) { if (is6000 && Math.random() < 0.03) k = 'kanji'; else { const r = Math.random(); k = r < 0.03 ? 'vanish' : r < 0.04 ? 'walkR' : r < 0.05 ? 'rev' : r < 0.054 ? 'revL' : null; } }
+      if (!k && !currentIwakan) { if (is6000 && Math.random() < 0.03) k = 'kanji'; else { const r = Math.random(); k = r < 0.03 ? 'vanish' : r < 0.04 ? 'walkR' : r < 0.05 ? 'rev' : r < 0.054 ? 'revL' : null; } }
       if (k) {
         pmNote({ kanji: 'nfKanji', vanish: 'nfVanish', walkR: 'nfWalkOut', rev: 'nfReverse', revL: 'nfReverseOut' }[k]);
         const nr = await NewFx.play(k, tok);
