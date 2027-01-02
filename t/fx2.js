@@ -329,11 +329,12 @@ const Fx2 = (() => {
   }
   // 裏ボタン：先バレから3秒以内の最初の1回だけ。ふるえたらRUSH確定
   function uraPush() {
-    const u = ura; if (!u) return; ura = null; if (!on() || state.pendingReach !== u.sc || performance.now() - u.t > SB.sec) return;
-    if (!u.ok) { snd('playCursor'); return; }
+    const u = ura; if (!u) return; ura = null; if (!on() || state.pendingReach !== u.sc || performance.now() - u.t > SB.sec || !u.ok) return;
     const b = $('btnPush'); b.classList.add('sb-buru'); snd('playBuru', 1.1); try { vibe([90, 30, 90, 30, 90, 30, 90, 30, 200]); } catch (e) {} setTimeout(() => b.classList.remove('sb-buru'), 1150);
   }
   $('btnPush').addEventListener('pointerdown', uraPush);
+  // ★v19.05 押す所がない時も、沈む・短い音・軽い振動だけは返す（裏ボタンのふるえは消さない）
+  function idlePush() { snd('playPush'); if (!$('btnPush').classList.contains('sb-buru')) try { vibe(12); } catch (e) {} }
 
   // 初当たり：役物が着地した瞬間に、画面いっぱいの虹へ（対決の絵や金枠は、この時に全部消す）
   let rb = null;
@@ -974,7 +975,7 @@ const Fx2 = (() => {
       d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }); setTimeout(() => d.remove(), 230);
     } catch (e) { d.remove(); throw e; }
   }
-  return { horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
+  return { idlePush, horyu, whale, whaleWin, nums, sakibare, land, unland, kusari, hibi, failTotal, restartIn, restartGo, rushGet, digit, face, isInit, reachWait, roll, slideAll, on, lite, sync, setOn, preload, firstHit, challengeIn, challengeLabel, challengeWin, challengeLose, endChallenge, reach, title, waku, cutin, readyGo, tension, lastSpin, lastStop, door, hit6000, clear, test };
 })();
 window.Fx2 = Fx2; Fx2.sync();
 { const put = () => { const n = document.getElementById('nfNorm'); if (!n) return setTimeout(put, 50); const k = document.createElement('div'); k.id = 'f2Art'; k.innerHTML = '<b></b><i></i>'; n.appendChild(k); Fx2.sync(); }; put(); }     // 背景の箱ができたら、1回目の景色を貼る（箱より先に読み込みが終わると、回すまで真っ暗だった）

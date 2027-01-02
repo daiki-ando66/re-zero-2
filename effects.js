@@ -327,6 +327,11 @@ const ExtraAudioV70 = (() => {
     tone(o, t, 'triangle', 980, 760, 0.05, 0.5, 0.002);
   }
 
+  // ★v19.05 カコッ：何もない時にPUSHを押した音（押し込みの低い音＋スイッチのクリック）
+  function playPush() {
+    if (muted || vol <= 0.01) return; const c = ensure(); if (!c) return; const t = c.currentTime + 0.004, o = bus(0.5);
+    tone(o, t, 'sine', 210, 90, 0.07, 0.8, 0.002); nz(o, t, 0.025, 'bandpass', 2600, 1.1, 0.5); tone(o, t + 0.035, 'triangle', 1250, 900, 0.03, 0.18, 0.002);
+  }
   // ★v19 ほかの台でも使っている録音の音（snd/）。先バレの「ポキューン」は先バレと「鬼がかってますね」だけにして、ほかはこちらを鳴らす
   const FILE = { slam: .75, ban: .75, niji: .9, cutin: .7, glass: .75, vcon: .95, charin: .6, popopo: 1.3, popopo_rb: 1.3 }, raw = {}, smp = {}, on = {};
   const fetchFiles = () => Object.keys(FILE).forEach(k => { raw[k] = fetch(`snd/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
@@ -354,7 +359,7 @@ const ExtraAudioV70 = (() => {
 
   return {
     playYakumonoDrop, play1500, play300, playGlassBreak, playVImpact, playMiniPokyun,
-    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor, playFile, playPopopo, playBuru,
+    playDon, playJakin, playShara, playWhoosh, playGashan, playCursor, playPush, playFile, playPopopo, playBuru,
     setMuted: (m) => { muted = !!m; },
     setVolume: (v) => { vol = Math.max(0, Math.min(1, v)); }
   };
@@ -367,7 +372,7 @@ if (typeof StudioAudio !== 'undefined') {
   StudioAudio.playGlassBreak = () => ExtraAudioV70.playGlassBreak();
   StudioAudio.playVImpact = (isRed = false) => ExtraAudioV70.playVImpact(isRed);
   StudioAudio.playMiniPokyun = () => ExtraAudioV70.playMiniPokyun();
-  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playFile', 'playPopopo', 'playBuru'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
+  ['playDon', 'playJakin', 'playShara', 'playWhoosh', 'playGashan', 'playCursor', 'playPush', 'playFile', 'playPopopo', 'playBuru'].forEach(k => { StudioAudio[k] = (...a) => ExtraAudioV70[k](...a); });     // ★v15
   const _origToggleMute = StudioAudio.toggleMute;
   StudioAudio.toggleMute = function () { const m = _origToggleMute(); ExtraAudioV70.setMuted(m); return m; };
   const _origSetVol = StudioAudio.setVolume;
@@ -4735,7 +4740,7 @@ const Gold6 = (() => {     // ★v18.00 作り済みの絵を読むだけ
 // ---------------------------------------------------------------- RUSHセレクト画面（3枚のカードを横に並べる。真ん中が選択中・スワイプ／タップで切り替え・真ん中をタップで決定）
 const RushSelect = (() => {
   const CARDS = [{ m: 'onigakari', f: 'sel_oni.webp', n: '鬼がかりRUSH' }, { m: 'brain', f: 'sel_brain.webp', n: '脳が震えるRUSH' }, { m: 'rem', f: 'sel_rem.webp', n: '鬼がかりRUSH レム告知' }];
-  let busy = null, confirmFn = null;
+  let busy = null, confirmFn = null, openAt = 0;
   const selBtn = () => document.getElementById('btnRushSelect');
   function setBtn(on) {     // ★v17.03 開いている間は下の赤いボタンが「決定」になる
     const b = selBtn(); if (!b) return;
@@ -4755,7 +4760,7 @@ const RushSelect = (() => {
       head.innerHTML = `<div class="v9-title" style="font-size:${Math.round(Math.min(W * 0.075, 30))}px;filter:drop-shadow(0 2px 0 #3b0764) drop-shadow(0 0 10px rgba(253,224,71,.7));">RUSH SELECT</div>`;
       if (window.Fx2 && Fx2.on()) { head.style.top = '9%'; head.innerHTML = `<img src="lg_rsel.webp" alt="RUSH SELECT" style="display:inline-block;height:${Math.round(H * .25)}px;max-width:90%;">`; }
       const hint = spDiv(wrap, 'position:absolute;left:0;right:0;bottom:3%;text-align:center;z-index:9;pointer-events:none;font-size:11px;font-weight:900;color:#fde68a;text-shadow:0 0 6px #000;');
-      hint.textContent = '◀ スワイプで選ぶ ▶　まん中をタップで決定';
+      hint.textContent = '◀ スワイプで選んで、ボタンで決定 ▶';
       let idx = Math.max(0, CARDS.findIndex(c => c.m === initial)), done = false, moved = false, x0 = null;
       const els = CARDS.map((c, i) => {
         const el = v9Img(wrap, SpImg.get(c.f) || c.f, 'rsel-card', `width:${cw}px;`);
@@ -4803,14 +4808,14 @@ const RushSelect = (() => {
           setTimeout(() => { wrap.remove(); busy = null; resolve(CARDS[idx].m); }, 270);
         }, 420);
       }
-      confirmFn = confirm;
+      confirmFn = confirm; openAt = performance.now();
       layout();
       els.forEach(el => el.animate([{ opacity: 0, translate: '0 30px' }, { opacity: el.style.opacity, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }));
       if (autoMs > 0) timer = setTimeout(confirm, autoMs);
     });
     return busy;
   }
-  return { open, isOpen: () => !!busy, confirmNow: () => { if (confirmFn) confirmFn(); } };
+  return { open, isOpen: () => !!busy, canConfirm: () => !!confirmFn && performance.now() - openAt > 700, confirmNow: () => { if (confirmFn) confirmFn(); } };
 })();
 
 // ---------------------------------------------------------------- 6000群予告（「6000」の群れが画面を横切る：6000濃厚）
